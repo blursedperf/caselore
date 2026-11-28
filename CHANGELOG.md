@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.1
 
 - **Orange-red by default.** The default palettes, Crisp Light and Crisp Dark, use an orange-red accent instead of
   blue: links, the first heading, the active tab, selections, buttons and the status bar. The other palettes keep
