@@ -1,5 +1,5 @@
 /**
- * Caselore main process: windows, homebase file access (refused outside the homebase), file watching, and the
+ * Obiterism main process: windows, homebase file access (refused outside the homebase), file watching, and the
  * offline guarantees — every network request is cancelled, navigation and new windows are refused, and
  * no permission is ever granted.
  */
@@ -213,7 +213,7 @@ function registerIpc() {
 		if (!win || process.platform === 'darwin' || config.windowFrame === 'native' || SMOKE) return;
 		try { win.setTitleBarOverlay({ color: c.color, symbolColor: c.symbol, height: TITLE_BAR_HEIGHT - 1 }); } catch { /* no overlay */ }
 	});
-	// Restart Caselore (for settings read when the window is made).
+	// Restart Obiterism (for settings read when the window is made).
 	handle('app:relaunch', () => { if (SMOKE) return; app.relaunch(); app.exit(0); });
 	handle('fs:tree', async (rel: string) => tree(await resolvePath(rel)));
 	handle('fs:stat', async (rel: string) => statOf(await resolvePath(rel)));
@@ -495,7 +495,7 @@ function beforeQuit(contents: WebContents): Promise<void> {
 }
 
 function createWindow() {
-	// The title bar: hidden by default, the window buttons drawn over Caselore's top bar (the Docket bar), as Obsidian
+	// The title bar: hidden by default, the window buttons drawn over Obiterism's top bar (the Docket bar), as Obsidian
 	// does. "native" keeps the system's. Read when the window is made, so a change applies on restart.
 	const frameless = config.windowFrame !== 'native' && !SMOKE;
 	win = new BrowserWindow({
@@ -510,7 +510,7 @@ function createWindow() {
 		minWidth: 640,
 		minHeight: 400,
 		show: false,
-		title: 'Caselore',
+		title: 'Obiterism',
 		backgroundColor: '#1e1e1e',
 		autoHideMenuBar: true,
 		paintWhenInitiallyHidden: true,
@@ -633,7 +633,7 @@ async function captureFrame(): Promise<Electron.NativeImage> {
 
 async function smokeVault(): Promise<string> {
 	// A fixed homebase name, so screenshots are the same from run to run.
-	const dir = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'quire-smoke-')), 'Caselore demo');
+	const dir = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'quire-smoke-')), 'Obiterism demo');
 	await fsp.mkdir(dir);
 	await fsp.writeFile(path.join(dir, 'Welcome.md'), '# Welcome\n\nA note with a [[Second note]] link.[^1]\n\n[^1]: A footnote.\n');
 	await fsp.writeFile(path.join(dir, 'Second note.md'), '---\ntags: [test]\n---\n\n# Second\n\nBack to [[Welcome]].\n');
@@ -651,7 +651,7 @@ app.whenReady().then(async () => {
 	registerIpc();
 	csp = await fsp.readFile(path.join(RENDERER_DIR, 'csp.txt'), 'utf8').then((s) => s.trim());
 	if (SMOKE) configAtStart = await fsp.readFile(configFile(), 'utf8').catch(() => null);
-	// The first launch after a rename (from Docketeer, or Quire before it) brings the settings across (never in a
+	// The first launch after a rename (from Caselore, Docketeer or Quire) brings the settings across (never in a
 	// test run).
 	else {
 		const appData = app.getPath('appData');

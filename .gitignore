@@ -4,8 +4,8 @@ plugins/*/main.js
 *.map
 .DS_Store
 release/
-packages/ios/Caselore/Resources/app/
-packages/ios/Caselore/build/
-packages/ios/Caselore/Caselore.xcodeproj/xcuserdata/
-packages/ios/Caselore/Caselore.xcodeproj/project.xcworkspace/xcuserdata/
+packages/ios/Obiterism/Resources/app/
+packages/ios/Obiterism/build/
+packages/ios/Obiterism/Obiterism.xcodeproj/xcuserdata/
+packages/ios/Obiterism/Obiterism.xcodeproj/project.xcworkspace/xcuserdata/
 packages/app/build/embedded.provisionprofile*

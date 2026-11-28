@@ -33,7 +33,7 @@ const rest = computed(() => downloads.filter((d) => !primary.value.includes(d)))
 
 <template>
 	<div class="dl">
-		<p v-if="os === 'other'" class="dl-note">Caselore is for macOS and Linux. Windows and iPhone are not available yet.</p>
+		<p v-if="os === 'other'" class="dl-note">Obiterism is for macOS and Linux. Windows and iPhone are not available yet.</p>
 		<div class="dl-primary">
 			<a v-for="d in primary" :key="d.file" class="dl-button" :href="`${base}/${d.file}`">
 				<span class="dl-label">Download for {{ d.label }}</span>

@@ -66,7 +66,7 @@ class EditorTab extends SettingTab {
 		new Setting(el).setName('Auto-pair brackets').setDesc('Type the closing bracket or quote with the opening one.')
 			.addToggle((t) => t.setValue(c.autoPairBrackets).onChange((v) => { void this.app.setConfig('autoPairBrackets', v); }));
 		new Setting(el).setName('Spelling').setHeading();
-		new Setting(el).setName('Check spelling').setDesc('Mark misspelled words as you write; right-click one for suggestions, to add it to your dictionary, or to ignore it. The dictionaries ship with Caselore and checking happens on this computer.')
+		new Setting(el).setName('Check spelling').setDesc('Mark misspelled words as you write; right-click one for suggestions, to add it to your dictionary, or to ignore it. The dictionaries ship with Obiterism and checking happens on this computer.')
 			.addToggle((t) => t.setValue(c.spellcheck).onChange((v) => { void this.app.setConfig('spellcheck', v); }));
 		new Setting(el).setName('Language')
 			.addDropdown((d) => d.addOptions(SPELL_LANGUAGES).setValue(c.spellcheckLanguage).onChange((v) => { void this.app.setConfig('spellcheckLanguage', v); }));
@@ -165,7 +165,7 @@ class AppearanceTab extends SettingTab {
 
 		new Setting(el).setName('Type and spacing').setHeading();
 		/**
-		 * A font: one that ships with Caselore (Inter, JetBrains Mono, Source Serif 4: the same on every computer), the
+		 * A font: one that ships with Obiterism (Inter, JetBrains Mono, Source Serif 4: the same on every computer), the
 		 * system's, one installed on this computer (monospaced ones first for the monospace font), or typed (Other…).
 		 * A line of sample text shows it.
 		 */
@@ -182,7 +182,7 @@ class AppearanceTab extends SettingTab {
 					const current = String(c[key] ?? '');
 					sel.empty();
 					sel.createEl('option', { value: '', text: empty });
-					const shipped = sel.createEl('optgroup', { attr: { label: 'Built into Caselore' } });
+					const shipped = sel.createEl('optgroup', { attr: { label: 'Built into Obiterism' } });
 					for (const [value, label] of builtIn) shipped.createEl('option', { value, text: label });
 					const group = (label: string, list: { family: string }[]) => {
 						if (!list.length) return;
@@ -295,11 +295,11 @@ class AppearanceTab extends SettingTab {
 		const c = app.config;
 		new Setting(el).setName('Window').setHeading();
 		const frame = new Setting(el).setName('Title bar')
-			.setDesc('Hidden: the window buttons sit in Caselore\'s top bar, which moves the window. System: the title bar your system draws. Applies when Caselore restarts.')
+			.setDesc('Hidden: the window buttons sit in Obiterism\'s top bar, which moves the window. System: the title bar your system draws. Applies when Obiterism restarts.')
 			.addDropdown((d) => d.addOptions({ hidden: 'Hidden', native: 'System' }).setValue(c.windowFrame ?? 'hidden')
 				.onChange((v) => { void app.setConfig('windowFrame', v as 'hidden' | 'native').then(() => this.display()); }));
 		if ((c.windowFrame !== 'native') !== !!app.host.app.frameless && !app.host.app.isSmoke && app.host.app.relaunch) {
-			frame.addButton((b) => b.setButtonText('Restart').setTooltip('Restart Caselore to apply').onClick(() => { void app.host.app.relaunch?.(); }));
+			frame.addButton((b) => b.setButtonText('Restart').setTooltip('Restart Obiterism to apply').onClick(() => { void app.host.app.relaunch?.(); }));
 		}
 	}
 
@@ -465,7 +465,7 @@ class PluginsTab extends SettingTab {
 		new Setting(el).setName('Plugins').setHeading();
 		el.createEl('p', {
 			cls: 'setting-item-description',
-			text: `Plugins run inside Caselore with the same offline protections as the app: they cannot reach the network. To add a plugin, put its folder (manifest.json, main.js, styles.css) in ${this.app.vault.configDir}/plugins/ in this homebase, then reopen this page.`,
+			text: `Plugins run inside Obiterism with the same offline protections as the app: they cannot reach the network. To add a plugin, put its folder (manifest.json, main.js, styles.css) in ${this.app.vault.configDir}/plugins/ in this homebase, then reopen this page.`,
 		});
 		const pm = this.app.plugins;
 		const ids = Object.keys(pm.manifests).sort((a, b) => pm.manifests[a]!.name.localeCompare(pm.manifests[b]!.name));
@@ -496,14 +496,14 @@ class AboutTab extends SettingTab {
 	override name = 'About';
 	display(): void {
 		const el = this.containerEl;
-		new Setting(el).setName('Caselore').setHeading();
+		new Setting(el).setName('Obiterism').setHeading();
 		new Setting(el).setName('Version').setDesc(this.app.host.appVersion)
 			.addButton((b) => b.setButtonText("What's new").onClick(() => new WhatsNewModal(this.app).open()));
 		new Setting(el).setName('Homebase').setDesc(this.app.host.vault?.path ?? '');
-		new Setting(el).setName('Offline').setDesc('Caselore makes no network requests. Every request from the app or a plugin is blocked by the app itself, and there are no updates, accounts, telemetry or crash reports.');
+		new Setting(el).setName('Offline').setDesc('Obiterism makes no network requests. Every request from the app or a plugin is blocked by the app itself, and there are no updates, accounts, telemetry or crash reports.');
 		if (!Platform.isMobileApp) new Setting(el).setName('Upgrading').setDesc('To upgrade, download the new version and replace this one (on a Mac, drag it into Applications and choose Replace). Your notes stay in your homebases and your settings are kept. The first time the new version opens, it keeps a copy of your settings from before and shows what changed.');
 		if (!Platform.isMobileApp) new Setting(el).setName('Developer tools').setDesc('F12 or Ctrl+Shift+I opens the developer tools, for plugin authors.');
-		new Setting(el).setName('Licences').setDesc('Caselore is MIT-licensed. It includes libraries, icons and spelling dictionaries under their own licences.')
+		new Setting(el).setName('Licences').setDesc('Obiterism is MIT-licensed. It includes libraries, icons and spelling dictionaries under their own licences.')
 			.addButton((b) => b.setButtonText('Show licences').onClick(() => { void showNotices(this.app); }));
 	}
 }
@@ -527,9 +527,9 @@ function modeBadge(app: App) {
 	app.statusBarEl.prepend(el);
 	const update = () => {
 		const view = app.workspace.activeLeaf?.view;
-		let mode = 'caselore';
+		let mode = 'obiterism';
 		if (view instanceof MarkdownView) mode = view.getMode() === 'preview' ? 'read' : view.vimMode ?? 'edit';
-		else if (view && view.getViewType() !== 'empty') mode = view.getViewType().split('-').pop() ?? 'caselore';
+		else if (view && view.getViewType() !== 'empty') mode = view.getViewType().split('-').pop() ?? 'obiterism';
 		el.setText(mode);
 		el.setAttribute('aria-label', `Mode: ${mode}`);
 	};

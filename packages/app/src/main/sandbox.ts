@@ -1,5 +1,5 @@
 /**
- * The Mac App Store build runs in Apple's sandbox, where Caselore may only use folders the user chose in an Open
+ * The Mac App Store build runs in Apple's sandbox, where Obiterism may only use folders the user chose in an Open
  * dialog, and keeps that access across launches only through a security-scoped bookmark of the folder. This keeps
  * one bookmark per homebase (in the app's settings, beside the recent list) and starts using a homebase's bookmark
  * before it is opened. Everywhere else (the notarised download, Linux, the smoke runs) nothing here does anything:

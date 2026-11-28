@@ -1,7 +1,7 @@
 {
-  "name": "caselore-site",
+  "name": "obiterism-site",
   "private": true,
-  "description": "The Caselore website: what it is, how to use it, and where to download it. Not part of the app.",
+  "description": "The Obiterism website: what it is, how to use it, and where to download it. Not part of the app.",
   "type": "module",
   "scripts": {
     "assets": "node scripts/assets.mjs",

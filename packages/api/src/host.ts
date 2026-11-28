@@ -36,7 +36,7 @@ export interface HostFs {
 	/** Move to the system trash. */
 	trash(path: string): Promise<boolean>;
 	/**
-	 * The host refuses to overwrite a file that changed on disk since Caselore last read or wrote it (iOS, where
+	 * The host refuses to overwrite a file that changed on disk since Obiterism last read or wrote it (iOS, where
 	 * iCloud brings changes from other devices): `write` and `writeBinary` then reject with an error whose `code`
 	 * is 'conflict' (see isConflict). Desktop leaves it out.
 	 */
@@ -141,7 +141,7 @@ export interface HostBridge {
 		frameless?: boolean;
 		/** Colour the window buttons drawn over the top bar (Windows and Linux). */
 		setTitleBarColors?(color: string, symbol: string): Promise<void>;
-		/** Restart Caselore. */
+		/** Restart Obiterism. */
 		relaunch?(): Promise<void>;
 		/**
 		 * Set on the first launch of a version that replaced another by hand: `upgrade` (newer than the last one
@@ -182,6 +182,6 @@ export interface HostBridge {
 
 export function getHost(): HostBridge {
 	const h = (globalThis as { quire?: HostBridge }).quire;
-	if (!h) throw new Error('Caselore host bridge is not available');
+	if (!h) throw new Error('Obiterism host bridge is not available');
 	return h;
 }

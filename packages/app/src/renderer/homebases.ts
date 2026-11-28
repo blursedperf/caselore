@@ -55,14 +55,14 @@ export async function switcherItems(app: App): Promise<SearchResult[]> {
 	const action = (id: string, title: string, icon: string, detail: string, run: () => unknown): SearchResult => ({ id, type: 'Open', icon, title, detail, open: () => { void run(); } });
 	items.push(action('homebase:open-folder', 'Open a folder as a homebase…', 'folder-open', 'Any folder; its Markdown files become notes', () => app.host.app.chooseVault(false)));
 	items.push(action('homebase:create', 'Create a new homebase…', 'folder-plus', 'Legal or generic panels, then a folder', () => createHomebase(app)));
-	if (app.host.app.openExample) items.push(action('homebase:example', 'Open the example homebase', 'graduation-cap', 'Sample law notes in “Caselore example” in your Documents', () => openExample(app)));
+	if (app.host.app.openExample) items.push(action('homebase:example', 'Open the example homebase', 'graduation-cap', 'Sample law notes in “Obiterism example” in your Documents', () => openExample(app)));
 	if (others.length) items.push(action('homebase:forget', 'Remove a homebase from this list…', 'list-x', 'The folder and its notes stay where they are', () => showForget(app)));
 	return items;
 }
 
 /** The two layouts a new homebase can start with, in words. */
 export const LAYOUTS = [
-	{ id: 'legal' as const, title: 'Legal', icon: 'scale', detail: 'Subjects, Authorities, Outline, Cite, Homebase and Layout panels: law notes with AGLC4 citations (as Caselore comes)' },
+	{ id: 'legal' as const, title: 'Legal', icon: 'scale', detail: 'Subjects, Authorities, Outline, Cite, Homebase and Layout panels: law notes with AGLC4 citations (as Obiterism comes)' },
 	{ id: 'generic' as const, title: 'Generic', icon: 'folder-tree', detail: 'Three panels: Files and Folders, Homebase and Layout; the others can be shown later' },
 ];
 

@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D0C4E7E30000000000000006"
-               BuildableName = "Caselore.app"
-               BlueprintName = "Caselore"
-               ReferencedContainer = "container:Caselore.xcodeproj">
+               BuildableName = "Obiterism.app"
+               BlueprintName = "Obiterism"
+               ReferencedContainer = "container:Obiterism.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -33,9 +33,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "D0C4E7E30000000000000007"
-               BuildableName = "CaseloreTests.xctest"
-               BlueprintName = "CaseloreTests"
-               ReferencedContainer = "container:Caselore.xcodeproj">
+               BuildableName = "ObiterismTests.xctest"
+               BlueprintName = "ObiterismTests"
+               ReferencedContainer = "container:Obiterism.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -55,9 +55,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "D0C4E7E30000000000000006"
-            BuildableName = "Caselore.app"
-            BlueprintName = "Caselore"
-            ReferencedContainer = "container:Caselore.xcodeproj">
+            BuildableName = "Obiterism.app"
+            BlueprintName = "Obiterism"
+            ReferencedContainer = "container:Obiterism.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>

@@ -1,7 +1,7 @@
 # Signing and notarising the macOS app
 
 Releases built by `.github/workflows/release.yml` are signed with the **Developer ID Application** certificate and
-notarised by Apple when all five secrets below are set, so macOS opens Caselore without a warning and without the
+notarised by Apple when all five secrets below are set, so macOS opens Obiterism without a warning and without the
 `xattr` command. Until they are set, the Mac build is signed ad hoc, as before.
 
 Team: **XF395R55W7** (the same team as the iPhone app).
@@ -15,7 +15,7 @@ Team: **XF395R55W7** (the same team as the iPhone app).
 ## 2. An App Store Connect API key, for notarising (once)
 
 App Store Connect → Users and Access → Integrations → **App Store Connect API** → Team Keys → **+**, name it
-"Caselore notarisation", access **Developer**. Download the `.p8` file (it can be downloaded only once) and note
+"Obiterism notarisation", access **Developer**. Download the `.p8` file (it can be downloaded only once) and note
 its **Key ID** and the **Issuer ID** at the top of the page.
 
 ## 3. The secrets on GitHub
@@ -38,7 +38,7 @@ Run the release workflow on a branch (Actions → Release → Run workflow), dow
 artifacts, and on a Mac:
 
 ```bash
-spctl -a -vvv -t install Caselore-*-mac-arm64.dmg      # "accepted, source=Notarized Developer ID"
+spctl -a -vvv -t install Obiterism-*-mac-arm64.dmg      # "accepted, source=Notarized Developer ID"
 ```
 
 Once a signed release is out, remove the `xattr` step from the release notes (`release.yml`), the README and
@@ -57,7 +57,7 @@ provisioning profile embedded (without one, macOS refuses it: "Launchd job spawn
 ## What it needs from the developer account
 
 1. **The app's identifier** registered (Certificates, Identifiers & Profiles → Identifiers), with the **App Groups**
-   capability, group `XF395R55W7.io.github.blursedperf.caselore`. The identifier is permanent once an app is
+   capability, group `XF395R55W7.io.github.blursedperf.obiterism`. The identifier is permanent once an app is
    uploaded: settle the name and identifier first.
 2. **A Mac development provisioning profile** for it and this Mac, saved as
    `packages/app/build/embedded.provisionprofile.dev` (not committed). Then, to try the sandboxed app locally:
@@ -66,7 +66,7 @@ provisioning profile embedded (without one, macOS refuses it: "Launchd job spawn
    cd packages/app
    npx electron-builder --config electron-builder.json --publish never --mac mas-dev --arm64 \
      -c.masDev.provisioningProfile=build/embedded.provisionprofile.dev
-   release/mas-dev-arm64/Caselore.app/Contents/MacOS/Caselore --smoke
+   release/mas-dev-arm64/Obiterism.app/Contents/MacOS/Obiterism --smoke
    ```
 
 3. For the store: **Apple Distribution** and **Mac Installer Distribution** certificates, a **Mac App Store

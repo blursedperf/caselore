@@ -1,8 +1,8 @@
 /**
  * Installing the example homebase (built into dist/example-homebase) where the user can find it: a folder
- * "Caselore example" in their Documents. A copy made earlier is opened again as it is, with the user's changes;
- * a folder of that name that is not the example is left alone and the next free name used. A "Docketeer example"
- * or "Quire example" made before the app was renamed is opened again too.
+ * "Obiterism example" in their Documents. A copy made earlier is opened again as it is, with the user's changes;
+ * a folder of that name that is not the example is left alone and the next free name used. A "Caselore example",
+ * "Docketeer example" or "Quire example" made before the app was renamed is opened again too.
  *
  * Kept free of Electron so it can be tested with plain Node.
  */
@@ -10,10 +10,10 @@ import { existsSync } from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 
-export const EXAMPLE_NAME = 'Caselore example';
+export const EXAMPLE_NAME = 'Obiterism example';
 /** The example's folder under the app's earlier names, newest first. */
-export const LEGACY_EXAMPLE_NAMES = ['Docketeer example', 'Quire example'];
-/** The file that marks a folder as Caselore's example homebase. */
+export const LEGACY_EXAMPLE_NAMES = ['Caselore example', 'Docketeer example', 'Quire example'];
+/** The file that marks a folder as Obiterism's example homebase. */
 export const EXAMPLE_MARKER = path.join('.quire', 'example.json');
 
 /** Copy the example from `source` into `parent` (unless a copy is there already); returns its folder. */

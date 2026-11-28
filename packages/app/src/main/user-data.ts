@@ -1,6 +1,6 @@
 /**
- * The app was called Quire, then Docketeer, before it was renamed Caselore. Electron names its user-data folder
- * after the app, so the app-wide settings (recent homebases, the last one open, app-wide hotkeys) are copied
+ * The app was called Quire, then Docketeer, then Caselore, before it was renamed Obiterism. Electron names its
+ * user-data folder after the app, so the app-wide settings (recent homebases, the last one open, app-wide hotkeys) are copied
  * across from the newest old folder that has them, on the first launch after the rename. Old folders are left
  * as they were.
  *
@@ -11,7 +11,7 @@ import * as fsp from 'node:fs/promises';
 import * as path from 'node:path';
 
 /** The user-data folder's earlier names, newest first. */
-export const LEGACY_APP_NAMES = ['Docketeer', 'Quire'];
+export const LEGACY_APP_NAMES = ['Caselore', 'Docketeer', 'Quire'];
 /** The app-wide settings file in the user-data folder. */
 export const CONFIG_NAME = 'quire.json';
 

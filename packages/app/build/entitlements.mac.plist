@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Caselore on macOS outside the App Store (signed with Developer ID, notarised): the hardened runtime, with the
+  Obiterism on macOS outside the App Store (signed with Developer ID, notarised): the hardened runtime, with the
   exceptions Electron's JavaScript engine needs. No network, camera, microphone or other entitlements: the app asks
   for nothing it does not use.
 -->

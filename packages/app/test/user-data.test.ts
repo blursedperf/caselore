@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { CONFIG_NAME, LEGACY_APP_NAMES, migrateUserData } from '../src/main/user-data';
 
-const tmp = mkdtempSync(join(tmpdir(), 'caselore-user-data-'));
+const tmp = mkdtempSync(join(tmpdir(), 'obiterism-user-data-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 /** A user-data folder under an earlier name, holding `text` as its settings. */
@@ -21,7 +21,7 @@ const oldDirs = (name: string) => LEGACY_APP_NAMES.map((app) => join(tmp, name, 
 describe('migrateUserData', () => {
 	it('copies the settings from the Docketeer folder on the first launch, and leaves the old folder as it was', async () => {
 		const old = oldDir('a', 'Docketeer', '{"recent":[{"path":"/notes"}]}');
-		const now = join(tmp, 'a', 'Caselore');
+		const now = join(tmp, 'a', 'Obiterism');
 		expect(await migrateUserData(oldDirs('a'), now)).toBe(true);
 		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"recent":[{"path":"/notes"}]}');
 		expect(readFileSync(join(old, CONFIG_NAME), 'utf8')).toBe('{"recent":[{"path":"/notes"}]}');
@@ -29,7 +29,7 @@ describe('migrateUserData', () => {
 
 	it('copies from the Quire folder when there was never a Docketeer one', async () => {
 		oldDir('e', 'Quire', '{"last":"/quire"}');
-		const now = join(tmp, 'e', 'Caselore');
+		const now = join(tmp, 'e', 'Obiterism');
 		expect(await migrateUserData(oldDirs('e'), now)).toBe(true);
 		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"last":"/quire"}');
 	});
@@ -37,14 +37,23 @@ describe('migrateUserData', () => {
 	it('prefers Docketeer\'s settings to older ones from Quire', async () => {
 		oldDir('f', 'Quire', '{"last":"/quire"}');
 		oldDir('f', 'Docketeer', '{"last":"/docketeer"}');
-		const now = join(tmp, 'f', 'Caselore');
+		const now = join(tmp, 'f', 'Obiterism');
 		expect(await migrateUserData(oldDirs('f'), now)).toBe(true);
 		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"last":"/docketeer"}');
 	});
 
-	it('never replaces Caselore\'s own settings', async () => {
+	it('prefers Caselore\'s settings to older ones from Docketeer and Quire', async () => {
+		oldDir('g', 'Quire', '{"last":"/quire"}');
+		oldDir('g', 'Docketeer', '{"last":"/docketeer"}');
+		oldDir('g', 'Caselore', '{"last":"/caselore"}');
+		const now = join(tmp, 'g', 'Obiterism');
+		expect(await migrateUserData(oldDirs('g'), now)).toBe(true);
+		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"last":"/caselore"}');
+	});
+
+	it('never replaces Obiterism\'s own settings', async () => {
 		oldDir('b', 'Docketeer', '{"last":"/old"}');
-		const now = join(tmp, 'b', 'Caselore');
+		const now = join(tmp, 'b', 'Obiterism');
 		mkdirSync(now, { recursive: true });
 		writeFileSync(join(now, CONFIG_NAME), '{"last":"/new"}');
 		expect(await migrateUserData(oldDirs('b'), now)).toBe(false);
@@ -52,7 +61,7 @@ describe('migrateUserData', () => {
 	});
 
 	it('does nothing when there was no earlier folder, or when it is the same folder', async () => {
-		expect(await migrateUserData(oldDirs('c'), join(tmp, 'c', 'Caselore'))).toBe(false);
+		expect(await migrateUserData(oldDirs('c'), join(tmp, 'c', 'Obiterism'))).toBe(false);
 		const same = oldDir('d', 'Docketeer', '{}');
 		expect(await migrateUserData([same], same)).toBe(false);
 	});

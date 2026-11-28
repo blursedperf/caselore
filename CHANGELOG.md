@@ -8,12 +8,13 @@
   an older copy after a newer one says so and leaves the newer version's settings as they are. *What's new* is
   also under Settings → About, with a note on how to upgrade. All of it works offline: the changelog is part of
   the app.
-- **Docketeer is now called Caselore**, because another app already uses the name Docketeer. The first time
-  Caselore starts it brings across your settings (recent homebases, the last one open, app-wide hotkeys) and keeps
+- **Docketeer is now called Obiterism**, because other products already use the name Docketeer (and Caselore,
+  the name chosen first). An obiterism is a remark made in passing, like an *obiter dictum*. The first time
+  Obiterism starts it brings across your settings (recent homebases, the last one open, app-wide hotkeys) and keeps
   using your "Docketeer example" folder. Your homebases and notes are untouched, and notes locked in Docketeer
-  open as before. Installers are now named `Caselore-…`; on Linux the package and command are `caselore`.
-  On macOS, Caselore is a new app: drag Docketeer from Applications to the Bin once Caselore has opened.
-  The project now lives at github.com/blursedperf/caselore, and the website at blursedperf.github.io/caselore.
+  open as before. Installers are now named `Obiterism-…`; on Linux the package and command are `obiterism`, and
+  installing it replaces the old package. On macOS, Obiterism is a new app: drag Docketeer from Applications to
+  the Bin once Obiterism has opened.
   For plugins: nothing changes; the API is still `@quire/api`.
 
 ## v0.25.4

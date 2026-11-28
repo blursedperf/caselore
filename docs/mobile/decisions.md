@@ -1,12 +1,12 @@
-# Caselore for iPhone and iPad: decisions
+# Obiterism for iPhone and iPad: decisions
 
 Decisions made while working through [PLAN.md](PLAN.md), with the reason for each.
 
 ## 1. The rename keeps the internal names (Phase 0)
 
-Everything a user sees says Caselore: the window title, the welcome screen, settings, notices, the docs, the
-installers (`Caselore-<version>-…`, the `caselore` package and executable, app id
-`io.github.blursedperf.caselore`) and the example homebase ("Caselore example").
+Everything a user sees says Obiterism: the window title, the welcome screen, settings, notices, the docs, the
+installers (`Obiterism-<version>-…`, the `obiterism` package and executable, app id
+`io.github.blursedperf.obiterism`) and the example homebase ("Obiterism example").
 
 These keep the old name, because changing them would break what already exists:
 
@@ -16,22 +16,22 @@ These keep the old name, because changing them would break what already exists:
 - **The `quire://` scheme and `window.quire`.** Internal; nothing outside the app uses them.
 - **The locked-note format** (`quire-locked: 1`, `quire-encrypted v1`, the `quire-note-v1` associated data).
   Changing these would make notes locked before the rename unreadable. Only the readable sentence at the top
-  of a locked note now says Caselore.
+  of a locked note now says Obiterism.
 - **`quire.json`**, the app-wide settings file, and the `QUIRE_SMOKE_OUT` variable.
 
-Renaming these later needs a migration: read `.quire/` when `.caselore/` is missing and move it, and give
+Renaming these later needs a migration: read `.quire/` when `.obiterism/` is missing and move it, and give
 plugins an alias for `@quire/api`.
 
 **Moving across from the old names.** Electron names the user-data folder after the app, so it is now
-`Caselore` (`~/.config/Caselore`, `~/Library/Application Support/Caselore`). On launch, when it has no
-`quire.json` and an old `Docketeer` or `Quire` folder has one, that file is copied across, Docketeer's first
+`Obiterism` (`~/.config/Obiterism`, `~/Library/Application Support/Obiterism`). On launch, when it has no
+`quire.json` and an old `Caselore`, `Docketeer` or `Quire` folder has one, that file is copied across, the newest name's first
 (`src/main/user-data.ts`). The old folders are left alone. Test runs skip this, so they never write the user's
-settings. A "Docketeer example" or "Quire example" folder already in Documents keeps being opened as the
+settings. A "Caselore example", "Docketeer example" or "Quire example" folder already in Documents keeps being opened as the
 example.
 
-**Packages.** The Arch and Debian packages are now `caselore`, and declare that they replace and conflict with
-`quire`, so installing one removes the other. On macOS the new app has a new bundle id, so the old Quire.app
-stays until it is deleted.
+**Packages.** The Arch and Debian packages are now `obiterism`, and declare that they replace and conflict with
+`quire`, `docketeer` and `caselore`, so installing one removes the others. On macOS each name has had its own
+bundle id, so an older app (Quire.app, Docketeer.app) stays until it is deleted.
 
 ## 2. The web side of the shell (Phase 0)
 
@@ -110,9 +110,9 @@ and there is no third-party code for the offline audit to check.
 What else Phase 0 settled:
 
 - **The Xcode project uses synchronised folders** (Xcode 16 and later): `App/`, `Bridge/`, `Homebase/`,
-  `Lockdown/`, `Scheme/` and `CaseloreTests/` are included whole, so a new Swift file needs no change to
+  `Lockdown/`, `Scheme/` and `ObiterismTests/` are included whole, so a new Swift file needs no change to
   `project.pbxproj`. No project generator is needed.
-- **Bundle id `io.github.blursedperf.caselore`**, the same as the desktop app id, until the owner chooses the
+- **Bundle id `io.github.blursedperf.obiterism`**, the same as the desktop app id, until the owner chooses the
   App Store one (PLAN §6). **iOS 17** is the minimum, as assumed in PLAN §6.
 - **The offline audit covers Swift** now: network APIs, web addresses, opening URLs, ATS exceptions, Swift
   packages and dependency managers. Its fixtures come with the rest of the Phase 1 audit task.
@@ -120,7 +120,7 @@ What else Phase 0 settled:
   from the command line. Release builds leave it out.
 - **First runs, on the iOS 27.2 simulators (iPhone 17, iPad Pro 11-inch):** the app boots into the example
   homebase on both, with no console errors and no refused navigations. WebKit logs that it could not read
-  WebPrivacy's fingerprinting list; that is a list the system keeps, not a request from Caselore.
+  WebPrivacy's fingerprinting list; that is a list the system keeps, not a request from Obiterism.
 - **Phone layout:** the iPhone shows the desktop layout squeezed (two panes, the first-run hint running off the
   side). That is expected until the compact layout in Phase 3 (now Phase 2, §8).
 
@@ -158,7 +158,7 @@ Drive (PLAN §6).
 ### Reading and writing
 
 - Every read and write goes through `NSFileCoordinator`, so iCloud is not halfway through changing a file
-  while Caselore reads or replaces it.
+  while Obiterism reads or replaces it.
 - **Writes are atomic.** The new contents go to a temporary file beside the old one
   (`.<name>.<uuid>.quire-tmp`, hidden, so `tree()` and watching skip it), which then replaces the old file.
   Missing parent folders are created. If anything fails, the temporary file is removed.
@@ -202,7 +202,7 @@ root, Range answers, conflict detection, a bookmark round trip.
 
 **What the folder picker work settled (Phase 1):**
 
-- **`vault.path` is where the folder is, in words** ("iCloud Drive/Law/Torts", "On My iPad/Caselore/Caselore
+- **`vault.path` is where the folder is, in words** ("iCloud Drive/Law/Torts", "On My iPad/Obiterism/Obiterism
   example"), because the start screen and the switcher show it. It is also the key of the folder's bookmark, so
   the page still never sees a real path.
 - **A new Generic homebase's panels come from the page.** `genericPanels()` lives in the renderer, so the iOS
@@ -309,7 +309,7 @@ would then run without AGLC4 or Tasks until it was restarted.
 
 - **The same checks, on the iOS host.** `SmokeTests` (XCTest) opens a `PageViewController` in smoke mode in an
   iPad-sized window (1194 × 834, told it is a tablet) on a throwaway copy of the desktop smoke test's homebase
-  ("Caselore demo") with throwaway settings (`SmokeRun`), so a run never touches the person's homebases, recent
+  ("Obiterism demo") with throwaway settings (`SmokeRun`), so a run never touches the person's homebases, recent
   list or settings. It requires every check to pass, no console errors, no refused navigations, and no note text
   in any log.
 - **The split is by what a check needs.** A check that tests a host feature returns `{ skip: reason }` when the host
@@ -406,3 +406,22 @@ Australian company with an app of that name), Folio and Marginalia (notes apps).
   address).
 - **Releases up to 0.25.4 are called Docketeer**; the first one called Caselore is the next.
 
+## 13. Caselore becomes Obiterism (2026-11-29)
+
+The name Caselore is already used by a phone case shop, so the owner chose **Obiterism**: an *obiter* remark
+(something said in passing), as in "witticism". Names looked at and turned down: Dictum (a medical notes app and
+a legal-tech start-up), Headnote (notes software for lawyers), Proviso, Writ and Seriatim (apps of those names),
+Orbiters (space apps), Obiterist (sounds like "obituarist"), Docketism, Decidendi and Obiteresque. Obiter itself
+was turned down earlier (§12).
+
+- **Everything a user sees says Obiterism**, as in §1: the window, the installers (`Obiterism-<version>-…`, the
+  `obiterism` package and executable), app id and bundle id `io.github.blursedperf.obiterism`, the example
+  homebase ("Obiterism example"), the iOS project (`packages/ios/Obiterism/`, `Obiterism.xcodeproj`,
+  `ObiterismTests/`) and the docs.
+- **The internal names in §1 still say quire.**
+- **Settings and the example come across** from Caselore (then Docketeer, then Quire), as described under §1.
+  No release was ever called Caselore, so this only matters for builds made from source.
+- **On iOS the new bundle id makes it a new app**, as in §12.
+- **The GitHub repository and website are still `blursedperf/caselore`** until the owner renames them; links
+  in the docs point there until then.
+- **Releases up to 0.25.4 are called Docketeer**; the first one called Obiterism is the next.
