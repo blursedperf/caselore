@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.0
 
 - **A new app icon**: a red wax seal stamped with an O, on an envelope, on the Mac, Linux, the iPhone and the website.
 - **Upgrading by hand is now safe and tells you what changed.** Download the new version and replace the old
