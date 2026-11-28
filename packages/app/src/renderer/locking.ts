@@ -35,7 +35,7 @@ class RecoveryKeyModal extends Modal {
 	}
 	override onOpen(): void {
 		const { contentEl } = this;
-		contentEl.createEl('p', { text: 'If you forget your passphrase, this key is the only way to open your locked notes. Write it down or print it, and keep it somewhere safe, away from this computer. Caselore will not show it again.' });
+		contentEl.createEl('p', { text: 'If you forget your passphrase, this key is the only way to open your locked notes. Write it down or print it, and keep it somewhere safe, away from this computer. Obiterism will not show it again.' });
 		contentEl.createDiv({ cls: 'lock-recovery-key', text: this.recoveryKey, attr: { 'aria-label': `Recovery key: ${this.recoveryKey.split('').join(' ')}` } });
 		new Setting(contentEl).addButton((b) => b.setButtonText('Copy').onClick(() => { this.app.host.clipboard.writeText(this.recoveryKey); new Notice('Recovery key copied. Paste it somewhere safe, then clear your clipboard.'); }));
 		let kept = false;
@@ -208,9 +208,9 @@ class SecurityTab extends SettingTab {
 				t.inputEl.insertAdjacentElement('afterend', createSpan({ cls: 'setting-unit', text: 'minutes' }));
 				t.setValue(String(this.app.config.lockIdleMinutes ?? 15)).onChange((v) => { const n = Math.max(0, Math.round(Number(v) || 0)); void this.app.setConfig('lockIdleMinutes', n); });
 			});
-		new Setting(el).setName(Platform.isMobileApp ? 'When you leave Caselore or the screen locks' : 'When the computer sleeps or its screen locks')
+		new Setting(el).setName(Platform.isMobileApp ? 'When you leave Obiterism or the screen locks' : 'When the computer sleeps or its screen locks')
 			.addToggle((t) => t.setValue(this.app.config.lockOnSleep !== false).onChange((v) => { void this.app.setConfig('lockOnSleep', v); }));
-		new Setting(el).setName('When Caselore closes').setDesc('Always: the key is never written to disk, so Caselore starts locked.');
+		new Setting(el).setName('When Obiterism closes').setDesc('Always: the key is never written to disk, so Obiterism starts locked.');
 	}
 }
 

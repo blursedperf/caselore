@@ -1,6 +1,6 @@
 {
-  "appId": "io.github.blursedperf.caselore",
-  "productName": "Caselore",
+  "appId": "io.github.blursedperf.obiterism",
+  "productName": "Obiterism",
   "electronVersion": "45.4.1",
   "directories": {
     "output": "release",
@@ -21,13 +21,13 @@
       "deb"
     ],
     "category": "Office",
-    "executableName": "caselore",
+    "executableName": "obiterism",
     "icon": "build/icon.png",
     "synopsis": "Offline Markdown notes with plugins",
     "maintainer": "blursedperf",
     "desktop": {
       "entry": {
-        "StartupWMClass": "Caselore",
+        "StartupWMClass": "Obiterism",
         "Keywords": "notes;markdown;citations;aglc;"
       }
     }
@@ -55,7 +55,7 @@
     "hardenedRuntime": false
   },
   "dmg": {
-    "title": "Caselore ${version}"
+    "title": "Obiterism ${version}"
   },
   "publish": null,
   "pacman": {
@@ -68,12 +68,20 @@
       "libnotify",
       "xdg-utils"
     ],
-    "packageName": "caselore",
+    "packageName": "obiterism",
     "fpm": [
       "--replaces",
       "quire",
       "--conflicts",
-      "quire"
+      "quire",
+      "--replaces",
+      "docketeer",
+      "--conflicts",
+      "docketeer",
+      "--replaces",
+      "caselore",
+      "--conflicts",
+      "caselore"
     ]
   },
   "deb": {
@@ -86,12 +94,20 @@
       "libnotify4",
       "xdg-utils"
     ],
-    "packageName": "caselore",
+    "packageName": "obiterism",
     "fpm": [
       "--replaces",
       "quire",
       "--conflicts",
-      "quire"
+      "quire",
+      "--replaces",
+      "docketeer",
+      "--conflicts",
+      "docketeer",
+      "--replaces",
+      "caselore",
+      "--conflicts",
+      "caselore"
     ]
   }
 }

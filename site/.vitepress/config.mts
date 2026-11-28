@@ -10,20 +10,20 @@ const older = (a: string, b: string) => {
 	for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
 	return false;
 };
-const assetName = older('0.25.4', version) ? 'Caselore' : 'Docketeer';
+const assetName = older('0.25.4', version) ? 'Obiterism' : 'Docketeer';
 
 export default defineConfig({
-	title: 'Caselore',
+	title: 'Obiterism',
 	description: 'Offline Markdown notes for law students: AGLC4 citations, case briefs, flashcards and a keyboard-first Docket. Free for macOS and Linux.',
 	lang: 'en-AU',
-	base: '/caselore/',
+	base: '/obiterism/',
 	cleanUrls: true,
 	lastUpdated: true,
 	head: [
-		['link', { rel: 'icon', type: 'image/png', href: '/caselore/favicon.png' }],
+		['link', { rel: 'icon', type: 'image/png', href: '/obiterism/favicon.png' }],
 		// On an iPhone's home screen: the app's own full-bleed icon (iOS rounds it).
-		['link', { rel: 'apple-touch-icon', href: '/caselore/apple-touch-icon.png' }],
-		['meta', { property: 'og:title', content: 'Caselore: offline notes for law students' }],
+		['link', { rel: 'apple-touch-icon', href: '/obiterism/apple-touch-icon.png' }],
+		['meta', { property: 'og:title', content: 'Obiterism: offline notes for law students' }],
 		['meta', { property: 'og:description', content: 'Plain Markdown notes on your own computer, with AGLC4 citations, case briefs, flashcards and a keyboard-first Docket. Nothing goes online.' }],
 		['meta', { property: 'og:image', content: 'https://blursedperf.github.io/caselore/screenshots/01-main-crisp-light.png' }],
 	],
@@ -51,7 +51,7 @@ export default defineConfig({
 				],
 			},
 			{
-				text: 'Using Caselore',
+				text: 'Using Obiterism',
 				items: [
 					{ text: 'The Docket', link: '/guide/docket' },
 					{ text: 'Writing notes', link: '/guide/writing' },
@@ -83,7 +83,7 @@ export default defineConfig({
 		search: { provider: 'local' },
 		editLink: { pattern: `${repo}/edit/master/site/:path`, text: 'Suggest a change to this page' },
 		footer: {
-			message: 'Caselore runs entirely offline. This website is the only part of it on the internet.',
+			message: 'Obiterism runs entirely offline. This website is the only part of it on the internet.',
 			copyright: 'Free and open source, under the MIT licence.',
 		},
 	},

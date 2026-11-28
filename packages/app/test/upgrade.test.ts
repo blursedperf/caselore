@@ -6,7 +6,7 @@ import { BACKUPS_DIR, BACKUPS_KEPT, checkLaunch, compareVersions } from '../src/
 import { CONFIG_NAME } from '../src/main/user-data';
 import { changesSince, parseChangelog } from '../src/renderer/changelog';
 
-const tmp = mkdtempSync(join(tmpdir(), 'caselore-upgrade-'));
+const tmp = mkdtempSync(join(tmpdir(), 'obiterism-upgrade-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 /** A user-data folder holding `config` as its settings (none when it is null). */

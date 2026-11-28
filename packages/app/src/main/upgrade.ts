@@ -1,5 +1,5 @@
 /**
- * Caselore is upgraded by hand: people download the new version and replace the old app. So the first launch of
+ * Obiterism is upgraded by hand: people download the new version and replace the old app. So the first launch of
  * a new version does the upgrade's work itself: it keeps a copy of the app-wide settings from before, records the
  * version, and tells the page so it can say what changed. Opening an older copy after a newer one is noticed too,
  * and the newer version's record is kept. Notes are never touched here: they live in the user's own homebases.
