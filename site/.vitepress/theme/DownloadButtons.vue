@@ -58,7 +58,7 @@ const rest = computed(() => downloads.filter((d) => !primary.value.includes(d)))
 	display: flex; flex-direction: column; padding: 12px 20px; border-radius: 8px;
 	background: var(--vp-c-brand-3); color: var(--vp-c-white); text-decoration: none; transition: background 0.2s;
 }
-.dl-button:hover { background: var(--vp-c-brand-2); }
+.dl-button:hover { background: #a93210; }
 .dl-label { font-weight: 600; }
 .dl-detail { font-size: 13px; opacity: 0.85; }
 .dl-more { margin-top: 16px; }

@@ -1,16 +1,49 @@
-/* The app's blue (Crisp Dark's accent) as the site's brand colour. */
+/* The site in the app's look: its orange-red accent (Crisp Light and Crisp Dark), its warm heading colours, and a
+   faint parchment tint like the envelope in the icon. Darker shades for text on light backgrounds (at least 5:1),
+   lighter ones for text in dark mode. */
 :root {
-	--vp-c-brand-1: #2563eb;
-	--vp-c-brand-2: #3b82f6;
-	--vp-c-brand-3: #2563eb;
+	--vp-c-brand-1: #b83610;
+	--vp-c-brand-2: #d0421a;
+	--vp-c-brand-3: #c93c14;
+	--vp-c-brand-soft: rgba(255, 106, 61, 0.14);
+	--vp-c-bg: #fffdf9;
+	--vp-c-bg-alt: #f8f3ea;
+	--vp-c-bg-soft: #f6efe4;
+	--vp-c-divider: #eadfce;
+	--vp-c-gutter: #eadfce;
 	--vp-home-hero-name-color: transparent;
-	--vp-home-hero-name-background: linear-gradient(120deg, #60a5fa 20%, #a78bfa);
+	--vp-home-hero-name-background: linear-gradient(120deg, #ff6a3d 20%, #f59e0b);
+	--vp-home-hero-image-background-image: radial-gradient(circle, rgba(255, 106, 61, 0.22) 30%, rgba(245, 158, 11, 0.12) 60%, transparent 72%);
+	--vp-home-hero-image-filter: blur(48px);
+	/* The app's heading colours (Crisp Light). */
+	--site-h1: #c93c14;
+	--site-h2: #975400;
+	--site-h3: #b3204f;
 }
 .dark {
-	--vp-c-brand-1: #60a5fa;
-	--vp-c-brand-2: #3b82f6;
-	--vp-c-brand-3: #2563eb;
+	--vp-c-brand-1: #ff6a3d;
+	--vp-c-brand-2: #ff7f57;
+	--vp-c-brand-3: #c93c14;
+	--vp-c-brand-soft: rgba(255, 106, 61, 0.16);
+	--vp-c-bg: #151312;
+	--vp-c-bg-alt: #100e0d;
+	--vp-c-bg-soft: #1d1a18;
+	--vp-c-divider: #2e2926;
+	--vp-c-gutter: #0c0a09;
+	/* Crisp Dark's. */
+	--site-h1: #ff6a3d;
+	--site-h2: #f5ad3b;
+	--site-h3: #ff8aa6;
 }
+
+/* Headings in the guide, coloured by level as the app colours a note's. */
+.vp-doc h1 { color: var(--site-h1); }
+.vp-doc h2 { color: var(--site-h2); }
+.vp-doc h3 { color: var(--site-h3); }
+::selection { background: rgba(255, 106, 61, 0.28); }
+
+/* Feature cards: a warm edge on hover. */
+.VPFeature:hover { border-color: var(--vp-c-brand-1) !important; }
 
 /* Screenshots: a frame, so a dark screen stands out from a dark page. */
 .vp-doc img.shot {
