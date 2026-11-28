@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **A new app icon**: a red wax seal stamped with an O, on an envelope, on the Mac, Linux, the iPhone and the website.
 - **Upgrading by hand is now safe and tells you what changed.** Download the new version and replace the old
   one, as before. The first time the new version opens, it keeps a copy of your settings from before (the newest
   five, in a *Backups* folder beside the settings) and shows *What's new* since the version you last used. Opening
