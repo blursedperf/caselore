@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Tidier colours with the orange-red accent.** Property names, the edge of the properties and of raw YAML, the
+  settings sidebar's group titles, the homebase's name over the file tree, the welcome screen, quotations and
+  embedded notes now take the accent instead of pink or violet. Hovering a link or a main button deepens its colour
+  instead of turning it cyan. In the default palettes, plugins' blue is blue again: AGLC4's info notes and the
+  flashcards' Easy rating and long break are no longer orange-red beside the warnings, errors and other ratings.
+- For plugins and themes: a palette can set `color-blue` (and `color-blue-rgb`) apart from its accent.
+
 ## v0.26.1
 
 - **Orange-red by default.** The default palettes, Crisp Light and Crisp Dark, use an orange-red accent instead of

@@ -95,6 +95,9 @@ export const BUILTIN_PALETTES: Palette[] = [
 			"h4-color": "#d59ae6",
 			"h5-color": "#a6c77a",
 			"h6-color": "#c4b3a1",
+			// "Blue" for plugins stays blue (an info note, a calm rating), apart from the orange-red accent.
+			"color-blue": "#60a5fa",
+			"color-blue-rgb": "96, 165, 250",
 		},
 	},
 	{
@@ -861,6 +864,9 @@ export const BUILTIN_PALETTES: Palette[] = [
 			"h4-color": "#8136a3",
 			"h5-color": "#4a7220",
 			"h6-color": "#6f5b49",
+			// "Blue" for plugins stays blue (an info note, a calm rating), apart from the orange-red accent.
+			"color-blue": "#1b55d6",
+			"color-blue-rgb": "27, 85, 214",
 		},
 	},
 	{

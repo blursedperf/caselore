@@ -143,7 +143,8 @@ body.theme-dark, body.theme-light {
 	--text-faint: var(--doom-text-faint);
 	--text-on-accent: var(--doom-on-accent);
 	--text-accent: var(--doom-blue-text);
-	--text-accent-hover: var(--doom-cyan-text, var(--doom-cyan));
+	/* Hover: the accent, a little deeper (it was cyan, which no accent suits). */
+	--text-accent-hover: color-mix(in srgb, var(--doom-blue-text) 82%, var(--doom-fg));
 	--text-error: var(--doom-red-text);
 	--text-warning: var(--doom-orange-text);
 	--text-success: var(--doom-green-text);
@@ -152,7 +153,7 @@ body.theme-dark, body.theme-light {
 	--list-indent: 1.6em;
 	--text-highlight-bg: var(--doom-highlight-bg);
 	--interactive-accent: var(--doom-blue-fill, var(--doom-blue));
-	--interactive-accent-hover: var(--doom-cyan);
+	--interactive-accent-hover: color-mix(in srgb, var(--interactive-accent) 85%, black);
 	--code-background: var(--doom-base1);
 	--shadow-s: none;
 	--shadow-l: var(--doom-shadow);
@@ -429,7 +430,7 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 
 .nav-vault-title {
 	display: flex; align-items: center; height: var(--row-h); padding: 0 var(--space-2);
-	color: var(--doom-magenta-text); font-weight: var(--font-bold); font-size: var(--text-xs); letter-spacing: 0.05em; text-transform: uppercase;
+	color: var(--doom-blue-text); font-weight: var(--font-bold); font-size: var(--text-xs); letter-spacing: 0.05em; text-transform: uppercase;
 }
 
 /* ----------------------------------------------------------------------------- editor */
@@ -478,7 +479,7 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .cm-footnote-def { color: var(--doom-violet-text); font-weight: var(--font-semibold); }
 .cm-highlight { background: var(--text-highlight-bg); border-radius: 2px; }
 /* Frontmatter as an Org :PROPERTIES: drawer, with room before the title that follows. */
-.cm-frontmatter { font-family: var(--font-monospace); font-size: 0.85em; color: var(--doom-comment); background: var(--doom-base1); border-left: 2px solid var(--doom-magenta); padding-left: var(--space-2) !important; }
+.cm-frontmatter { font-family: var(--font-monospace); font-size: 0.85em; color: var(--doom-comment); background: var(--doom-base1); border-left: 2px solid var(--doom-blue); padding-left: var(--space-2) !important; }
 .cm-frontmatter-end { margin-bottom: var(--space-4); }
 /* %% comments %%: a muted block with a rule, not italic, so long comments stay readable. */
 .cm-percent-comment { color: var(--doom-comment); font-style: normal; }
@@ -512,7 +513,7 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .markdown-rendered code { font-family: var(--font-monospace); font-size: 0.88em; color: var(--doom-teal-text); background: var(--doom-base1); border-radius: var(--radius-s); padding: 1px var(--space-1); }
 .markdown-rendered pre { background: var(--doom-base1); border-radius: var(--radius-m); padding: var(--space-3) var(--space-4); overflow: auto; }
 .markdown-rendered pre code { background: none; padding: 0; color: inherit; }
-.markdown-rendered blockquote { margin: 1em 0; padding: 0.4em 1em; border-left: 3px solid var(--doom-magenta); background: rgba(var(--doom-magenta-rgb), 0.06); color: var(--text-muted); }
+.markdown-rendered blockquote { margin: 1em 0; padding: 0.4em 1em; border-left: 3px solid var(--doom-blue); background: rgba(var(--doom-blue-rgb), 0.05); color: var(--text-muted); }
 .markdown-rendered table { border-collapse: collapse; margin: 1em 0; }
 .markdown-rendered th, .markdown-rendered td { border: var(--border-width) solid var(--doom-border-subtle); padding: var(--space-1) var(--space-3); }
 .markdown-rendered th { background: var(--doom-base1); }
@@ -530,10 +531,10 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 	display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4);
 	margin-bottom: var(--space-6); padding: var(--space-2) var(--space-3);
 	font-family: var(--font-monospace); font-size: var(--text-sm);
-	background: var(--doom-base1); border-left: 2px solid var(--doom-magenta);
+	background: var(--doom-base1); border-left: 2px solid var(--doom-blue);
 }
 .metadata-property { display: contents; }
-.metadata-property-key { color: var(--doom-magenta-text); }
+.metadata-property-key { color: var(--doom-blue-text); }
 /* In the editor (properties-editor.ts): the same table, edited in place. Fields look like the table's text until
    hovered or focused; a row's remove button shows on hover. */
 .metadata-container.cm-properties { display: block; margin: 0 0 var(--space-2); }
@@ -543,7 +544,7 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 	width: 100%; min-width: 0; height: auto; padding: 1px var(--space-1); border: 1px solid transparent; border-radius: var(--radius-s);
 	background: transparent; font: inherit; color: inherit; text-align: left;
 }
-.cm-properties .metadata-property-key input { color: var(--doom-magenta-text); field-sizing: content; min-width: 4em; max-width: 100%; }
+.cm-properties .metadata-property-key input { color: var(--doom-blue-text); field-sizing: content; min-width: 4em; max-width: 100%; }
 .cm-properties input:hover { border-color: var(--doom-border-subtle); }
 .cm-properties input:focus { border-color: var(--doom-blue); background: var(--doom-bg); outline: none; }
 .cm-properties input.is-invalid { border-color: var(--doom-red); }
@@ -707,7 +708,7 @@ input.settings-search { margin: var(--space-2) var(--space-2) 0; }
 .settings-search-group .setting-item-name { cursor: var(--cursor); }
 .settings-search-group .setting-item-name:hover { text-decoration: underline; }
 .settings-search-empty { padding: var(--space-6) 0; color: var(--text-faint); }
-.vertical-tab-header-group-title { padding: var(--space-3) var(--space-3) var(--space-1); font-size: var(--text-xs); font-weight: var(--font-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--doom-magenta-text); }
+.vertical-tab-header-group-title { padding: var(--space-3) var(--space-3) var(--space-1); font-size: var(--text-xs); font-weight: var(--font-semibold); letter-spacing: 0.04em; text-transform: uppercase; color: var(--doom-blue-text); }
 .vertical-tab-nav-item {
 	display: flex; align-items: center; height: var(--row-h); padding: 0 var(--space-3);
 	font-family: var(--font-chrome); font-size: var(--text-sm); color: var(--text-muted);
@@ -799,8 +800,8 @@ input.settings-search { margin: var(--space-2) var(--space-2) 0; }
 .welcome-box { width: min(520px, 90vw); text-align: center; }
 .welcome-logo { color: var(--doom-blue-text); }
 .welcome-logo .svg-icon { width: 56px; height: 56px; }
-.welcome h1 { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-monospace); font-size: 32px; letter-spacing: 0.04em; color: var(--doom-magenta-text); }
-.welcome h2 { margin: var(--space-8) 0 var(--space-2); text-align: left; font-size: var(--text-sm); letter-spacing: 0.05em; text-transform: uppercase; color: var(--doom-magenta-text); }
+.welcome h1 { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-monospace); font-size: 32px; letter-spacing: 0.04em; color: var(--doom-blue-text); }
+.welcome h2 { margin: var(--space-8) 0 var(--space-2); text-align: left; font-size: var(--text-sm); letter-spacing: 0.05em; text-transform: uppercase; color: var(--doom-blue-text); }
 .welcome-tagline { margin: 0 0 var(--space-6); color: var(--text-muted); }
 .welcome-actions { display: flex; justify-content: center; gap: var(--space-3); }
 .welcome-recent { text-align: left; border: var(--border-width) solid var(--doom-border-subtle); border-radius: var(--radius-s); overflow: hidden; }
@@ -865,7 +866,7 @@ mark.search-match { color: var(--text-normal); background: var(--text-highlight-
 input.cm-lp-task { margin: 0; vertical-align: -1px; accent-color: var(--doom-blue); cursor: var(--cursor); }
 .cm-lp-task-done { color: var(--text-muted); text-decoration: line-through; }
 .cm-lp-hr { display: inline-block; width: 100%; height: 0; vertical-align: middle; border-top: 1px solid var(--doom-border-strong); }
-.cm-line.cm-lp-quote { border-left: 3px solid var(--doom-magenta); padding-left: var(--space-3) !important; color: var(--text-muted); background: rgba(var(--doom-magenta-rgb), 0.04); }
+.cm-line.cm-lp-quote { border-left: 3px solid var(--doom-blue); padding-left: var(--space-3) !important; color: var(--text-muted); background: rgba(var(--doom-blue-rgb), 0.04); }
 
 /* ------------------------------------------------------------------ spelling */
 .cm-misspelled { text-decoration: underline dotted var(--doom-red); text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-skip-ink: none; }
@@ -935,9 +936,9 @@ pre.notices-text { margin: 0; max-height: 65vh; overflow: auto; white-space: pre
 .markdown-rendered .media-embed { margin: var(--space-4) 0; }
 .media-view { display: flex; align-items: center; justify-content: center; padding: var(--space-4); }
 .media-view .media-embed-video { max-height: 100%; width: 100%; object-fit: contain; }
-.markdown-embed { margin: var(--space-4) 0; padding: var(--space-2) var(--space-4) var(--space-1); background: var(--doom-bg-alt); border-left: 2px solid var(--doom-violet); border-radius: var(--radius-s); }
+.markdown-embed { margin: var(--space-4) 0; padding: var(--space-2) var(--space-4) var(--space-1); background: var(--doom-bg-alt); border-left: 2px solid var(--doom-blue); border-radius: var(--radius-s); }
 .markdown-embed-title { margin-bottom: var(--space-1); font-family: var(--font-chrome); font-size: var(--text-sm); }
-.markdown-embed-title a { color: var(--doom-violet-text); }
+.markdown-embed-title a { color: var(--doom-blue-text); }
 .markdown-embed-content > .markdown-rendered-body > :first-child { margin-top: 0; }
 .markdown-embed.mod-file { display: flex; align-items: baseline; gap: var(--space-3); }
 .markdown-embed-file { font-family: var(--font-chrome); font-size: var(--text-xs); color: var(--text-faint); }

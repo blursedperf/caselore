@@ -121,8 +121,9 @@ describe('themes', () => {
 	});
 	it('has complete palettes', () => {
 		expect(BUILTIN_PALETTES).toHaveLength(18);
-		// Heading colours are optional: a palette without them uses its accent, magenta, violet, orange, green and teal.
-		const tokens = (vars: Record<string, string>) => Object.keys(vars).filter((k) => !/^h[1-6]-color$/.test(k)).sort();
+		// Optional: heading colours (without them, the accent, magenta, violet, orange, green and teal) and a blue for
+		// plugins apart from the accent (without it, the accent).
+		const tokens = (vars: Record<string, string>) => Object.keys(vars).filter((k) => !/^(?:h[1-6]-color|color-blue(?:-rgb)?)$/.test(k)).sort();
 		const keys = tokens(BUILTIN_PALETTES[0]!.vars);
 		for (const p of BUILTIN_PALETTES) expect(tokens(p.vars)).toEqual(keys);
 		expect(BUILTIN_PALETTES.filter((p) => p.mode === 'dark')).toHaveLength(10);
