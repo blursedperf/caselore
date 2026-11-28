@@ -9,6 +9,7 @@ import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { serveVaultFile, vaultType } from './vault-files';
+import { type Bookmarks, IN_SANDBOX, forgetBookmark, regainAccess, rememberBookmark } from './sandbox';
 import { installExample } from './example';
 import { LEGACY_APP_NAMES, migrateUserData } from './user-data';
 import { applyHomebaseLayout } from './homebase-layout';
@@ -43,7 +44,7 @@ protocol.registerSchemesAsPrivileged([
 // App settings (outside any vault): recent vaults.
 
 interface Recent { path: string; name: string; time: number; }
-interface MainConfig { recent: Recent[]; last: string | null; [key: string]: unknown; }
+interface MainConfig { recent: Recent[]; last: string | null; bookmarks?: Bookmarks; [key: string]: unknown; }
 
 /** Height of the top bar when the title bar is hidden: room for the window buttons. */
 const TITLE_BAR_HEIGHT = 32;
@@ -168,6 +169,8 @@ function startWatching() {
 }
 
 async function setVault(p: string | null) {
+	// The Mac App Store build reaches a homebase only through its bookmark.
+	if (p && !regainAccess(config.bookmarks ??= {}, path.resolve(p))) p = null;
 	if (p && !(await statOf(p))?.type) p = null;
 	vaultRoot = p ? path.resolve(p) : null;
 	vaultReal = vaultRoot ? await fsp.realpath(vaultRoot) : null;
@@ -277,6 +280,7 @@ function registerIpc() {
 	handle('app:recent', () => config.recent.map((r) => ({ ...r, missing: !existsSync(r.path), current: r.path === vaultRoot })));
 	handle('app:forgetVault', async (p: string) => {
 		config.recent = config.recent.filter((r) => r.path !== p);
+		forgetBookmark(config.bookmarks ??= {}, p);
 		if (config.last === p) config.last = vaultRoot;
 		if (!SMOKE) await saveConfig();
 	});
@@ -287,16 +291,17 @@ function registerIpc() {
 		return dest;
 	});
 	handle('app:chooseVault', async (create: boolean, layout?: unknown) => {
-		const r = await dialog.showOpenDialog(win!, { title: create ? 'Create a homebase in a folder' : 'Open a folder as a homebase', properties: ['openDirectory', 'createDirectory'] });
+		const r = await dialog.showOpenDialog(win!, { title: create ? 'Create a homebase in a folder' : 'Open a folder as a homebase', properties: ['openDirectory', 'createDirectory'], securityScopedBookmarks: IN_SANDBOX });
 		const p = r.filePaths[0];
 		if (r.canceled || !p) return false;
+		rememberBookmark(config.bookmarks ??= {}, path.resolve(p), r.bookmarks?.[0]);
 		// A new homebase starts with the layout chosen (Generic or a template writes its panels; Legal is the panels as they come).
 		if (create && (layout === 'generic' || (!!layout && typeof layout === 'object'))) await applyHomebaseLayout(p, layout as Parameters<typeof applyHomebaseLayout>[1]);
 		await openVaultAndReload(p);
 		return true;
 	});
 	handle('app:openVault', async (p: string) => {
-		if (!(await statOf(p))) return false;
+		if (!regainAccess(config.bookmarks ??= {}, path.resolve(p)) || !(await statOf(p))) return false;
 		await openVaultAndReload(p);
 		return true;
 	});
