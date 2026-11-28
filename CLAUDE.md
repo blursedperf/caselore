@@ -71,7 +71,7 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 5. Tag `vX.Y.Z` (annotated, "Obiterism X.Y.Z: <summary>") and push `master` and the tag. The tag runs
    `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64) and macOS, and the GitHub release.
 
-Latest release: **0.26.1** (orange-red by default, warm heading colours with a setting to turn them off). Ask the owner before pushing tags or releasing.
+Latest release: **0.26.2** (tidier colours with the accent; plugins' blue stays blue). Ask the owner before pushing tags or releasing.
 
 ## Mobile port (iPhone and iPad)
 

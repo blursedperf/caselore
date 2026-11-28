@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.2
 
 - **Tidier colours with the orange-red accent.** Property names, the edge of the properties and of raw YAML, the
   settings sidebar's group titles, the homebase's name over the file tree, the welcome screen, quotations and
