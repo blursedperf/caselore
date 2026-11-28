@@ -8,7 +8,7 @@ declare const __ASSET_NAME__: string;
 const v = __VERSION__;
 /** The installers' name for this version (Docketeer up to 0.25.4). */
 const n = __ASSET_NAME__;
-const base = `https://github.com/blursedperf/caselore/releases/download/v${v}`;
+const base = `https://github.com/blursedperf/obiterism/releases/download/v${v}`;
 
 interface Download { os: 'mac' | 'linux'; label: string; detail: string; file: string }
 const downloads: Download[] = [

@@ -422,6 +422,7 @@ was turned down earlier (§12).
 - **Settings and the example come across** from Caselore (then Docketeer, then Quire), as described under §1.
   No release was ever called Caselore, so this only matters for builds made from source.
 - **On iOS the new bundle id makes it a new app**, as in §12.
-- **The GitHub repository and website are still `blursedperf/caselore`** until the owner renames them; links
-  in the docs point there until then.
+- **The GitHub repository is `blursedperf/obiterism`** (renamed by the owner on 2026-11-29) and the website is at
+  `blursedperf.github.io/obiterism/`. GitHub redirects the old repository addresses, but not the old website's, so
+  every link to the website uses the new address.
 - **Releases up to 0.25.4 are called Docketeer**; the first one called Obiterism is the next.
