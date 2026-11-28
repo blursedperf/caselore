@@ -158,10 +158,13 @@ class AppearanceTab extends SettingTab {
 			swatch(s.descEl, css.getPalette(String(c[key])));
 		}
 		const accent = new Setting(el).setName('Accent colour')
-			.setDesc(c.accentColor ? `Custom: ${c.accentColor}. Links, the active tab, selections and buttons use it.` : 'The palette\'s own (its blue). Pick a colour to use your own everywhere the accent shows.')
-			.addColorPicker((p) => p.setValue(c.accentColor || (css.getPalette(String(css.isDark() ? c.darkPalette : c.lightPalette))?.vars['doom-blue'] ?? '#60a5fa'))
+			.setDesc(c.accentColor ? `Custom: ${c.accentColor}. Links, the active tab, selections and buttons use it.` : 'The palette\'s own. Pick a colour to use your own everywhere the accent shows.')
+			.addColorPicker((p) => p.setValue(c.accentColor || (css.getPalette(String(css.isDark() ? c.darkPalette : c.lightPalette))?.vars['doom-blue'] ?? '#ff6a3d'))
 				.onChange((v) => set('accentColor', v)));
 		if (c.accentColor) accent.addExtraButton((b) => b.setIcon('rotate-ccw').setTooltip('Use the palette\'s accent').onClick(() => set('accentColor', '', true)));
+		new Setting(el).setName('Coloured headings')
+			.setDesc('Each heading level in its own colour, the first in the accent. Turn off for headings in the colour of the text.')
+			.addToggle((t) => t.setValue(c.colouredHeadings !== false).onChange((v) => set('colouredHeadings', v)));
 
 		new Setting(el).setName('Type and spacing').setHeading();
 		/**

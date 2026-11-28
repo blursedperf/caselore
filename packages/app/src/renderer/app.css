@@ -96,13 +96,13 @@ body.theme-dark {
 	--doom-bg: #121418; --doom-bg-alt: #0c0e11; --doom-base0: #090b0e; --doom-base1: #1a1d23; --doom-base2: #23272e;
 	--doom-base3: #2f343c; --doom-base4: #464d57; --doom-base5: #6c7481; --doom-fg: #e6e9ee;
 	--doom-red: #ff6b6b; --doom-orange: #ff9f43; --doom-green: #4ade80; --doom-teal: #2dd4bf; --doom-yellow: #f5c84c;
-	--doom-blue: #60a5fa; --doom-magenta: #f472b6; --doom-violet: #a78bfa; --doom-cyan: #22d3ee;
-	--doom-blue-rgb: 96, 165, 250; --doom-red-rgb: 255, 107, 107; --doom-orange-rgb: 255, 159, 67; --doom-yellow-rgb: 245, 200, 76;
+	--doom-blue: #ff6a3d; --doom-magenta: #f472b6; --doom-violet: #a78bfa; --doom-cyan: #22d3ee;
+	--doom-blue-rgb: 255, 106, 61; --doom-red-rgb: 255, 107, 107; --doom-orange-rgb: 255, 159, 67; --doom-yellow-rgb: 245, 200, 76;
 	--doom-green-rgb: 74, 222, 128; --doom-cyan-rgb: 34, 211, 238; --doom-violet-rgb: 167, 139, 250; --doom-magenta-rgb: 244, 114, 182;
-	--doom-blue-text: #60a5fa; --doom-magenta-text: #f472b6; --doom-violet-text: #a78bfa; --doom-orange-text: #ff9f43;
+	--doom-blue-text: #ff6a3d; --doom-magenta-text: #f472b6; --doom-violet-text: #a78bfa; --doom-orange-text: #ff9f43;
 	--doom-green-text: #4ade80; --doom-teal-text: #2dd4bf; --doom-red-text: #ff6b6b; --doom-yellow-text: #f5c84c; --doom-cyan-text: #22d3ee;
-	--doom-blue-fill: #60a5fa;
-	--doom-modeline-bg: #0c0e11; --doom-modeline-fg: #e6e9ee; --doom-modeline-bar: #60a5fa; --doom-modeline-badge-bg: #60a5fa; --doom-modeline-badge-fg: #090b0e;
+	--doom-blue-fill: #ff6a3d;
+	--doom-modeline-bg: #0c0e11; --doom-modeline-fg: #e6e9ee; --doom-modeline-bar: #ff6a3d; --doom-modeline-badge-bg: #ff6a3d; --doom-modeline-badge-fg: #090b0e;
 	--doom-text-muted: #c9d0d9; --doom-text-faint: #777f8b; --doom-hairline: #23272e; --doom-border-subtle: #2f343c;
 	--doom-border-strong: #6c7481; --doom-comment: #7e8691; --doom-on-accent: #090b0e; --doom-highlight-bg: #4d4326;
 	--doom-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
@@ -112,13 +112,13 @@ body.theme-light {
 	--doom-bg: #ffffff; --doom-bg-alt: #f5f7fa; --doom-base0: #f9fafb; --doom-base1: #eef1f5; --doom-base2: #e3e7ed;
 	--doom-base3: #cbd2db; --doom-base4: #9aa4b1; --doom-base5: #5d6875; --doom-fg: #111827;
 	--doom-red: #c81e1e; --doom-orange: #b4470a; --doom-green: #127a36; --doom-teal: #0d7469; --doom-yellow: #8a5d00;
-	--doom-blue: #1b55d6; --doom-magenta: #a3199f; --doom-violet: #6a2ad4; --doom-cyan: #0b6f8c;
-	--doom-blue-rgb: 27, 85, 214; --doom-red-rgb: 200, 30, 30; --doom-orange-rgb: 180, 71, 10; --doom-yellow-rgb: 138, 93, 0;
+	--doom-blue: #c93c14; --doom-magenta: #a3199f; --doom-violet: #6a2ad4; --doom-cyan: #0b6f8c;
+	--doom-blue-rgb: 201, 60, 20; --doom-red-rgb: 200, 30, 30; --doom-orange-rgb: 180, 71, 10; --doom-yellow-rgb: 138, 93, 0;
 	--doom-green-rgb: 18, 122, 54; --doom-cyan-rgb: 11, 111, 140; --doom-violet-rgb: 106, 42, 212; --doom-magenta-rgb: 163, 25, 159;
-	--doom-blue-text: #1b55d6; --doom-magenta-text: #a3199f; --doom-violet-text: #6a2ad4; --doom-orange-text: #b4470a;
+	--doom-blue-text: #c93c14; --doom-magenta-text: #a3199f; --doom-violet-text: #6a2ad4; --doom-orange-text: #b4470a;
 	--doom-green-text: #127a36; --doom-teal-text: #0d7469; --doom-red-text: #c81e1e; --doom-yellow-text: #825801; --doom-cyan-text: #0b6f8c;
-	--doom-blue-fill: #1b55d6;
-	--doom-modeline-bg: #eef1f5; --doom-modeline-fg: #111827; --doom-modeline-bar: #1b55d6; --doom-modeline-badge-bg: #1b55d6; --doom-modeline-badge-fg: #ffffff;
+	--doom-blue-fill: #c93c14;
+	--doom-modeline-bg: #eef1f5; --doom-modeline-fg: #111827; --doom-modeline-bar: #c93c14; --doom-modeline-badge-bg: #c93c14; --doom-modeline-badge-fg: #ffffff;
 	--doom-text-muted: #3c4653; --doom-text-faint: #5d6875; --doom-hairline: #dfe3e9; --doom-border-subtle: #c7ced7;
 	--doom-border-strong: #5d6875; --doom-comment: #5d6875; --doom-on-accent: #ffffff; --doom-highlight-bg: #e1d5bd;
 	--doom-shadow: 0 10px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
@@ -169,6 +169,11 @@ body.theme-dark, body.theme-light {
 	--h5-color: var(--doom-green-text);
 	--h6-color: var(--doom-teal-text);
 	--focus-ring: 2px solid var(--doom-blue);
+}
+/* Coloured headings off (Settings → Appearance): every level in the note's text colour, over any palette's own. */
+body.plain-headings.theme-dark, body.plain-headings.theme-light {
+	--h1-color: var(--doom-fg); --h2-color: var(--doom-fg); --h3-color: var(--doom-fg);
+	--h4-color: var(--doom-fg); --h5-color: var(--doom-fg); --h6-color: var(--doom-fg);
 }
 
 /* --------------------------------------------------------------------------------- base */
@@ -235,6 +240,8 @@ input[type="text"], input[type="search"], input[type="number"], input[type="pass
 }
 input:focus, textarea:focus, select:focus { border-color: var(--doom-blue); box-shadow: 0 0 0 2px rgba(var(--doom-blue-rgb), 0.3); outline: none; }
 textarea { height: auto; padding: var(--space-2); resize: vertical; min-height: 60px; font-family: var(--font-monospace); line-height: 1.5; }
+/* Checkboxes and radio buttons in the accent colour (the system's blue otherwise), whatever the palette. */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--doom-blue); }
 /* Dropdowns draw their own arrow, in the theme's colour, with room from the right edge (the system's sat against it). */
 select {
 	appearance: none;

@@ -1706,6 +1706,21 @@ export async function runSmoke(app: App): Promise<void> {
 		await css.setTheme('');
 		return ok || cssVar('--doom-bg');
 	});
+	await check('headings: the default palettes colour each level; Coloured headings off puts them in the text colour', async () => {
+		const was = app.config.colouredHeadings;
+		const h = (n: number) => cssVar(`--h${n}-color`);
+		const fg = cssVar('--doom-fg');
+		const problems: string[] = [];
+		await app.setConfig('colouredHeadings', true);
+		const on = [1, 2, 3, 4, 5, 6].map(h);
+		if (new Set(on).size !== 6) problems.push(`on, not all different: ${on.join(' ')}`);
+		if (on.includes(fg)) problems.push(`on, one is the text colour: ${on.join(' ')}`);
+		await app.setConfig('colouredHeadings', false);
+		const off = [1, 2, 3, 4, 5, 6].map(h);
+		if (off.some((c) => c !== fg)) problems.push(`off: ${off.join(' ')} (text ${fg})`);
+		await app.setConfig('colouredHeadings', was ?? true);
+		return problems.length === 0 || problems.join('; ');
+	});
 	await check('density changes spacing', async () => {
 		// The density this screen uses (a touch screen has its own); put back as it was.
 		const key = app.densityKey();

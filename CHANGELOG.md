@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Orange-red by default.** The default palettes, Crisp Light and Crisp Dark, use an orange-red accent instead of
+  blue: links, the first heading, the active tab, selections, buttons and the status bar. The other palettes keep
+  their colours, and an accent colour you have chosen still wins. Checkboxes now take the accent too.
+- **Warm heading colours in the default palettes**: orange-red, amber, rose, orchid, sage and stone, each level its
+  own. **Coloured headings** (Settings → Appearance) turns them off, for headings in the colour of the text.
+- **The website in the same colours**, on a warm paper tint.
+- For plugins and themes: a palette can set its own heading colours (`h1-color` … `h6-color`); the body has the class
+  `plain-headings` when coloured headings are off.
+
 ## v0.26.0
 
 - **A new app icon**: a red wax seal stamped with an O, on an envelope, on the Mac, Linux, the iPhone and the website.

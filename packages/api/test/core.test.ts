@@ -121,9 +121,22 @@ describe('themes', () => {
 	});
 	it('has complete palettes', () => {
 		expect(BUILTIN_PALETTES).toHaveLength(18);
-		const keys = Object.keys(BUILTIN_PALETTES[0]!.vars).sort();
-		for (const p of BUILTIN_PALETTES) expect(Object.keys(p.vars).sort()).toEqual(keys);
+		// Heading colours are optional: a palette without them uses its accent, magenta, violet, orange, green and teal.
+		const tokens = (vars: Record<string, string>) => Object.keys(vars).filter((k) => !/^h[1-6]-color$/.test(k)).sort();
+		const keys = tokens(BUILTIN_PALETTES[0]!.vars);
+		for (const p of BUILTIN_PALETTES) expect(tokens(p.vars)).toEqual(keys);
 		expect(BUILTIN_PALETTES.filter((p) => p.mode === 'dark')).toHaveLength(10);
+	});
+
+	it('a palette\'s own heading colours are readable and all different', async () => {
+		const { contrastRatio, parseHex } = await import('../src/themes/contrast');
+		for (const p of BUILTIN_PALETTES) {
+			const own = Object.entries(p.vars).filter(([k]) => /^h[1-6]-color$/.test(k)).map(([, v]) => v);
+			if (!own.length) continue;
+			const bg = parseHex(p.vars['doom-bg']!)!;
+			for (const c of own) expect(contrastRatio(parseHex(c)!, bg), `${p.id} ${c}`).toBeGreaterThanOrEqual(4.5);
+			expect(new Set([...own, p.vars['doom-blue-text']]).size, p.id).toBe(own.length + 1);
+		}
 	});
 });
 

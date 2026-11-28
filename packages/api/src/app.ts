@@ -388,6 +388,8 @@ export interface AppConfig {
 	theme: 'system' | 'light' | 'dark';
 	fontSize: number;
 	readableLineLength: boolean;
+	/** Headings in the palette's colours (H1 the accent); off, in the note's text colour. */
+	colouredHeadings: boolean;
 	spellcheck: boolean;
 	/** Dictionary: en-AU, en-GB or en-US. */
 	spellcheckLanguage: string;
@@ -461,6 +463,7 @@ export const DEFAULT_CONFIG: AppConfig = {
 	theme: 'system',
 	fontSize: 16,
 	readableLineLength: true,
+	colouredHeadings: true,
 	spellcheck: true,
 	spellcheckLanguage: 'en-AU',
 	spellcheckFootnotes: false,
