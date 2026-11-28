@@ -88,7 +88,7 @@ describe('installExample', () => {
 		expect(existsSync(join(dest, 'Start here.md'))).toBe(true);
 	});
 
-	it('opens a "Docketeer example" or "Quire example" made before a rename, as it is', async () => {
+	it('opens a "Caselore example", "Docketeer example" or "Quire example" made before a rename, as it is', async () => {
 		for (const [i, name] of LEGACY_EXAMPLE_NAMES.entries()) {
 			const docs = join(tmp, `docs4-${i}`);
 			const legacy = join(docs, name);
@@ -107,7 +107,7 @@ describe('installExample', () => {
 			mkdirSync(join(docs, name, '.quire'), { recursive: true });
 			writeFileSync(join(docs, name, EXAMPLE_MARKER), '{}');
 		}
-		expect(await installExample(source, docs)).toBe(join(docs, 'Docketeer example'));
+		expect(await installExample(source, docs)).toBe(join(docs, 'Caselore example'));
 	});
 
 	it('refuses a source that is not the example', async () => {
