@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.5
 
 - **Fixed: a tab moved to another pane is highlighted at once.** Tiling the active tab into a new pane (from the
   keyboard, its menu or a drag) left the highlight on the old pane until another tab was chosen.
