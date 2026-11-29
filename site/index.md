@@ -109,6 +109,8 @@ layouts for briefs, revision and exams. Plugins can add their own commands, pane
 
 <DownloadButtons />
 
+Obiterism is free and open source. If it helps you, you can [support it](/support).
+
 </div>
 
 </div>

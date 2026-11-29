@@ -35,6 +35,7 @@ export default defineConfig({
 		nav: [
 			{ text: 'Guide', link: '/guide/getting-started' },
 			{ text: 'Privacy', link: '/privacy' },
+			{ text: 'Support', link: '/support' },
 			{ text: 'Download', link: '/download' },
 			{ text: `v${version} beta`, items: [
 				{ text: 'What’s new', link: `${repo}/blob/master/CHANGELOG.md` },
@@ -76,6 +77,7 @@ export default defineConfig({
 				items: [
 					{ text: 'Privacy', link: '/privacy' },
 					{ text: 'Writing plugins', link: '/plugins' },
+					{ text: 'Support Obiterism', link: '/support' },
 				],
 			},
 		],

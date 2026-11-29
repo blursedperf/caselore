@@ -3,10 +3,14 @@
 **[Website and guide](https://blursedperf.github.io/obiterism/)** ·
 **[Download](https://blursedperf.github.io/obiterism/download)** ·
 [Getting started](https://blursedperf.github.io/obiterism/guide/getting-started) ·
-[Privacy](https://blursedperf.github.io/obiterism/privacy)
+[Privacy](https://blursedperf.github.io/obiterism/privacy) ·
+[Support](https://blursedperf.github.io/obiterism/support)
 
 > **Beta**: stable enough for daily use, with new features and fixes arriving often. Keep a backup of your notes, as
 > with any app, and please [report problems](../../issues).
+
+Obiterism is free and open source. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/lawfair) or
+support it on [Patreon](https://patreon.com/Blursedperf).
 
 A Markdown notes app for law students that runs **entirely offline**: notes are plain
 `.md` files in a folder of your own (a **homebase**), and the app cannot reach the network. Every request is blocked
@@ -52,9 +56,8 @@ and every shortcut).
 
 [Download](https://blursedperf.github.io/obiterism/download) from the website, or from the [releases](../../releases):
 a `.dmg` for macOS (Apple Silicon or Intel), an AppImage for any Linux, a `.pacman` package for Arch/Omarchy or a
-`.deb` for Debian/Ubuntu. The macOS app is not notarised yet: the first time you open it, click **Done** on the
-warning, then **Open Anyway** in System Settings → Privacy & Security (or run
-`xattr -dr com.apple.quarantine /Applications/Obiterism.app` once). Windows is not built yet; iPhone and iPad are in
+`.deb` for Debian/Ubuntu. The macOS app is signed and notarised by Apple
+(from 0.26.4), so it opens without a warning. Windows is not built yet; iPhone and iPad are in
 testing.
 
 ## Run from source
