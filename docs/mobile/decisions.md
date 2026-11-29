@@ -426,3 +426,12 @@ was turned down earlier (§12).
   `blursedperf.github.io/obiterism/`. GitHub redirects the old repository addresses, but not the old website's, so
   every link to the website uses the new address.
 - **Releases up to 0.25.4 are called Docketeer**; the first one called Obiterism is the next.
+
+## Export compliance (encryption), 2026-11-29
+
+The owner declared in App Store Connect that Obiterism uses **standard encryption algorithms, in addition to Apple's
+operating system's**: locked notes use AES-256-GCM and PBKDF2 through Web Crypto (WebKit, Apple's), and the bundled
+pdf.js has its own standard RC4 and AES code, used only to open encrypted PDFs. Nothing is proprietary. `Info.plist`
+says so (`ITSAppUsesNonExemptEncryption` = YES). If Apple issues an export compliance code
+(`ITSEncryptionExportComplianceCode`), add it there so builds are not asked again.
+
