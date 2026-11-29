@@ -136,9 +136,7 @@ jobs:
           | Arch / Omarchy | `Obiterism-*-linux-x64.pacman` / `…-aarch64.pacman`: `sudo pacman -U <file>` |
           | Debian / Ubuntu | `Obiterism-*-linux-amd64.deb` / `…-arm64.deb`: `sudo apt install ./<file>` |
 
-          **macOS:** the app is not notarised by Apple yet. The first time you open it, click **Done** on the warning,
-          then **Open Anyway** in System Settings → Privacy & Security (or run
-          `xattr -dr com.apple.quarantine /Applications/Obiterism.app` once).
+          **macOS:** signed with a Developer ID and notarised by Apple, so it opens without a warning.
 
           **Upgrading:** download the new version and replace the old one (on a Mac, drag it into Applications and
           choose **Replace**). Your notes stay in your homebases and your settings are kept. The first time the new

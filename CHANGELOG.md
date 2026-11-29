@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **The Mac app opens without a warning.** It is now signed with a Developer ID and notarised by Apple, so there is
+  no "could not verify" message and no need for Open Anyway or Terminal. The download page says so.
+- **Ways to support Obiterism**, which stays free: a Support page on the website, a link on the home page and in the
+  README, and a Sponsor button on GitHub, through Buy Me a Coffee and Patreon. The app itself has no such links and
+  still never goes online.
+
 ## v0.26.3
 
 - **The wax seal in the icon is orange-red**, the same colour as the app's accent, on the Mac, Linux, the iPhone and

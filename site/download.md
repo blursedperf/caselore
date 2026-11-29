@@ -16,20 +16,11 @@ please [report it on GitHub](https://github.com/blursedperf/obiterism/issues).
 1. Download the `.dmg` for your Mac: **Apple Silicon** for a Mac with an M1 chip or later, **Intel** for older Macs.
    (Not sure? Apple menu → About This Mac: it says *Chip* for Apple Silicon and *Processor* for Intel.)
 2. Open the `.dmg` and drag **Obiterism** into **Applications**.
-3. Open Obiterism from Applications. Obiterism is not yet notarised by Apple, so the first time macOS says it
-   *could not verify Obiterism is free of malware*. Click **Done**, then:
-   1. Open **System Settings → Privacy & Security**.
-   2. Scroll down to **Security**: it says *"Obiterism" was blocked to protect your Mac*. Click **Open Anyway**.
-   3. Confirm with your password or Touch ID, then **Open Anyway** once more.
+3. Open Obiterism from Applications. It is signed and notarised by Apple, so it opens like any other app.
 
-   This is needed only once: after that, Obiterism opens like any other app.
-
-   ::: details Or, with Terminal
-   Run this once, then open Obiterism from Applications as usual:
-
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/Obiterism.app
-   ```
+   ::: details An older version (0.26.3 or earlier) will not open?
+   Versions before 0.26.4 were not notarised, so macOS refuses them the first time. Download the latest version
+   instead, or click **Done** on the warning, then **Open Anyway** in System Settings → Privacy & Security.
    :::
 
 ## Linux
