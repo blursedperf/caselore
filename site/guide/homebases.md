@@ -28,6 +28,34 @@ A folder of Markdown notes you already have opens as a homebase as it is.
 case brief, a lecture note with a recording and timestamps, a reading with page links and quotes, and an exam
 checklist, in Torts and Contracts subjects. Change anything; opening it again opens your copy.
 
+## Your notes on your Mac and iPhone (iCloud Drive)
+
+To have the same notes on your Mac, iPhone and iPad, keep the homebase in **iCloud Drive**. Apple's iCloud does the
+syncing, as it does for any file there; Obiterism itself never goes online.
+
+1. **On your Mac:** *Create a new homebase* and choose a folder in **iCloud Drive** (or move an existing homebase
+   folder there in Finder and open it again).
+2. **On your iPhone or iPad:** *Open a folder as a homebase*, then in the folder picker choose **iCloud Drive** and
+   the same folder.
+
+What to expect:
+
+- **Changes arrive by themselves.** A note changed on one device appears on the other once iCloud has carried it
+  across, usually within seconds when both are online. Obiterism notices while it is open, and when you come back
+  to it.
+- **Notes not downloaded yet.** iCloud may keep some files only in the cloud to save space. Obiterism asks for them
+  as soon as it sees them; they show up in search once they have arrived.
+- **Nothing is lost when a note changes in two places at once.** On iPhone and iPad, if a note changed on another
+  device while you were editing it, Obiterism saves yours beside it as *Note (conflict date)*; when iCloud has kept
+  two versions of a note, it shows you both and lets you choose which to keep. On the Mac, iCloud itself keeps the
+  other version as a separate file beside the note.
+- **Locked notes stay locked.** They are encrypted before they are saved, so iCloud only ever stores the encrypted
+  file. File and folder names are not encrypted.
+- **Settings travel with the homebase**: its panels, templates and themes live in its hidden `.quire` folder, which
+  syncs with the notes. Each kind of device keeps its own arrangement of panes.
+
+Other sync services that keep a folder in step (Syncthing, Dropbox, OneDrive) work the same way on the Mac.
+
 ## Subjects and topics
 
 The **Subjects** panel lists the folders you mark as **subjects** and **topics**, with their notes, so readings

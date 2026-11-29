@@ -804,6 +804,7 @@ input.settings-search { margin: var(--space-2) var(--space-2) 0; }
 .welcome h1 { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-monospace); font-size: 32px; letter-spacing: 0.04em; color: var(--doom-blue-text); }
 .welcome h2 { margin: var(--space-8) 0 var(--space-2); text-align: left; font-size: var(--text-sm); letter-spacing: 0.05em; text-transform: uppercase; color: var(--doom-blue-text); }
 .welcome-tagline { margin: 0 0 var(--space-6); color: var(--text-muted); }
+.welcome-note { margin: var(--space-4) auto 0; max-width: 440px; color: var(--text-muted); font-size: var(--text-sm); line-height: 1.5; }
 .welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 /* A phone: the three buttons one above the other, full width, big enough for a finger; clear of the notch. */
 .is-compact .welcome { padding: max(env(safe-area-inset-top, 0px), var(--space-6)) var(--space-4) max(env(safe-area-inset-bottom, 0px), var(--space-6)); }

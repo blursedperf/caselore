@@ -37,7 +37,8 @@ came out under the app's earlier name, so their files start `Docketeer-` instead
 ## Not yet available
 
 - **Windows**: not built yet.
-- **iPhone and iPad**: in testing. It will open the same folders of notes, synced through iCloud.
+- **iPhone and iPad**: coming to the App Store. It opens the same homebases as your Mac, kept in sync by
+  [iCloud Drive](./guide/homebases#your-notes-on-your-mac-and-iphone-icloud-drive).
 
 ## Checking a download
 
