@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.6
 
 - **Obiterism's own folder in iCloud Drive.** On iPhone and iPad, *Create a new homebase* asks for a name and makes it
   in *iCloud Drive › Obiterism*, with the app's icon in Files and Finder, so it is on your Mac and your other devices
