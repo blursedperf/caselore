@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Fixed: a tab moved to another pane is highlighted at once.** Tiling the active tab into a new pane (from the
+  keyboard, its menu or a drag) left the highlight on the old pane until another tab was chosen.
 - For contributors: run from source, Obiterism keeps its settings in a separate *Obiterism Dev* folder, never the
   installed app's. `docs/DEVELOPING.md` sets out how to try changes without publishing them: from source, test
   installers of a branch, and betas (a tag such as `v0.27.0-beta.1` makes a GitHub pre-release and leaves the website

@@ -4220,6 +4220,28 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 		return (wider && saved && equal && zoomed && back) || `wider=${wider} saved=${saved} equal=${equal} zoomed=${zoomed} back=${back}`;
 	});
 
+	await check('tiling: a tab moved to a new pane takes the highlight with it, at once', async () => {
+		await single();
+		const second = vault.getMarkdownFiles().find((f) => f !== essay)!;
+		await workspace.getLeaf('tab').openFile(second);
+		await sleep(120);
+		const moved = workspace.activeLeaf!;
+		const from = moved.parent!;
+		workspace.moveLeafToPane(moved, 'right');
+		await sleep(80);
+		const problems: string[] = [];
+		const activePanes = [...document.querySelectorAll('.workspace-tabs.mod-active')];
+		const activeTabs = [...document.querySelectorAll('.workspace-leaf.mod-active')];
+		if (moved.parent === from) problems.push('not moved');
+		if (!moved.parent?.containerEl.hasClass('mod-active')) problems.push('its new pane is not highlighted');
+		if (from.containerEl.hasClass('mod-active')) problems.push('its old pane is still highlighted');
+		if (activePanes.length !== 1 || activeTabs.length !== 1) problems.push(`${activePanes.length} panes and ${activeTabs.length} tabs highlighted`);
+		await single();
+		await workspace.getLeaf(false).openFile(essay);
+		await sleep(80);
+		return problems.length === 0 || problems.join('; ');
+	});
+
 	await check('tiling: move a tab to the next pane; close it; Mod+Shift+T reopens it', async () => {
 		const leaf = workspace.getLeaf('tab');
 		await leaf.openFile(vault.getFileByPath('Welcome.md')!);

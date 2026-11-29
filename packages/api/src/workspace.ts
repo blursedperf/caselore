@@ -1231,13 +1231,12 @@ export class Workspace extends Events {
 	setActiveLeaf(leaf: WorkspaceLeaf, params: { focus?: boolean } | boolean = {}): void {
 		const focus = typeof params === 'boolean' ? params : params.focus ?? false;
 		leaf.parent?.selectTab(leaf);
+		// Every time, not only when the active tab changes: a tab moved to another pane (tiled from the keyboard, the
+		// tab menu or a drag) is still the active one, and its new pane must take the highlight from the old.
+		this.markActive(leaf);
 		if (this.activeLeaf !== leaf) {
-			this.activeLeaf?.containerEl.removeClass('mod-active');
-			this.activeLeaf?.parent?.containerEl.removeClass('mod-active');
 			this.activeLeaf = leaf;
 			leaf.activeTime = Date.now();
-			leaf.containerEl.addClass('mod-active');
-			leaf.parent?.containerEl.addClass('mod-active');
 			if (leaf.view instanceof FileView && leaf.view.file) this.lastFileLeaf = leaf;
 			// Let editor extensions see that their editor is now the active one (as a focus change would).
 			if (leaf.view instanceof MarkdownView) leaf.view.editor.cm.dispatch({ selection: leaf.view.editor.cm.state.selection });
@@ -1246,6 +1245,15 @@ export class Workspace extends Events {
 			this.requestSaveLayout();
 		}
 		if (focus) leaf.view.focus();
+	}
+
+	/** Highlight the active tab and the pane it is in, and nothing else. */
+	private markActive(leaf: WorkspaceLeaf): void {
+		for (const el of Array.from(document.querySelectorAll('.workspace-leaf.mod-active, .workspace-tabs.mod-active'))) {
+			if (el !== leaf.containerEl && el !== leaf.parent?.containerEl) el.classList.remove('mod-active');
+		}
+		leaf.containerEl.addClass('mod-active');
+		leaf.parent?.containerEl.addClass('mod-active');
 	}
 
 	/** Called by FileView when a file is loaded into a leaf. */
