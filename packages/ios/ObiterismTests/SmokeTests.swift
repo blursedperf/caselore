@@ -27,7 +27,10 @@ final class SmokeTests: XCTestCase {
 		let folder = URL(fileURLWithPath: out, isDirectory: true)
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 		for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.pathExtension == "png" { try? FileManager.default.removeItem(at: old) }
-		let report = try runPage(formFactor: "phone", size: CGSize(width: 430, height: 932), shots: folder)
+		// The App Store's 6.9-inch iPhone (440 × 956 points, 1320 × 2868 pixels at 3×) for its screenshots; otherwise the
+		// size the reference screenshots were made at.
+		let store = ProcessInfo.processInfo.environment["OBITERISM_STORE_SHOTS"] == "1"
+		let report = try runPage(formFactor: "phone", size: store ? CGSize(width: 440, height: 956) : CGSize(width: 430, height: 932), shots: folder)
 		XCTAssertEqual(report["consoleErrors"] as? [String] ?? ["?"], [], "console errors")
 		let taken = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".png") }
 		XCTAssertGreaterThanOrEqual(taken.count, 7, "screenshots taken: \(taken.sorted())")

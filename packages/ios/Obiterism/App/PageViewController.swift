@@ -114,7 +114,8 @@ final class PageViewController: UIViewController {
 		if let smoke {
 			channels.smoke = smoke
 			channels.systemLock = { [weak self] in self?.webView?.emitQuireEvent("app:system-lock") }
-			// The page's own pixels at twice its size in points, for comparing (the screen's scale may differ).
+			// The page's own pixels at twice its size in points, for comparing (the screen's scale may differ); three times
+			// for the App Store's screenshots (OBITERISM_SHOT_SCALE=3, npm run shots:store).
 			channels.capture = { [weak self] done in
 				guard let webView = self?.webView else { done(nil); return }
 				let config = WKSnapshotConfiguration()
@@ -122,7 +123,7 @@ final class PageViewController: UIViewController {
 				webView.takeSnapshot(with: config) { image, _ in
 					guard let image else { done(nil); return }
 					let format = UIGraphicsImageRendererFormat()
-					format.scale = 2
+					format.scale = Double(ProcessInfo.processInfo.environment["OBITERISM_SHOT_SCALE"] ?? "") ?? 2
 					let png = UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(in: CGRect(origin: .zero, size: image.size)) }
 					done(png)
 				}

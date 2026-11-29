@@ -23,12 +23,20 @@ const run = (cmd, args, env = process.env) => {
 	if (r.status !== 0) process.exit(r.status ?? 1);
 };
 run(process.execPath, ['build.mjs']);
-const shots = process.argv.includes('--shots');
+// --store-shots: the same screens at the App Store's iPhone size (1320 × 2868), into Obiterism/build/store-shots/.
+const store = process.argv.includes('--store-shots');
+const shots = store || process.argv.includes('--shots');
 const test = shots || process.argv.includes('--test');
-const destination = test ? `platform=iOS Simulator,name=${process.env.OBITERISM_SIMULATOR ?? 'iPhone 17'}` : 'generic/platform=iOS Simulator';
+// The store's screenshots need the 6.9-inch screen (create the simulator once: Xcode → Window → Devices and Simulators).
+const simulator = process.env.OBITERISM_SIMULATOR ?? (store ? 'iPhone 17 Pro Max' : 'iPhone 17');
+const destination = test ? `platform=iOS Simulator,name=${simulator}` : 'generic/platform=iOS Simulator';
 run('xcodebuild', [
 	test ? 'test' : 'build', '-project', project, '-scheme', 'Obiterism', '-configuration', 'Debug',
 	'-destination', destination, '-derivedDataPath', join(here, 'Obiterism', 'build'), 'CODE_SIGNING_ALLOWED=NO', '-quiet',
 	...(shots ? ['-only-testing:ObiterismTests/SmokeTests/testPhoneScreenshots'] : []),
-], shots ? { ...process.env, TEST_RUNNER_OBITERISM_SHOTS: join(here, 'Obiterism', 'build', 'shots') } : process.env);
+], shots ? {
+	...process.env,
+	TEST_RUNNER_OBITERISM_SHOTS: join(here, 'Obiterism', 'build', store ? 'store-shots' : 'shots'),
+	...(store ? { TEST_RUNNER_OBITERISM_STORE_SHOTS: '1', TEST_RUNNER_OBITERISM_SHOT_SCALE: '3' } : {}),
+} : process.env);
 console.log(test ? 'The XCTests passed.' : `Built ${join(here, 'Obiterism', 'build', 'Build', 'Products', 'Debug-iphonesimulator', 'Obiterism.app')}`);
