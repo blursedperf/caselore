@@ -36,9 +36,12 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 ```
 
 - `npm test` and `npm run smoke` must both be green before any commit you call done.
-- **The smoke run shares the app's real settings file** (`~/.config/Obiterism/quire.json` on Linux,
-  `~/Library/Application Support/Obiterism/quire.json` on macOS). It is guarded: test runs never write it, and
-  the run reports `settingsUntouched: false` if it changed. Never write that file from tests.
+- **Run from source (npm start, the smoke runs), the app uses its own settings folder**, *Obiterism Dev*
+  (`~/Library/Application Support/Obiterism Dev/` on macOS, `~/.config/Obiterism Dev/` on Linux), never the
+  installed app's. Test runs still never write even that file: the run reports `settingsUntouched: false` if it
+  changed. Never write a settings file from tests.
+- **How the owner works on changes** (from source, test installers of a branch, betas, releases) is in
+  `docs/DEVELOPING.md`. Nothing is published until a version tag is pushed; a tag with a hyphen is a beta.
 - The smoke run has a 120-second guard (`packages/app/src/main/main.ts`); it takes about 60 s on a fast machine.
 - In smoke checks, closing a tab (`leaf.detach()`) is asynchronous: wait (`await sleep(80)`) before counting.
   Reopen `Welcome.md` before deleting a note that is open, or later checks break.
@@ -62,10 +65,10 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
    artifact, copy its PNGs (not `quire-smoke.png`) into `test/visual/linux/`, check each changed screen still
    shows what it is for, and commit "Screenshot references: … (from CI run N)". Run CI again until it is green.
    Screens must not depend on the date (use dates relative to today in what they show).
-3. Release commit "Release X.Y.Z: <summary>": bump `version` in `package.json`, `packages/api/package.json`,
-   `packages/app/package.json`, `packages/ios/package.json`, `package-lock.json` (root and the three packages),
-   `apiVersion` in `packages/api/src/index.ts` and both `MARKETING_VERSION`s in
-   `packages/ios/Obiterism/Obiterism.xcodeproj/project.pbxproj`; turn `## Unreleased` into `## vX.Y.Z`.
+3. Release commit "Release X.Y.Z: <summary>": `node scripts/set-version.mjs X.Y.Z` sets the version everywhere it
+   is written (the four `package.json`s, `package-lock.json`, `apiVersion` in `packages/api/src/index.ts`, both
+   `MARKETING_VERSION`s in the iOS project); turn `## Unreleased` into `## vX.Y.Z`. A beta (`X.Y.Z-beta.N`, tag
+   `vX.Y.Z-beta.N`) becomes a GitHub pre-release and leaves the website alone; its notes are *Unreleased*.
 4. Fast-forward `master` to the branch. If `master` moved (the owner sometimes edits files on GitHub), rebase the
    branch onto it and `git push --force-with-lease` first.
 5. Tag `vX.Y.Z` (annotated, "Obiterism X.Y.Z: <summary>") and push `master` and the tag. The tag runs

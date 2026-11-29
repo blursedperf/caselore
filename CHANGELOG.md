@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- For contributors: run from source, Obiterism keeps its settings in a separate *Obiterism Dev* folder, never the
+  installed app's. `docs/DEVELOPING.md` sets out how to try changes without publishing them: from source, test
+  installers of a branch, and betas (a tag such as `v0.27.0-beta.1` makes a GitHub pre-release and leaves the website
+  alone). `scripts/set-version.mjs` sets the version everywhere it is written.
+
 ## v0.26.4
 
 - **The Mac app opens without a warning.** It is now signed with a Developer ID and notarised by Apple, so there is

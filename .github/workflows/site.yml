@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   build:
+    # Not for a beta (a tag with a hyphen): the website offers the last real release.
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

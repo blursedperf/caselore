@@ -121,6 +121,11 @@ jobs:
       - name: Release notes
         run: |
           awk -v tag="${GITHUB_REF_NAME}" '$0 == "## " tag {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+          # A beta (a tag with a hyphen, v0.27.0-beta.1) has no section of its own: its notes are what is Unreleased.
+          if [ ! -s notes.md ] && [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            awk '$0 == "## Unreleased" {on=1; next} /^## / && on {exit} on' CHANGELOG.md > notes.md
+            { echo '**A beta, for trying what comes next**: the current release is the one marked Latest.'; echo; cat notes.md; } > notes.tmp && mv notes.tmp notes.md
+          fi
           cat >> notes.md <<'NOTES'
 
           **Obiterism is in beta**: stable enough for daily use, with new features and fixes arriving often. Keep a
@@ -151,4 +156,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Obiterism ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        # A tag with a hyphen (v0.27.0-beta.1) is a pre-release: not the "Latest" release, and the website keeps
+        # offering the last real one.
+        run: |
+          pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease --latest=false"
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Obiterism ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag $pre

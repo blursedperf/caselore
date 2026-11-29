@@ -71,6 +71,9 @@ Pass `--homebase=/path/to/folder` after `npm start --` to open a folder directly
 
 ## Develop
 
+To work on a change and try it without publishing anything (from source, test installers of a branch, betas), see
+[docs/DEVELOPING.md](docs/DEVELOPING.md).
+
 ```bash
 npm run build        # plugins, then the app (packages/app/dist)
 npm test             # typecheck, CSS token lint, unit tests (API, app, every plugin), build, offline audit

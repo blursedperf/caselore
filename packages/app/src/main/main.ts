@@ -22,6 +22,13 @@ const BUILTIN_PLUGINS = path.join(APP_DIR, 'plugins');
 const SHOTS = process.argv.includes('--shots');
 const BENCH = process.argv.includes('--bench');
 const SMOKE = process.argv.includes('--smoke') || SHOTS || BENCH;
+/**
+ * Run from source (npm start, the smoke runs), Obiterism keeps its settings in a folder of its own ("Obiterism Dev"),
+ * so trying a change never touches the installed app's: its recent homebases, hotkeys, and the version What's new
+ * counts from. Installed copies use the usual folder.
+ */
+const FROM_SOURCE = !app.isPackaged;
+if (FROM_SOURCE) app.setPath('userData', path.join(app.getPath('appData'), `${app.getName()} Dev`));
 const ALLOWED_SCHEMES = ['quire:', 'devtools:', 'data:', 'blob:', 'chrome-extension:'];
 
 // -------------------------------------------------------------------------------------------------
@@ -652,8 +659,8 @@ app.whenReady().then(async () => {
 	csp = await fsp.readFile(path.join(RENDERER_DIR, 'csp.txt'), 'utf8').then((s) => s.trim());
 	if (SMOKE) configAtStart = await fsp.readFile(configFile(), 'utf8').catch(() => null);
 	// The first launch after a rename (from Caselore, Docketeer or Quire) brings the settings across (never in a
-	// test run).
-	else {
+	// test run, nor run from source).
+	else if (!FROM_SOURCE) {
 		const appData = app.getPath('appData');
 		await migrateUserData(LEGACY_APP_NAMES.map((n) => path.join(appData, n)), app.getPath('userData'))
 			.catch((e) => console.error('Settings from before the rename were not copied', e));
