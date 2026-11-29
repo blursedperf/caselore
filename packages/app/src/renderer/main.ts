@@ -57,9 +57,9 @@ async function welcome() {
 	const b2 = actions.createEl('button', { text: 'Create a new homebase' });
 	// Where to keep notes to have them on both the Mac and the iPhone: iCloud Drive, synced by the system.
 	const sync = host.platform === 'ios'
-		? 'To use the same notes on your Mac, keep your homebase in iCloud Drive: open or create one there. iOS keeps it in sync; Obiterism itself never goes online.'
+		? 'A new homebase goes in iCloud Drive › Obiterism, so it is on your Mac, iPhone and iPad too. iOS keeps it in sync; Obiterism itself never goes online.'
 		: host.platform === 'darwin'
-			? 'To use the same notes on your iPhone or iPad, keep your homebase in iCloud Drive: open or create one there. macOS keeps it in sync; Obiterism itself never goes online.'
+			? 'Homebases made on your iPhone or iPad appear here by themselves, from iCloud Drive › Obiterism; make one there to have it on them too. macOS keeps it in sync; Obiterism itself never goes online.'
 			: null;
 	if (sync) box.createEl('p', { cls: 'welcome-note', text: sync });
 	// Creating: first which panels it starts with, Legal (as Obiterism comes) or Generic.

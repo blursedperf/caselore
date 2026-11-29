@@ -11,6 +11,7 @@ import * as path from 'node:path';
 import { serveVaultFile, vaultType } from './vault-files';
 import { type Bookmarks, IN_SANDBOX, forgetBookmark, regainAccess, rememberBookmark } from './sandbox';
 import { installExample } from './example';
+import { cloudHomebases, cloudHomebasesFolder } from './icloud';
 import { LEGACY_APP_NAMES, migrateUserData } from './user-data';
 import { checkLaunch, type LaunchCheck } from './upgrade';
 import { applyHomebaseLayout } from './homebase-layout';
@@ -288,7 +289,15 @@ function registerIpc() {
 	// Test runs (smoke, screenshots, benchmark) change settings in memory only: never the user's own file.
 	handle('app:setConfig', async (patch: Record<string, unknown>) => { Object.assign(config, patch); if (!SMOKE) await saveConfig(); });
 	// Recent homebases, newest first; a folder that has gone is listed as missing so it can be removed.
-	handle('app:recent', () => config.recent.map((r) => ({ ...r, missing: !existsSync(r.path), current: r.path === vaultRoot })));
+	// Recent homebases, then any in the iPhone app's iCloud folder that are not among them yet (made on the iPhone).
+	handle('app:recent', () => {
+		const recent = config.recent.map((r) => ({ ...r, missing: !existsSync(r.path), current: r.path === vaultRoot }));
+		const known = new Set(config.recent.map((r) => path.resolve(r.path)));
+		const fromCloud = IN_SANDBOX ? [] : cloudHomebases(cloudHomebasesFolder())
+			.filter((h) => !known.has(path.resolve(h.path)))
+			.map((h) => ({ path: h.path, name: h.name, time: 0, missing: false, current: h.path === vaultRoot, cloud: true }));
+		return [...recent, ...fromCloud];
+	});
 	handle('app:forgetVault', async (p: string) => {
 		config.recent = config.recent.filter((r) => r.path !== p);
 		forgetBookmark(config.bookmarks ??= {}, p);
@@ -302,7 +311,9 @@ function registerIpc() {
 		return dest;
 	});
 	handle('app:chooseVault', async (create: boolean, layout?: unknown) => {
-		const r = await dialog.showOpenDialog(win!, { title: create ? 'Create a homebase in a folder' : 'Open a folder as a homebase', properties: ['openDirectory', 'createDirectory'], securityScopedBookmarks: IN_SANDBOX });
+		// A new homebase: in the iPhone app's iCloud folder first, when there is one, so it is on the iPhone and iPad too.
+		const cloud = create && !IN_SANDBOX ? cloudHomebasesFolder() : null;
+		const r = await dialog.showOpenDialog(win!, { title: create ? 'Create a homebase in a folder' : 'Open a folder as a homebase', properties: ['openDirectory', 'createDirectory'], securityScopedBookmarks: IN_SANDBOX, ...(cloud ? { defaultPath: cloud } : {}) });
 		const p = r.filePaths[0];
 		if (r.canceled || !p) return false;
 		rememberBookmark(config.bookmarks ??= {}, path.resolve(p), r.bookmarks?.[0]);

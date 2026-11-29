@@ -344,6 +344,7 @@
 				);
 				MARKETING_VERSION = 0.26.5;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Obiterism.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;
 				PRODUCT_NAME = Obiterism;
 				SUPPORTS_MACCATALYST = NO;
@@ -364,6 +365,7 @@
 				);
 				MARKETING_VERSION = 0.26.5;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Obiterism.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;
 				PRODUCT_NAME = Obiterism;
 				SUPPORTS_MACCATALYST = NO;

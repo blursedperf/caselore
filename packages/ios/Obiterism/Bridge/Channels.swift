@@ -28,6 +28,10 @@ final class Channels {
 	var onQuitReady: ((String) -> Void)?
 	/** Shows the folder picker; answers with the folder, or nil if it was cancelled (main thread). */
 	var chooseFolder: ((@escaping (URL?) -> Void) -> Void)?
+	/** A new homebase: asks its name, to make it in the iCloud folder, or to choose another folder instead. */
+	var askNewHomebase: ((@escaping (NewHomebase) -> Void) -> Void)?
+
+	enum NewHomebase { case inCloud(String), elsewhere, cancelled }
 	/** Reloads the page, after another homebase opened (main thread). */
 	var reload: (() -> Void)?
 	/** Opens the Files app at a folder (main thread). */
@@ -228,22 +232,51 @@ final class Channels {
 			reply(.failure(BridgeError("The panels for the new homebase are not valid")))
 			return
 		}
+		// A new homebase goes in the app's iCloud folder ("iCloud Drive › Obiterism"), on every device signed in to the
+		// same iCloud, unless the person chooses another folder; without iCloud, the picker as before.
+		if create, let askNewHomebase, homebases.canUseCloud {
+			askNewHomebase { [weak self] choice in
+				guard let self else { return }
+				switch choice {
+				case .cancelled: reply(.success(false))
+				case .elsewhere: self.pickFolder(create: create, panels: panels, folders: folders, reply)
+				case .inCloud(let name):
+					do {
+						try self.homebases.createInCloud(name: name)
+						try self.startNewHomebase(panels: panels, folders: folders)
+						reply(.success(true))
+						self.afterOpening()
+					} catch {
+						reply(.failure(error))
+					}
+				}
+			}
+			return
+		}
+		pickFolder(create: create, panels: panels, folders: folders, reply)
+	}
+
+	/** The folder picker: the folder becomes the open homebase (a new one gets its panels and folders). */
+	private func pickFolder(create: Bool, panels: String?, folders: [String], _ reply: @escaping (Result<Any, Error>) -> Void) {
 		guard let chooseFolder else { reply(.failure(BridgeError("The folder picker is not available"))); return }
 		chooseFolder { [weak self] url in
 			guard let self, let url else { reply(.success(false)); return }
 			do {
 				try self.homebases.add(folder: url)
-				if create, let panels, let fs = self.homebases.fs, !(try fs.exists(".quire/panels.json")) {
-					try fs.write(".quire/panels.json", Data(panels.utf8))
-					// A template's folders: made inside the homebase only (fs refuses any path outside it).
-					for folder in folders where !(try fs.exists(folder)) { try fs.mkdir(folder) }
-				}
+				if create { try self.startNewHomebase(panels: panels, folders: folders) }
 				reply(.success(true))
 				self.afterOpening()
 			} catch {
 				reply(.failure(error))
 			}
 		}
+	}
+
+	/** A new homebase's panels (only if it has none) and a template's folders, made inside it only (fs refuses others). */
+	private func startNewHomebase(panels: String?, folders: [String]) throws {
+		guard let panels, let fs = homebases.fs, !(try fs.exists(".quire/panels.json")) else { return }
+		try fs.write(".quire/panels.json", Data(panels.utf8))
+		for folder in folders where !(try fs.exists(folder)) { try fs.mkdir(folder) }
 	}
 
 	/** A template's folders that are safe to make: relative, no hidden, "." or ".." parts (as safeFolders on the page). */

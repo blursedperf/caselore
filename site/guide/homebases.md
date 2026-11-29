@@ -30,13 +30,18 @@ checklist, in Torts and Contracts subjects. Change anything; opening it again op
 
 ## Your notes on your Mac and iPhone (iCloud Drive)
 
-To have the same notes on your Mac, iPhone and iPad, keep the homebase in **iCloud Drive**. Apple's iCloud does the
-syncing, as it does for any file there; Obiterism itself never goes online.
+To have the same notes on your Mac, iPhone and iPad, keep the homebase in Obiterism's own folder in **iCloud Drive**
+(*iCloud Drive › Obiterism*, with the app's icon in Files and Finder). Apple's iCloud does the syncing, as it does for
+any file there; Obiterism itself never goes online.
 
-1. **On your Mac:** *Create a new homebase* and choose a folder in **iCloud Drive** (or move an existing homebase
-   folder there in Finder and open it again).
-2. **On your iPhone or iPad:** *Open a folder as a homebase*, then in the folder picker choose **iCloud Drive** and
-   the same folder.
+1. **On your iPhone or iPad:** *Create a new homebase*, give it a name, and choose **Create**. It is made in
+   *iCloud Drive › Obiterism*. (*Choose Another Folder…* puts it anywhere else instead.)
+2. **On your Mac:** it appears in the list on the welcome screen, and in *Switch homebase* (⌘⇧O), by itself:
+   open it. A homebase made on the Mac goes in the same folder: *Create a new homebase* opens it first.
+3. **Another iPhone or iPad** signed in to the same iCloud lists it in the same way.
+
+iCloud Drive must be on (Settings → your name → iCloud → iCloud Drive; on the Mac, System Settings). Notes you
+already keep elsewhere in iCloud Drive work too: *Open a folder as a homebase* and choose them.
 
 What to expect:
 

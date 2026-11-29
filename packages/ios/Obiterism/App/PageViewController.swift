@@ -92,6 +92,7 @@ final class PageViewController: UIViewController {
 		)
 		channels.onQuitReady = { [weak self] token in self?.finishSaving(token) }
 		channels.chooseFolder = { [weak self] done in self?.chooseFolder(done) ?? done(nil) }
+		channels.askNewHomebase = { [weak self] done in self?.askNewHomebase(done) ?? done(.cancelled) }
 		channels.reload = { [weak self] in self?.webView?.reload() }
 		// Only the Files app, at a folder on this device: never a web address.
 		channels.showInFiles = { url in if url.scheme == "shareddocuments" { UIApplication.shared.open(url) } }
@@ -202,6 +203,23 @@ final class PageViewController: UIViewController {
 			pop.permittedArrowDirections = [.down]
 		}
 		(presentedViewController ?? self).present(sheet, animated: true)
+	}
+
+	/** A new homebase: its name, for the iCloud folder, or another folder instead. */
+	private func askNewHomebase(_ done: @escaping (Channels.NewHomebase) -> Void) {
+		let alert = UIAlertController(title: "New homebase", message: "It goes in the Obiterism folder in iCloud Drive, so it is on your Mac, iPhone and iPad.", preferredStyle: .alert)
+		alert.addTextField { field in
+			field.placeholder = "Name, e.g. Law"
+			field.autocapitalizationType = .words
+			field.returnKeyType = .done
+		}
+		alert.addAction(UIAlertAction(title: "Create", style: .default) { [weak alert] _ in
+			let name = alert?.textFields?.first?.text ?? ""
+			done(.inCloud(name.trimmingCharacters(in: .whitespaces).isEmpty ? "Notes" : name))
+		})
+		alert.addAction(UIAlertAction(title: "Choose Another Folder…", style: .default) { _ in done(.elsewhere) })
+		alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in done(.cancelled) })
+		(presentedViewController ?? self).present(alert, animated: true)
 	}
 
 	private func chooseFolder(_ done: @escaping (URL?) -> Void) {

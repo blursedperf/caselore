@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- **Syncing with iCloud, explained.** The welcome screen on iPhone, iPad and Mac says how to have the same notes on
-  both: keep the homebase in iCloud Drive, which the system keeps in sync while Obiterism itself stays offline. The
-  website's Homebases page has the details: setting it up, files not downloaded yet, conflicts, locked notes.
+- **Obiterism's own folder in iCloud Drive.** On iPhone and iPad, *Create a new homebase* asks for a name and makes it
+  in *iCloud Drive › Obiterism*, with the app's icon in Files and Finder, so it is on your Mac and your other devices
+  without choosing a folder (*Choose Another Folder…* is still there). Homebases in that folder are listed on every
+  iPhone, iPad and Mac signed in to the same iCloud, and the Mac offers it first for a new homebase. iCloud does the
+  syncing; Obiterism itself still never goes online. The welcome screen and the website say how it works.
 - **iPhone: the welcome screen fits the screen.** Its three buttons ran off both sides of a phone; they now stand one
   above the other, full width, and the screen scrolls when there is more than fits. It says notes are kept on your
   device, not your computer.
