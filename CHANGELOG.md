@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Start a new note from a template.** The New note dialog (⌘N) has a *Template* menu when your templates folder has
+  any: choose one and the note starts from it, its title, date and cursor filled in. *New note from template…* opens
+  the same dialog with its template chosen.
+
 ## v0.26.6
 
 - **Obiterism's own folder in iCloud Drive.** On iPhone and iPad, *Create a new homebase* asks for a name and makes it

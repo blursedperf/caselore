@@ -1,5 +1,6 @@
 /** Small dialogs and helpers for naming, renaming and confirming (once part of the file explorer). */
 import { type App, Modal, Notice, Setting, TFile, type TAbstractFile, type TFolder } from '@quire/api';
+import { fillTemplate, listTemplates } from './templates';
 
 /** Ask for a name. */
 export class NameModal extends Modal {
@@ -99,20 +100,29 @@ export async function createNote(app: App, folder: TFolder, name: string, where:
 }
 
 /**
- * New note: the name first, and where it goes (the open note's folder unless another is given). Enter
- * creates it; Tab reaches the place; Esc cancels.
+ * New note: the name first, where it goes (the open note's folder unless another is given) and, when the templates
+ * folder has any, a template to start from (its {{title}}, {{date}} and {{cursor}} filled in). Enter creates it; Tab
+ * reaches the other fields; Esc cancels.
  */
 export class NewNoteModal extends Modal {
 	private name = '';
-	constructor(app: App, private folder: TFolder, private places: TFolder[], private from?: { title: string; content: (title: string) => string | Promise<string> }) {
+	/** The template chosen, or null for an empty note. */
+	private template: TFile | null;
+	constructor(app: App, private folder: TFolder, private places: TFolder[], private from?: { title: string; content?: (title: string) => string | Promise<string>; template?: TFile }) {
 		super(app);
 		this.setTitle(from?.title ?? 'New note');
+		this.template = from?.template ?? null;
 	}
 	override onOpen(): void {
+		const content = (): ((title: string) => string | Promise<string>) | undefined => {
+			const t = this.template;
+			if (t) return async (title) => fillTemplate(await this.app.vault.cachedRead(t), { title, now: new Date() });
+			return this.from?.content;
+		};
 		const submit = async () => {
 			if (!this.name.trim()) return;
 			this.close();
-			await createNote(this.app, this.folder, this.name, 'current', this.from?.content);
+			await createNote(this.app, this.folder, this.name, 'current', content());
 		};
 		new Setting(this.contentEl).setName('Name').addText((t) => {
 			t.setPlaceholder('Smith v Jones brief').onChange((v) => { this.name = v; });
@@ -124,6 +134,16 @@ export class NewNoteModal extends Modal {
 			d.setValue(this.folder.path).onChange((v) => { this.folder = this.places.find((f) => f.path === v) ?? this.folder; });
 			d.selectEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
 		});
+		// A template to start from: the notes in the templates folder (Settings → Editor → Templates folder).
+		const templates = listTemplates(this.app);
+		if (templates.length) {
+			new Setting(this.contentEl).setName('Template').setDesc('Start from one of your templates, or an empty note.').addDropdown((d) => {
+				d.addOption('', 'None');
+				for (const t of templates) d.addOption(t.path, t.basename);
+				d.setValue(this.template?.path ?? '').onChange((v) => { this.template = templates.find((t) => t.path === v) ?? null; });
+				d.selectEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
+			});
+		}
 		new Setting(this.contentEl)
 			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
 			.addButton((b) => b.setButtonText('Create').setCta().onClick(() => { void submit(); }));

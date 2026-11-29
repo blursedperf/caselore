@@ -1004,7 +1004,7 @@ export async function runSmoke(app: App): Promise<void> {
 		return problems.length === 0 || problems.join('; ');
 	});
 
-	await check('templates: from the / menu (title, date, cursor, properties), saved from a selection, a new note from one', async () => {
+	await check('templates: from the / menu (title, date, cursor, properties), saved from a selection, a new note from one, the New note dialog\'s Template menu', async () => {
 		const problems: string[] = [];
 		const template = await vault.create('Templates/Brief smoke.md', '---\ntype: brief\n---\n# {{title}}\n\nDate: {{date:YYYY}}\n\n## Facts\n\n{{cursor}}\n');
 		const note = await vault.create('Tmpl smoke.md', 'Intro\n\n');
@@ -1065,6 +1065,26 @@ export async function runSmoke(app: App): Promise<void> {
 				if (!text.includes('# From template smoke') || !text.startsWith('---\ntype: brief')) problems.push(`new note: ${JSON.stringify(text)}`);
 				if (f && made) await vault.delete(f);
 			}
+		}
+		document.querySelectorAll('.modal-container').forEach((m) => m.remove());
+		// The New note dialog itself: a Template menu (None, then each template); choosing one starts the note from it.
+		app.commands.executeCommandById('app:new-note');
+		await sleep(120);
+		const menu = [...document.querySelectorAll<HTMLElement>('.modal .setting-item')].find((r) => r.querySelector('.setting-item-name')?.textContent === 'Template')?.querySelector('select');
+		if (!menu) problems.push('the New note dialog has no Template menu');
+		else {
+			if (menu.value !== '' || menu.options[0]?.textContent !== 'None') problems.push(`Template menu starts on ${JSON.stringify(menu.value)}`);
+			menu.value = 'Templates/Brief smoke.md';
+			menu.dispatchEvent(new Event('change', { bubbles: true }));
+			const name = document.querySelector<HTMLInputElement>('.modal input[type="text"], .modal input:not([type])')!;
+			name.value = 'Dialog template smoke';
+			name.dispatchEvent(new Event('input', { bubbles: true }));
+			name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+			const made = await until(() => workspace.getActiveFile()?.basename === 'Dialog template smoke', 3000);
+			const f = workspace.getActiveFile();
+			const text = made && f ? await vault.read(f) : '';
+			if (!text.startsWith('---\ntype: brief') || !text.includes('# Dialog template smoke') || text.includes('{{')) problems.push(`from the dialog: ${JSON.stringify(text)}`);
+			if (f && made) await vault.delete(f);
 		}
 		document.querySelectorAll('.modal-container').forEach((m) => m.remove());
 		await workspace.getLeaf(false).openFile(vault.getFileByPath('Welcome.md')!);

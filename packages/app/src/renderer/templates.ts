@@ -119,8 +119,8 @@ export function registerTemplates(app: App, add: (c: Command) => unknown): void 
 		id: 'templates:new-note', name: 'New note from template…', icon: 'file-plus', section: 'Notes', aliases: ['Create note from template'],
 		run: () => new TemplatePicker(app, (template) => {
 			const folder = app.fileManager.getNewFileParent(app.workspace.getActiveFile()?.path ?? '');
-			const content = async (title: string) => fillTemplate(await app.vault.cachedRead(template), { title, now: new Date() });
-			new NewNoteModal(app, folder, notePlaces(app, String(app.config.archiveFolder || 'Archive')), { title: `New note from ${template.basename}`, content }).open();
+			// The New note dialog with this template chosen (it can still be changed there).
+			new NewNoteModal(app, folder, notePlaces(app, String(app.config.archiveFolder || 'Archive')), { title: `New note from ${template.basename}`, template }).open();
 		}).open(),
 	});
 	add({
