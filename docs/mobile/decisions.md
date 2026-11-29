@@ -431,7 +431,10 @@ was turned down earlier (§12).
 
 The owner declared in App Store Connect that Obiterism uses **standard encryption algorithms, in addition to Apple's
 operating system's**: locked notes use AES-256-GCM and PBKDF2 through Web Crypto (WebKit, Apple's), and the bundled
-pdf.js has its own standard RC4 and AES code, used only to open encrypted PDFs. Nothing is proprietary. `Info.plist`
-says so (`ITSAppUsesNonExemptEncryption` = YES). If Apple issues an export compliance code
-(`ITSEncryptionExportComplianceCode`), add it there so builds are not asked again.
+pdf.js has its own standard RC4 and AES code, used only to open encrypted PDFs. Nothing is proprietary.
+
+`Info.plist` does **not** carry `ITSAppUsesNonExemptEncryption`: declaring YES there makes App Store Connect refuse
+an upload without an export compliance code (`ITSEncryptionExportComplianceCode`), which only exists once export
+documentation has been uploaded and approved. Until then, App Store Connect asks the encryption question for each
+build and the owner answers it there (as for build 1). If a code is issued, add both keys to `Info.plist`.
 
