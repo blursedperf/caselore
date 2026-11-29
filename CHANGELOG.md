@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.4
 
 - **The Mac app opens without a warning.** It is now signed with a Developer ID and notarised by Apple, so there is
   no "could not verify" message and no need for Open Anyway or Terminal. The download page says so.

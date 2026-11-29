@@ -342,7 +342,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.26.3;
+				MARKETING_VERSION = 0.26.4;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;
 				PRODUCT_NAME = Obiterism;
@@ -362,7 +362,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.26.3;
+				MARKETING_VERSION = 0.26.4;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;
 				PRODUCT_NAME = Obiterism;
