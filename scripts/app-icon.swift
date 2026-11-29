@@ -1,4 +1,4 @@
-// Renders the app icons from docs/design/app-icon-source.jpeg (2048 × 2048, a red wax seal stamped O on an envelope):
+// Renders the app icons from docs/design/app-icon-source.jpeg (2048 × 2048, an orange-red wax seal stamped O on an envelope):
 //   swift scripts/app-icon.swift docs/design/app-icon-source.jpeg \
 //     packages/ios/Obiterism/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png packages/app/build/icon.png
 // The iOS icon is full-bleed and opaque (iOS rounds the corners; App Store icons have no alpha). The desktop icon

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The wax seal in the icon is orange-red**, the same colour as the app's accent, on the Mac, Linux, the iPhone and
+  the website.
+
 ## v0.26.2
 
 - **Tidier colours with the orange-red accent.** Property names, the edge of the properties and of raw YAML, the

@@ -215,7 +215,7 @@ called Caselore (`decisions.md` §13). The list below was written for the first 
 
 **Icons:**
 
-- Both icons come from `docs/design/app-icon-source.jpeg` (the red wax seal), rendered by
+- Both icons come from `docs/design/app-icon-source.jpeg` (the orange-red wax seal, recoloured by `scripts/recolour-seal.swift`), rendered by
   `scripts/app-icon.swift`: `packages/app/build/icon.png` (rounded, transparent corners) and the full-bleed,
   opaque 1024 px App Store icon in the Xcode asset catalogue (iOS applies its own mask).
 
