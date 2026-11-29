@@ -1,0 +1,64 @@
+// The App Store product page's header image, at the sizes App Store Connect accepts (5244 × 2950 and 3840 × 1646):
+// the wax-seal icon, the name and a line about it on the left, the iPad's case-brief screen on the right, on a warm
+// parchment ground like the envelope's. Everything that matters stays clear of the edges, where the store may lay
+// its own controls over the image.
+//   swift scripts/store-header.swift <icon.png> <ipad-screen.png> <out-folder>
+import AppKit
+
+let a = CommandLine.arguments
+let icon = NSImage(contentsOfFile: a[1])!
+let screen = NSImage(contentsOfFile: a[2])!
+let out = URL(fileURLWithPath: a[3], isDirectory: true)
+try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+let accent = NSColor(srgbRed: 0xc9 / 255, green: 0x3c / 255, blue: 0x14 / 255, alpha: 1)
+let ink = NSColor(srgbRed: 0x4a / 255, green: 0x38 / 255, blue: 0x2b / 255, alpha: 1)
+
+func render(width: Int, height: Int) -> Data {
+	// Drawn with an alpha channel (AppKit needs one to draw into), then flattened: the store takes no transparency.
+	let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
+		hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+	NSGraphicsContext.saveGraphicsState()
+	NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+	let W = CGFloat(width), H = CGFloat(height), u = H / 1000   // one unit: a thousandth of the height
+	// Parchment: lighter in the middle, warmer towards the edges.
+	let ground = NSGradient(colors: [NSColor(srgbRed: 0.992, green: 0.965, blue: 0.910, alpha: 1), NSColor(srgbRed: 0.925, green: 0.855, blue: 0.735, alpha: 1)])!
+	ground.draw(in: NSRect(x: 0, y: 0, width: W, height: H), relativeCenterPosition: NSPoint(x: -0.1, y: 0.15))
+	// A soft orange-red glow behind the seal.
+	let glowC = NSPoint(x: W * 0.27, y: H * 0.6)
+	NSGradient(colors: [accent.withAlphaComponent(0.20), accent.withAlphaComponent(0)])!
+		.draw(fromCenter: glowC, radius: 0, toCenter: glowC, radius: 420 * u, options: [])
+
+	// Left: the icon, the name, the line.
+	let iconSize = 400 * u
+	icon.draw(in: NSRect(x: W * 0.27 - iconSize / 2, y: H * 0.6 - iconSize / 2, width: iconSize, height: iconSize))
+	let centred = NSMutableParagraphStyle(); centred.alignment = .center
+	let name = NSAttributedString(string: "Obiterism", attributes: [.font: NSFont.systemFont(ofSize: 118 * u, weight: .bold), .foregroundColor: accent, .paragraphStyle: centred])
+	name.draw(in: NSRect(x: W * 0.27 - 700 * u, y: H * 0.255, width: 1400 * u, height: 150 * u))
+	let line = NSAttributedString(string: "Law notes that stay on your device", attributes: [.font: NSFont.systemFont(ofSize: 52 * u, weight: .medium), .foregroundColor: ink, .paragraphStyle: centred])
+	line.draw(in: NSRect(x: W * 0.27 - 700 * u, y: H * 0.185, width: 1400 * u, height: 70 * u))
+
+	// Right: the iPad's screen in a rounded frame with a shadow.
+	let sh = H * 0.80, sw = sh * screen.size.width / screen.size.height
+	let frame = NSRect(x: min(W * 0.74, W - 140 * u - sw / 2) - sw / 2, y: (H - sh) / 2, width: sw, height: sh)
+	let radius = 34 * u
+	NSGraphicsContext.saveGraphicsState()
+	let shadow = NSShadow(); shadow.shadowColor = NSColor(white: 0, alpha: 0.28); shadow.shadowBlurRadius = 60 * u; shadow.shadowOffset = NSSize(width: 0, height: -18 * u)
+	shadow.set()
+	NSColor(srgbRed: 0.13, green: 0.12, blue: 0.11, alpha: 1).setFill()
+	NSBezierPath(roundedRect: frame.insetBy(dx: -16 * u, dy: -16 * u), xRadius: radius + 16 * u, yRadius: radius + 16 * u).fill()
+	NSGraphicsContext.restoreGraphicsState()
+	NSGraphicsContext.saveGraphicsState()
+	NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius).addClip()
+	screen.draw(in: frame)
+	NSGraphicsContext.restoreGraphicsState()
+
+	NSGraphicsContext.restoreGraphicsState()
+	let flat = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+	flat.draw(rep.cgImage!, in: CGRect(x: 0, y: 0, width: width, height: height))
+	return NSBitmapImageRep(cgImage: flat.makeImage()!).representation(using: .png, properties: [:])!
+}
+for (w, h) in [(5244, 2950), (3840, 1646)] {
+	let file = out.appendingPathComponent("header-\(w)x\(h).png")
+	try render(width: w, height: h).write(to: file)
+	print("\(file.lastPathComponent)")
+}
