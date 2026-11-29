@@ -796,14 +796,19 @@ input.settings-search { margin: var(--space-2) var(--space-2) 0; }
 .icon-preview-item .svg-icon { width: 20px; height: 20px; }
 
 /* ----------------------------------------------------------------------------- welcome */
-.welcome { height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--doom-bg); }
-.welcome-box { width: min(520px, 90vw); text-align: center; }
+.welcome { height: 100vh; display: flex; overflow-y: auto; padding: var(--space-6) var(--space-4); box-sizing: border-box; background: var(--doom-bg); }
+/* Centred when it fits; when it does not (a phone, the layouts open), it scrolls and nothing is cut off at the top. */
+.welcome-box { width: min(520px, 100%); margin: auto; text-align: center; }
 .welcome-logo { color: var(--doom-blue-text); }
 .welcome-logo .svg-icon { width: 56px; height: 56px; }
 .welcome h1 { margin: var(--space-2) 0 var(--space-1); font-family: var(--font-monospace); font-size: 32px; letter-spacing: 0.04em; color: var(--doom-blue-text); }
 .welcome h2 { margin: var(--space-8) 0 var(--space-2); text-align: left; font-size: var(--text-sm); letter-spacing: 0.05em; text-transform: uppercase; color: var(--doom-blue-text); }
 .welcome-tagline { margin: 0 0 var(--space-6); color: var(--text-muted); }
-.welcome-actions { display: flex; justify-content: center; gap: var(--space-3); }
+.welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+/* A phone: the three buttons one above the other, full width, big enough for a finger; clear of the notch. */
+.is-compact .welcome { padding: max(env(safe-area-inset-top, 0px), var(--space-6)) var(--space-4) max(env(safe-area-inset-bottom, 0px), var(--space-6)); }
+.is-compact .welcome-actions { flex-direction: column; align-items: stretch; }
+.is-compact .welcome-actions button { height: auto; min-height: 44px; white-space: normal; }
 .welcome-recent { text-align: left; border: var(--border-width) solid var(--doom-border-subtle); border-radius: var(--radius-s); overflow: hidden; }
 .welcome-recent-item { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-top: var(--border-width) solid var(--doom-hairline); cursor: var(--cursor); }
 .welcome-recent-text { flex: 1; min-width: 0; }

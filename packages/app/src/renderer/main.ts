@@ -50,7 +50,7 @@ async function welcome() {
 	const logo = box.createDiv({ cls: 'welcome-logo' });
 	setIcon(logo, 'notebook-pen');
 	box.createEl('h1', { text: 'Obiterism' });
-	box.createEl('p', { cls: 'welcome-tagline', text: 'Notes in plain Markdown files, on your computer. Nothing goes online.' });
+	box.createEl('p', { cls: 'welcome-tagline', text: 'Notes in plain Markdown files, kept on your device. Nothing goes online.' });
 	const actions = box.createDiv({ cls: 'welcome-actions' });
 	const b1 = actions.createEl('button', { cls: 'mod-cta', text: 'Open a folder as a homebase' });
 	b1.addEventListener('click', () => { void host.app.chooseVault(false); });

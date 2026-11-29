@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **iPhone: the welcome screen fits the screen.** Its three buttons ran off both sides of a phone; they now stand one
+  above the other, full width, and the screen scrolls when there is more than fits. It says notes are kept on your
+  device, not your computer.
+
 ## v0.26.5
 
 - **Fixed: a tab moved to another pane is highlighted at once.** Tiling the active tab into a new pane (from the

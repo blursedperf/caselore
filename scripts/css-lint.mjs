@@ -30,6 +30,7 @@ const ALLOW = [
 	['.app-container', 'padding', 'iPhone and iPad: clear of the home indicator and rounded corners, sized by the system (env)'],
 	['.is-compact .compact-docket-button', 'padding', 'clear of the home indicator, sized by the system (env)'],
 	['.is-compact .docket.is-peek', 'padding', 'clear of the home indicator unless the keyboard covers it (env)'],
+	['.is-compact .welcome', 'padding', 'the welcome screen on a phone: clear of the notch and home indicator (env)'],
 	['.is-compact .modal.mod-settings', 'padding', 'clear of the Dynamic Island, sized by the system (env)'],
 	['.is-compact .pomo-fc-view-root', 'padding', 'Pomodoro Flashcards on a phone: clear of the home indicator (env)'],
 	['.mod-mobile .pomo-fc-modal-dialog .pomo-fc-modal-header', 'padding', 'Pomodoro Flashcards on a phone: clear of the Dynamic Island (env)'],
