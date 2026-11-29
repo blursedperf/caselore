@@ -21,6 +21,7 @@ export interface HostInfo {
 	/** A smoke run (Debug builds, from XCTest): the page runs its checks and reports to native. */
 	isSmoke?: boolean;
 	isShots?: boolean;
+	isStoreShots?: boolean;
 }
 
 interface WebkitHandler { postMessage(message: unknown): Promise<unknown> }
@@ -139,6 +140,7 @@ export function createHost(native: Native, info: HostInfo, events: NativeEvents)
 			// As if the device locked: native sends app:system-lock back, as it does on entering the background.
 			smokeSystemLock: () => { if (info.isSmoke) void call('smoke:system-lock').catch((e: unknown) => console.error(e)); },
 			isShots: !!info.isShots,
+			isStoreShots: !!info.isStoreShots,
 			// Screenshot runs: a picture of the page, written by native (smoke:capture).
 			capture: info.isShots ? (name) => call<string>('smoke:capture', name) : undefined,
 			isBench: false,

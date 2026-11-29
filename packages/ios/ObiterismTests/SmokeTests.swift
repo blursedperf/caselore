@@ -27,13 +27,31 @@ final class SmokeTests: XCTestCase {
 		let folder = URL(fileURLWithPath: out, isDirectory: true)
 		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 		for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.pathExtension == "png" { try? FileManager.default.removeItem(at: old) }
-		// The App Store's 6.9-inch iPhone (440 × 956 points, 1320 × 2868 pixels at 3×) for its screenshots; otherwise the
-		// size the reference screenshots were made at.
-		let store = ProcessInfo.processInfo.environment["OBITERISM_STORE_SHOTS"] == "1"
-		let report = try runPage(formFactor: "phone", size: store ? CGSize(width: 440, height: 956) : CGSize(width: 430, height: 932), shots: folder)
+		let report = try runPage(formFactor: "phone", size: CGSize(width: 430, height: 932), shots: folder)
 		XCTAssertEqual(report["consoleErrors"] as? [String] ?? ["?"], [], "console errors")
 		let taken = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".png") }
 		XCTAssertGreaterThanOrEqual(taken.count, 7, "screenshots taken: \(taken.sorted())")
+	}
+
+	/**
+	 * The App Store's screenshots (npm run shots:store): the page's store tour at a store size, OBITERISM_STORE_DEVICE
+	 * phone-large (440 × 956 points), phone-medium (402 × 874) or tablet (1032 × 1376, the 13-inch iPad).
+	 */
+	func testStoreScreenshots() throws {
+		let env = ProcessInfo.processInfo.environment
+		guard env["OBITERISM_STORE_SHOTS"] == "1", let out = env["OBITERISM_SHOTS"], !out.isEmpty else { throw XCTSkip("Store screenshots run only with npm run shots:store") }
+		let sizes: [String: (String, CGSize)] = [
+			"phone-large": ("phone", CGSize(width: 440, height: 956)),
+			"phone-medium": ("phone", CGSize(width: 402, height: 874)),
+			"tablet": ("tablet", CGSize(width: 1032, height: 1376)),
+		]
+		guard let (formFactor, size) = sizes[env["OBITERISM_STORE_DEVICE"] ?? ""] else { throw XCTSkip("OBITERISM_STORE_DEVICE is one of \(sizes.keys.sorted())") }
+		let folder = URL(fileURLWithPath: out, isDirectory: true)
+		try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+		for old in (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] where old.pathExtension == "png" { try? FileManager.default.removeItem(at: old) }
+		_ = try runPage(formFactor: formFactor, size: size, shots: folder)
+		let taken = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".png") }
+		XCTAssertGreaterThanOrEqual(taken.count, 5, "screenshots taken: \(taken.sorted())")
 	}
 
 	private func runSmoke(formFactor: String, size: CGSize) throws {

@@ -77,6 +77,8 @@ final class Channels {
 			#if DEBUG
 			if smoke != nil { info["isSmoke"] = true }
 			if smoke?.shotsFolder != nil { info["isShots"] = true }
+			// The App Store's screenshots (npm run shots:store): a tour of its own, with a small law homebase.
+			if smoke?.shotsFolder != nil, ProcessInfo.processInfo.environment["OBITERISM_STORE_SHOTS"] == "1" { info["isStoreShots"] = true }
 			#endif
 			return info
 		#if DEBUG

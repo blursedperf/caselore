@@ -10,6 +10,6 @@
     "build:xcode": "node scripts/build-xcode.mjs",
     "test:xcode": "node scripts/build-xcode.mjs --test",
     "shots:ios": "node scripts/build-xcode.mjs --shots && node ../../scripts/shots-diff.mjs Obiterism/build/shots --platform ios",
-    "shots:store": "node scripts/build-xcode.mjs --store-shots && swift scripts/store-canvas.swift Obiterism/build/store-shots"
+    "shots:store": "node scripts/build-xcode.mjs --store-shots && swift scripts/store-canvas.swift Obiterism/build/store-shots/phone-large Obiterism/build/store-shots/phone-medium Obiterism/build/store-shots/tablet"
   }
 }

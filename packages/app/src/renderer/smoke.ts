@@ -2127,6 +2127,7 @@ export async function runSmoke(app: App): Promise<void> {
  * for design review. Files go to QUIRE_SMOKE_OUT.
  */
 export async function runShots(app: App): Promise<void> {
+	if (app.host.app.isStoreShots) { await runStoreShots(app); return; }
 	if (Platform.isPhone) { await runPhoneShots(app); return; }
 	const shot = async (name: string) => { await sleep(350); await app.host.app.capture?.(name); };
 	const { workspace, commands } = app;
@@ -4857,3 +4858,82 @@ async function runPhoneShots(app: App): Promise<void> {
 	app.setting.close();
 	app.host.app.smokeReport?.({ ok: true, checks: [], notices: [] });
 }
+
+/**
+ * The App Store's screenshots (iPhone and iPad, npm run shots:store -w @quire/ios): a small law homebase (Torts as a
+ * subject, a case brief, an outline with flashcards, the AGLC4 example essay) shown at its best, in light mode. Each
+ * screen is taken at the store's sizes by the native test; nothing here is compared with references.
+ */
+async function runStoreShots(app: App): Promise<void> {
+	const shot = async (name: string) => { await sleep(500); await app.host.app.capture?.(name); };
+	const blur = () => (document.activeElement as HTMLElement | null)?.blur();
+	const { workspace, vault, commands } = app;
+	const docket = (app as unknown as { docketUI: { open(o?: { panel?: string; query?: string }): void; close(hide?: boolean): void; dismissHint(): void } }).docketUI;
+	await until(() => app.spellchecker.ready, 15000);
+	await app.setConfig('theme', 'light');
+	docket.dismissHint();
+
+	// A subject, a topic, a case brief and an outline with flashcards.
+	for (const f of ['Torts', 'Torts/Negligence']) if (!vault.getFolderByPath(f)) await vault.createFolder(f);
+	await unitsStore(app).replace({ Torts: 'subject', 'Torts/Negligence': 'topic' });
+	const brief = await vault.create('Torts/Negligence/Donoghue v Stevenson.md', [
+		'---', 'type: case-brief', 'court: House of Lords', 'year: 1932', 'tags:', '  - negligence', '  - duty-of-care', '---',
+		'## Facts', '', 'Mrs Donoghue drank ginger beer, bought for her by a friend, from an opaque bottle. The decomposed remains of a snail were in it, and she fell ill.', '',
+		'## Issues', '', 'Does a manufacturer owe a duty of care to the ultimate consumer, with whom it has no contract?', '',
+		'## Held', '', 'Yes, by a majority of 3 to 2: the manufacturer owed Mrs Donoghue a duty to take reasonable care.', '',
+		'## Ratio', '', 'You must take reasonable care to avoid acts or omissions which you can reasonably foresee would be likely to injure your neighbour.', '',
+		'## Obiter', '', 'Lord Atkin on who is my neighbour: persons so closely and directly affected by my act that I ought reasonably to have them in contemplation.', '',
+	].join('\n'));
+	await vault.create('Torts/Negligence/Duty of care.md', [
+		'- Negligence',
+		'    - Duty of care',
+		'        - The neighbour principle: reasonably foreseeable harm to those closely and directly affected',
+		'            - Donoghue v Stevenson [1932] AC 562',
+		'        - Proximity',
+		'    - Breach',
+		'        - The standard of the reasonable person',
+		'', 'What are the elements of negligence? :: Duty, breach, causation and damage.', '',
+		'Which case established the neighbour principle? :: *Donoghue v Stevenson* [1932] AC 562', '',
+	].join('\n'));
+	commands.executeCommandById('aglc-citations:create-example-essay');
+	await until(() => workspace.getActiveFile()?.basename === 'AGLC4 example essay', 8000);
+	const essay = workspace.getActiveFile();
+	document.querySelectorAll('.notice').forEach((n) => n.detach());
+
+	// 1. A case brief, its headings in colour.
+	await workspace.getLeaf(false).openFile(brief);
+	await sleep(400);
+	blur();
+	await shot('01-store-case-brief');
+	// 2. The Docket: subjects and topics, and their notes.
+	docket.open({ panel: 'core:units' });
+	await sleep(400);
+	blur();
+	await shot('02-store-subjects');
+	docket.close(true);
+	// 3. Citations: the essay's authorities.
+	if (essay) await workspace.getLeaf(false).openFile(essay);
+	await sleep(400);
+	docket.open({ panel: 'core:authorities' });
+	await sleep(400);
+	blur();
+	await shot('03-store-authorities');
+	docket.close(true);
+	// 4. Searching outlines: the branch around the words.
+	docket.open({ query: '~foresee' });
+	await sleep(600);
+	blur();
+	await shot('04-store-outlines');
+	docket.close(true);
+	// 5. Studying the brief's cards.
+	const pf = app.plugins.getPlugin('pomodoro-flashcards') as unknown as { cards: unknown[]; studyDeck(d: string, m: string): Promise<void> } | null;
+	if (pf) {
+		await until(() => pf.cards.length >= 4, 4000);
+		await pf.studyDeck('ALL', 'due');
+		await sleep(600);
+		blur();
+		await shot('05-store-study');
+	}
+	app.host.app.smokeReport?.({ ok: true, checks: [], notices: [] });
+}
+
