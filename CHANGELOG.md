@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.7
 
 - **Start a new note from a template.** The New note dialog (⌘N) has a *Template* menu when your templates folder has
   any: choose one and the note starts from it, its title, date and cursor filled in. *New note from template…* opens
