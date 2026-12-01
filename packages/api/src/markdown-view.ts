@@ -13,6 +13,7 @@ import { type LivePreviewOptions, livePreview } from './live-preview';
 import { type TitleHandlers, inlineTitle, setTitle, titleElement } from './inline-title';
 import { spellcheckExtension, wordAt } from './spellcheck';
 import { Menu } from './ui';
+import { type TableCells, tableCellsAt } from './tables-editor';
 import { Editor, editorInfoField, type MarkdownFileInfo } from './editor';
 import { TFile, type TAbstractFile } from './files';
 import { MarkdownRenderer } from './markdown-render';
@@ -165,6 +166,8 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		e.preventDefault();
 		const cm = this.editor.cm;
 		const pos = at ?? cm.posAtCoords({ x: e.clientX, y: e.clientY });
+		const cells = tableCellsAt(cm, e.target as Element);
+		if (cells) { this.showTableMenu(e, cells); return; }
 		const menu = new Menu();
 		const marked = (e.target as HTMLElement).closest('.cm-misspelled');
 		const hit = pos !== null && marked ? wordAt(cm, pos) : null;
@@ -213,6 +216,39 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		menu.addItem((i) => i.setTitle('Select all').setIcon('text-select').onClick(() => cm.dispatch({ selection: { anchor: 0, head: cm.state.doc.length } })));
 		menu.addSeparator();
 		this.app.workspace.trigger('editor-menu', menu, this.editor, this);
+		menu.showAtMouseEvent(e);
+	}
+
+	/**
+	 * A live preview table's right-click menu, for the cell clicked or the block of cells selected: cut, copy, paste
+	 * and clear them; add and delete rows and columns; line up the columns; select the whole table.
+	 */
+	private showTableMenu(e: MouseEvent, cells: TableCells): void {
+		const cm = this.editor.cm;
+		const clip = this.app.host.clipboard;
+		const menu = new Menu();
+		const some = (one: string, many: string, n: number) => (n > 1 ? many : one);
+		menu.addItem((i) => i.setTitle('Cut').setIcon('scissors').onClick(() => { clip.writeText(cells.text()); cells.clear(); }));
+		menu.addItem((i) => i.setTitle('Copy').setIcon('copy').onClick(() => clip.writeText(cells.text())));
+		menu.addItem((i) => i.setTitle('Paste').setIcon('clipboard').onClick(() => { void clip.readText().then((t) => { if (t) cells.paste(t); }); }));
+		menu.addItem((i) => i.setTitle(cells.block ? 'Clear cells' : 'Clear cell').setIcon('eraser').onClick(() => cells.clear()));
+		menu.addSeparator();
+		menu.addItem((i) => i.setTitle('Add a row above').setIcon('arrow-up').setDisabled(cells.header).onClick(() => cells.addRow(false)));
+		menu.addItem((i) => i.setTitle('Add a row below').setIcon('arrow-down').onClick(() => cells.addRow(true)));
+		menu.addItem((i) => i.setTitle('Add a column to the left').setIcon('arrow-left').onClick(() => cells.addColumn(false)));
+		menu.addItem((i) => i.setTitle('Add a column to the right').setIcon('arrow-right').onClick(() => cells.addColumn(true)));
+		menu.addItem((i) => i.setTitle(some('Delete this row', `Delete these ${cells.rows} rows`, cells.rows)).setIcon('trash-2')
+			.setDisabled(cells.rows === 0).onClick(() => cells.deleteRows()));
+		menu.addItem((i) => i.setTitle(some('Delete this column', `Delete these ${cells.columns} columns`, cells.columns)).setIcon('trash-2')
+			.setDisabled(cells.allColumns).onClick(() => cells.deleteColumns()));
+		menu.addSeparator();
+		for (const [title, align, icon] of [['Align left', 'left', 'align-left'], ['Centre', 'center', 'align-center'], ['Align right', 'right', 'align-right']] as const) {
+			menu.addItem((i) => { i.setTitle(title).setIcon(icon).onClick(() => cells.setAlign(cells.align === align ? null : align)); if (cells.align === align) i.setChecked(true); });
+		}
+		menu.addSeparator();
+		menu.addItem((i) => i.setTitle('Select the whole table').setIcon('table').onClick(() => cells.selectTable()));
+		menu.addItem((i) => i.setTitle('Undo').setIcon('undo-2').onClick(() => undo(cm)));
+		menu.addItem((i) => i.setTitle('Redo').setIcon('redo-2').onClick(() => redo(cm)));
 		menu.showAtMouseEvent(e);
 	}
 

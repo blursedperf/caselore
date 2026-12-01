@@ -5,12 +5,17 @@
  * at the foot), Escape leaves the table; the arrow keys enter it from the lines around it. The + at the right edge
  * and foot add a column or a row. In source mode the Markdown shows, and Tab and Shift+Tab go to the next and
  * previous cell, tidying the table. Commands add and delete rows and columns (see TableOp) in both.
+ *
+ * A block of cells is selected by dragging across them, Shift+clicking, or Shift and the arrow keys from a cell's edge
+ * (⌘A twice: the whole table). Delete clears the block, copying gives it as tab-separated text (what spreadsheets paste),
+ * and pasting such text fills the block from its top left corner, growing the table to fit. Right-clicking a cell or
+ * block opens the table's menu (tableCellsAt gives what it acts on).
  */
 import { Annotation, type EditorState, type Extension, Prec, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, keymap } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
 import { renderInlineInto } from './markdown-render';
-import { type Table, addColumn, addRow, allTables, cellStart, columnAt, deleteColumn, deleteRow, formatTable, parseTable, tableAt } from './tables';
+import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeBounds, rangeCells, rangeText, tableAt } from './tables';
 
 export type TableOp = 'row-below' | 'row-above' | 'column-right' | 'column-left' | 'delete-row' | 'delete-column' | 'format' | 'next-cell' | 'previous-cell';
 
@@ -124,6 +129,16 @@ function focusCell(wrap: HTMLElement, row: number, col: number, offset?: number)
 	return true;
 }
 
+/** Where the moving end of the selection (the end Shift+arrow moves) is in a focused cell's text. */
+function focusOffset(el: HTMLElement): number {
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount || !el.contains(sel.focusNode)) return el.textContent?.length ?? 0;
+	const r = document.createRange();
+	r.selectNodeContents(el);
+	r.setEnd(sel.focusNode!, sel.focusOffset);
+	return r.toString().length;
+}
+
 /** Where the caret is in a focused cell's text. */
 function caretOffset(el: HTMLElement): number {
 	const sel = window.getSelection();
@@ -157,6 +172,58 @@ function draw(wrap: HTMLElement, t: Table): void {
 	t.rows.forEach((r, ri) => { const tr = body.insertRow(); r.forEach((c, i) => tr.appendChild(cell('td', c, ri, i))); });
 }
 
+// Blocks of cells
+
+/** The block of cells selected in each table, if any. */
+const ranges = new WeakMap<HTMLElement, CellRange>();
+
+/** The hidden field that has the keyboard while a block is selected: it takes the keys, copy, cut and paste. */
+const keysOf = (wrap: HTMLElement) => wrap.querySelector<HTMLTextAreaElement>('.cm-table-keys');
+
+/** Mark the selected cells, and put their text in the hidden field (so copying works however it is asked for). */
+function paint(wrap: HTMLElement, t: Table): void {
+	let r = ranges.get(wrap);
+	if (r) {
+		// The table may have shrunk (undo, a row deleted): keep the block inside it.
+		const fit = (p: { row: number; col: number }) => ({ row: Math.max(-1, Math.min(t.rows.length - 1, p.row)), col: Math.max(0, Math.min(t.header.length - 1, p.col)) });
+		r = { a: fit(r.a), b: fit(r.b) };
+		ranges.set(wrap, r);
+	}
+	const b = r && rangeBounds(r);
+	wrap.classList.toggle('has-cell-range', !!b);
+	for (const el of wrap.querySelectorAll<HTMLElement>('[data-row]')) {
+		const { row, col } = cellPos(el);
+		el.classList.toggle('is-selected', !!b && row >= b.top && row <= b.bottom && col >= b.left && col <= b.right);
+	}
+	const keys = keysOf(wrap);
+	if (!keys || !r || !b) return;
+	keys.value = rangeText(t, r);
+	keys.setAttribute('aria-label', `${b.bottom - b.top + 1} by ${b.right - b.left + 1} cells selected`);
+	if (document.activeElement === keys) keys.select();
+}
+
+/** Select a block of cells (null: none), the keyboard going to the hidden field. */
+function selectRange(wrap: HTMLElement, t: Table, r: CellRange | null): void {
+	if (r) ranges.set(wrap, r);
+	else ranges.delete(wrap);
+	const keys = keysOf(wrap);
+	if (r && keys && document.activeElement !== keys) keys.focus({ preventScroll: true });
+	paint(wrap, t);
+	if (r) cellEl(wrap, r.b.row, r.b.col)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+/** A block of cells as an HTML table, for pasting into a word processor. */
+function rangeHTML(t: Table, r: CellRange): string {
+	const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+	return `<table>${rangeCells(t, r).map((line) => `<tr>${line.map((c) => `<td>${esc(c.replace(/\\\|/g, '|'))}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+/** Write `next` over the table at from..to (lines), keeping the keyboard where it is. */
+function replaceTable(view: EditorView, t: { from: number; to: number }, next: Table): void {
+	const doc = view.state.doc;
+	view.dispatch({ changes: { from: doc.line(t.from + 1).from, to: doc.line(t.to + 1).to, insert: formatTable(next).join('\n') }, userEvent: 'input.table', annotations: fromCell.of(true) });
+}
+
 /** Write `next` over the table at from..to (lines), the note's selection in cell (row, col). */
 function writeTable(view: EditorView, from: number, to: number, next: Table, row: number, col: number, keep: boolean): void {
 	const doc = view.state.doc;
@@ -176,6 +243,11 @@ class TableWidget extends WidgetType {
 	toDOM(view: EditorView): HTMLElement {
 		const wrap = document.createElement('div');
 		wrap.className = 'cm-table-widget';
+		const keys = wrap.appendChild(document.createElement('textarea'));
+		keys.className = 'cm-table-keys';
+		keys.tabIndex = -1;
+		keys.readOnly = true;
+		keys.setAttribute('aria-label', 'Selected cells');
 		draw(wrap, parseTable(this.source.split('\n')));
 		this.wire(view, wrap);
 		return wrap;
@@ -197,6 +269,7 @@ class TableWidget extends WidgetType {
 		const active = document.activeElement instanceof HTMLElement && wrap.contains(document.activeElement) ? document.activeElement : null;
 		const at = active?.dataset.row !== undefined ? { ...cellPos(active), offset: caretOffset(active) } : null;
 		draw(wrap, t);
+		paint(wrap, t);
 		if (at) {
 			const row = Math.min(at.row, t.rows.length - 1);
 			const col = Math.min(at.col, t.header.length - 1);
@@ -229,6 +302,8 @@ class TableWidget extends WidgetType {
 		wrap.addEventListener('focusin', (e) => {
 			const el = cellOf(e);
 			if (!el) return;
+			// Editing a cell lets a selected block go, however the cell was reached.
+			if (ranges.has(wrap)) { const t = tableOf(view, wrap); if (t) selectRange(wrap, t.table, null); }
 			wrap.classList.add('is-editing');
 			// The cell's Markdown while it has the cursor (**bold** rather than bold).
 			if (el.dataset.editing !== 'true') { el.dataset.editing = 'true'; el.textContent = toTyped(el.dataset.raw ?? ''); }
@@ -270,7 +345,23 @@ class TableWidget extends WidgetType {
 				if (e.key === 'y' || e.shiftKey) redo(view); else undo(view);
 				return;
 			}
+			// ⌘A with the cell's text all selected already: every cell of the table.
+			if (mod && !e.altKey && !e.shiftKey && e.key === 'a' && (window.getSelection()?.toString().length ?? 0) === text.length) {
+				e.preventDefault();
+				selectRange(wrap, t.table, { a: { row: -1, col: 0 }, b: { row: last, col: cols - 1 } });
+				return;
+			}
 			if (e.altKey || mod) return; // Alt+Enter and the like: the table commands, through the app's keys.
+			// Shift and an arrow from the cell's edge (up and down always): select this cell and the next.
+			const step = STEPS[e.key];
+			if (e.shiftKey && step) {
+				const edge = step[0] !== 0 || (step[1] < 0 ? focusOffset(el) === 0 : focusOffset(el) === text.length);
+				if (!edge) return; // selecting the cell's text
+				e.preventDefault();
+				const to = { row: Math.max(-1, Math.min(last, row + step[0])), col: Math.max(0, Math.min(cols - 1, col + step[1])) };
+				selectRange(wrap, t.table, { a: { row, col }, b: to });
+				return;
+			}
 			switch (e.key) {
 				case 'Tab':
 					if (e.shiftKey) {
@@ -312,6 +403,7 @@ class TableWidget extends WidgetType {
 					return;
 			}
 		});
+		this.wireRange(view, wrap, cellOf);
 		// The mouse's way to grow it: + at the right edge (a column) and at the foot (a row).
 		const grow = (cls: string, title: string, change: (t: Table) => Table) => {
 			const b = wrap.appendChild(document.createElement('button'));
@@ -325,17 +417,201 @@ class TableWidget extends WidgetType {
 				e.preventDefault();
 				e.stopPropagation();
 				const t = tableOf(view, wrap);
-				if (!t) return;
-				const doc = view.state.doc;
-				view.dispatch({ changes: { from: doc.line(t.from + 1).from, to: doc.line(t.to + 1).to, insert: formatTable(change(t.table)).join('\n') }, userEvent: 'input.table', annotations: fromCell.of(true) });
+				if (t) replaceTable(view, t, change(t.table));
 			});
 		};
 		grow('cm-table-add-column', 'Add a column', (t) => addColumn(t, t.header.length - 1));
 		grow('cm-table-add-row', 'Add a row', (t) => addRow(t, t.rows.length - 1));
 	}
 
-	override ignoreEvent(): boolean { return true; }
+	/** Blocks of cells: chosen with the mouse, then worked on from the keyboard and the clipboard. */
+	private wireRange(view: EditorView, wrap: HTMLElement, cellOf: (e: Event) => HTMLElement | null): void {
+		const keys = keysOf(wrap)!;
+		const activeCell = () => {
+			const a = document.activeElement;
+			return a instanceof HTMLElement && a.dataset.row !== undefined && wrap.contains(a) ? a : null;
+		};
+		// Drag from one cell to another, or Shift+click from the cell being edited.
+		let dragFrom: { row: number; col: number } | null = null;
+		const endDrag = () => { dragFrom = null; document.removeEventListener('mouseup', endDrag, true); };
+		wrap.addEventListener('mousedown', (e) => {
+			const el = cellOf(e);
+			const t = tableOf(view, wrap);
+			if (!el || !t) return;
+			if (e.button === 2) {
+				// A right-click in the block keeps it (for the menu); elsewhere the cell clicked is what the menu acts on.
+				const r = ranges.get(wrap);
+				const b = r && rangeBounds(r);
+				const { row, col } = cellPos(el);
+				if (b && row >= b.top && row <= b.bottom && col >= b.left && col <= b.right) e.preventDefault();
+				else if (r) selectRange(wrap, t.table, null);
+				return;
+			}
+			if (e.button !== 0) return;
+			const active = activeCell();
+			const from = ranges.get(wrap)?.a ?? (active ? cellPos(active) : null);
+			if (e.shiftKey && from) {
+				e.preventDefault();
+				selectRange(wrap, t.table, { a: from, b: cellPos(el) });
+				return;
+			}
+			if (ranges.has(wrap)) selectRange(wrap, t.table, null);
+			dragFrom = cellPos(el);
+			document.addEventListener('mouseup', endDrag, true);
+		});
+		wrap.addEventListener('mouseover', (e) => {
+			const el = cellOf(e);
+			if (!dragFrom || !el || !(e.buttons & 1)) { if (dragFrom && !(e.buttons & 1)) endDrag(); return; }
+			const to = cellPos(el);
+			if (to.row === dragFrom.row && to.col === dragFrom.col && !ranges.has(wrap)) return; // still in the first cell
+			const t = tableOf(view, wrap);
+			if (!t) return;
+			window.getSelection()?.removeAllRanges();
+			selectRange(wrap, t.table, { a: dragFrom, b: to });
+		});
+		// Focus leaving the table lets the block go.
+		keys.addEventListener('focusout', (e) => {
+			if (wrap.contains(e.relatedTarget as Node | null)) return;
+			const t = tableOf(view, wrap);
+			if (t) selectRange(wrap, t.table, null);
+		});
+		keys.addEventListener('keydown', (e) => {
+			const r = ranges.get(wrap);
+			const t = tableOf(view, wrap);
+			if (!r || !t) return;
+			const last = t.table.rows.length - 1;
+			const cols = t.table.header.length;
+			const fit = (row: number, col: number) => ({ row: Math.max(-1, Math.min(last, row)), col: Math.max(0, Math.min(cols - 1, col)) });
+			const mod = e.metaKey || e.ctrlKey;
+			const step = STEPS[e.key];
+			const toCell = (p: { row: number; col: number }) => { e.preventDefault(); selectRange(wrap, t.table, null); focusCell(wrap, p.row, p.col); };
+			if (mod && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'y')) {
+				e.preventDefault();
+				if (e.key === 'y' || e.shiftKey) redo(view); else undo(view);
+				return;
+			}
+			if (mod && !e.altKey && e.key === 'a') { e.preventDefault(); selectRange(wrap, t.table, { a: { row: -1, col: 0 }, b: { row: last, col: cols - 1 } }); return; }
+			if (e.altKey || mod) return; // copy, cut and paste come as their own events
+			if (step && e.shiftKey) { e.preventDefault(); selectRange(wrap, t.table, { a: r.a, b: fit(r.b.row + step[0], r.b.col + step[1]) }); return; }
+			if (step) return toCell(fit(r.b.row + step[0], r.b.col + step[1]));
+			switch (e.key) {
+				case 'Escape': return toCell(r.a);
+				case 'Enter': case 'Tab': case 'F2': return toCell(r.b);
+				case 'Backspace': case 'Delete':
+					e.preventDefault();
+					replaceTable(view, t, clearRange(t.table, r));
+					return;
+			}
+			// Typing starts over in the first cell of the block, as in a spreadsheet.
+			if (e.key.length === 1 && !e.isComposing) {
+				toCell(r.a);
+				const el = cellEl(wrap, r.a.row, r.a.col);
+				if (!el) return;
+				el.textContent = e.key;
+				focusCell(wrap, r.a.row, r.a.col);
+				el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+			}
+		});
+		const copy = (e: ClipboardEvent) => {
+			const r = ranges.get(wrap);
+			const t = tableOf(view, wrap);
+			if (!r || !t || !e.clipboardData) return null;
+			e.preventDefault();
+			e.clipboardData.setData('text/plain', rangeText(t.table, r));
+			e.clipboardData.setData('text/html', rangeHTML(t.table, r));
+			return { r, t };
+		};
+		keys.addEventListener('copy', copy);
+		keys.addEventListener('cut', (e) => { const got = copy(e); if (got) replaceTable(view, got.t, clearRange(got.t.table, got.r)); });
+		// Pasting cells: into the block, or from a cell when what is pasted has more than one (it has tabs).
+		wrap.addEventListener('paste', (e) => {
+			const text = e.clipboardData?.getData('text/plain') ?? '';
+			const t = tableOf(view, wrap);
+			const el = cellOf(e);
+			const r = e.target === keys ? ranges.get(wrap) : el && text.includes('\t') ? { a: cellPos(el), b: cellPos(el) } : null;
+			if (!r || !t || !text) return;
+			e.preventDefault();
+			const cells = parseCells(text);
+			const next = fillRange(t.table, r, cells);
+			const { top, left } = rangeBounds(r);
+			const one = cells.length === 1 && cells[0]!.length === 1;
+			const block = one ? r : { a: { row: top, col: left }, b: { row: top + cells.length - 1, col: left + Math.max(...cells.map((l) => l.length)) - 1 } };
+			ranges.set(wrap, block); // what was pasted stays selected
+			if (document.activeElement !== keys) keys.focus({ preventScroll: true });
+			replaceTable(view, t, next);
+		});
+	}
+
+	/** The editor handles nothing in the table but the right-click, for which it opens the table's menu. */
+	override ignoreEvent(e: Event): boolean { return e.type !== 'contextmenu'; }
 }
+
+/** What the table's right-click menu acts on: the block of cells selected, or the cell clicked. */
+export interface TableCells {
+	/** More than one cell. */
+	block: boolean;
+	/** Whether the cells include the header row, and every column. */
+	header: boolean;
+	allColumns: boolean;
+	/** Body rows and columns the cells cover. */
+	rows: number;
+	columns: number;
+	/** The columns' alignment, when they all have the same one (null: none set; undefined: mixed). */
+	align: Align | undefined;
+	/** The cells as tab-separated text. */
+	text(): string;
+	clear(): void;
+	/** Fill the cells from tab-separated text (one value fills them all). */
+	paste(text: string): void;
+	addRow(below: boolean): void;
+	addColumn(right: boolean): void;
+	deleteRows(): void;
+	deleteColumns(): void;
+	setAlign(align: Align): void;
+	selectTable(): void;
+}
+
+/** The cells a right-click on `target` in a live preview table acts on, or null when it was not on a table cell. */
+export function tableCellsAt(view: EditorView, target: Element): TableCells | null {
+	const wrap = target.closest<HTMLElement>('.cm-table-widget');
+	if (!wrap || !view.contentDOM.contains(wrap)) return null;
+	const t0 = tableOf(view, wrap);
+	const el = target.closest<HTMLElement>('[data-row]');
+	const held = ranges.get(wrap);
+	const r: CellRange | null = held ?? (el ? { a: cellPos(el), b: cellPos(el) } : null);
+	if (!r || !t0) return null;
+	const b = rangeBounds(r);
+	const cols = t0.table.header.length;
+	const aligns = new Set(t0.table.aligns.slice(b.left, b.right + 1));
+	/** Change the table; `keep`: the block stays selected (its cells are still where they were). */
+	const change = (f: (t: Table) => Table, keep = true) => {
+		const t = tableOf(view, wrap);
+		if (!t) return;
+		if (!keep) ranges.delete(wrap);
+		replaceTable(view, t, f(t.table));
+		if (!keep) { const now = tableOf(view, wrap); if (now) paint(wrap, now.table); }
+	};
+	return {
+		block: b.top !== b.bottom || b.left !== b.right,
+		header: b.top < 0,
+		allColumns: b.left === 0 && b.right === cols - 1,
+		rows: b.bottom - Math.max(0, b.top) + 1,
+		columns: b.right - b.left + 1,
+		align: aligns.size === 1 ? [...aligns][0] : undefined,
+		text: () => { const t = tableOf(view, wrap); return t ? rangeText(t.table, r) : ''; },
+		clear: () => change((t) => clearRange(t, r)),
+		paste: (text) => change((t) => fillRange(t, r, parseCells(text))),
+		addRow: (below) => change((t) => addRow(t, below ? b.bottom : Math.max(-1, b.top - 1)), false),
+		addColumn: (right) => change((t) => addColumn(t, right ? b.right : b.left - 1), false),
+		deleteRows: () => change((t) => ({ ...t, rows: t.rows.filter((_, i) => i < b.top || i > b.bottom) }), false),
+		deleteColumns: () => change((t) => { let n = t; for (let c = b.right; c >= b.left; c--) n = deleteColumn(n, c); return n; }, false),
+		setAlign: (align) => change((t) => ({ ...t, aligns: t.aligns.map((a, i) => (i >= b.left && i <= b.right ? align : a)) })),
+		selectTable: () => { const t = tableOf(view, wrap); if (t) selectRange(wrap, t.table, { a: { row: -1, col: 0 }, b: { row: t.table.rows.length - 1, col: t.table.header.length - 1 } }); },
+	};
+}
+
+/** Arrow keys as a step of [rows, columns]. */
+const STEPS: Record<string, [number, number] | undefined> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 /** Leave the table for the line before or after it (making an empty line after a table that ends the note). */
 function leave(view: EditorView, t: { from: number; to: number }, where: 'before' | 'after'): void {

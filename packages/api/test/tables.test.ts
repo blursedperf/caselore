@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addColumn, addRow, allTables, cellStart, columnAt, deleteColumn, deleteRow, formatTable, parseTable, splitRow, tableAt } from '../src/tables';
+import { addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeText, splitRow, tableAt } from '../src/tables';
 
 const doc = ['Intro', '', '| Case | Year |', '| --- | ---: |', '| Mabo | 1992 |', '| Wik | 1996 |', '', 'After | not a table'];
 
@@ -50,5 +50,17 @@ describe('tables', () => {
 		expect(cellStart(line, 0)).toBe(2);
 		expect(cellStart(line, 1)).toBe(9);
 		expect(cellStart(line, 5)).toBe(line.length);
+	});
+	it('copies, clears and fills blocks of cells', () => {
+		const t = parseTable(doc.slice(2, 6));
+		expect(rangeText(t, { a: { row: 1, col: 1 }, b: { row: -1, col: 0 } })).toBe('Case\tYear\nMabo\t1992\nWik\t1996');
+		expect(clearRange(t, { a: { row: 0, col: 0 }, b: { row: 1, col: 0 } }).rows).toEqual([['', '1992'], ['', '1996']]);
+		expect(t.rows[0]).toEqual(['Mabo', '1992']); // not changed in place
+		// One cell over a block fills it; a block pasted past the edges grows the table.
+		expect(fillRange(t, { a: { row: 0, col: 1 }, b: { row: 1, col: 1 } }, [['HCA']]).rows).toEqual([['Mabo', 'HCA'], ['Wik', 'HCA']]);
+		const grown = fillRange(t, { a: { row: 1, col: 1 }, b: { row: 1, col: 1 } }, parseCells('1996\tHCA\r\n2001\tFCA\n'));
+		expect(grown.header).toEqual(['Case', 'Year', '']);
+		expect(grown.rows).toEqual([['Mabo', '1992', ''], ['Wik', '1996', 'HCA'], ['', '2001', 'FCA']]);
+		expect(parseCells('a | b\tc')).toEqual([['a \\| b', 'c']]);
 	});
 });

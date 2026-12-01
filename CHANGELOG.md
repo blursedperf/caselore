@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Select several table cells at once.** In a table in live preview, drag across cells, Shift+click, or hold Shift
+  and use the arrow keys from the edge of a cell (⌘A twice selects the whole table). Delete clears the cells; copying
+  gives them as tab-separated text, which spreadsheets and other tables paste as cells; pasting cells from a
+  spreadsheet fills the selection from its top left corner, adding rows and columns when it runs past the table.
+  Typing replaces the first cell, and Escape goes back to editing it.
+- **A right-click menu for tables.** Right-click a cell, or a selection of cells, in live preview to cut, copy, paste or
+  clear them; add rows and columns around them or delete theirs; align their columns left, centre or right; or select
+  the whole table.
+- For plugins: `tableCellsAt(view, element)` gives the cells a right-click in a table acts on.
+
 ## v0.26.7
 
 - **Start a new note from a template.** The New note dialog (⌘N) has a *Template* menu when your templates folder has

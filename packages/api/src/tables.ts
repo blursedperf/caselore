@@ -172,3 +172,65 @@ export function cellStart(line: string, col: number): number {
 	}
 	return line.length;
 }
+
+/** A block of cells, corner to corner (row -1: the header). Either corner may come first. */
+export interface CellRange { a: { row: number; col: number }; b: { row: number; col: number } }
+
+/** A range's first and last row and column. */
+export function rangeBounds(r: CellRange): { top: number; bottom: number; left: number; right: number } {
+	return { top: Math.min(r.a.row, r.b.row), bottom: Math.max(r.a.row, r.b.row), left: Math.min(r.a.col, r.b.col), right: Math.max(r.a.col, r.b.col) };
+}
+
+const cellOf = (t: Table, row: number, col: number) => (row < 0 ? t.header[col] : t.rows[row]?.[col]) ?? '';
+
+/** The cells of a range as Markdown, row by row: [["Mabo", "1992"], …]. */
+export function rangeCells(t: Table, r: CellRange): string[][] {
+	const { top, bottom, left, right } = rangeBounds(r);
+	const out: string[][] = [];
+	for (let row = top; row <= bottom; row++) {
+		const line: string[] = [];
+		for (let col = left; col <= right; col++) line.push(cellOf(t, row, col));
+		out.push(line);
+	}
+	return out;
+}
+
+/** A range's cells as text a spreadsheet pastes: tabs between cells, a line per row. */
+export function rangeText(t: Table, r: CellRange): string {
+	return rangeCells(t, r).map((line) => line.join('\t')).join('\n');
+}
+
+/** Cells copied from a spreadsheet or a table (tabs between cells, a line per row) as rows of Markdown cells. */
+export function parseCells(text: string): string[][] {
+	const lines = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
+	return lines.map((l) => l.split('\t').map((c) => c.trim().replace(/(?<!\\)\|/g, '\\|')));
+}
+
+/** The table with every cell in the range emptied. */
+export function clearRange(t: Table, r: CellRange): Table {
+	return fillRange(t, r, [['']]);
+}
+
+/**
+ * The table with `cells` written in from the range's top left corner, adding rows and columns when they run past the
+ * table. One cell written over a larger range fills every cell of it.
+ */
+export function fillRange(t: Table, r: CellRange, cells: string[][]): Table {
+	const { top, bottom, left, right } = rangeBounds(r);
+	const one = cells.length === 1 && cells[0]!.length === 1;
+	const height = one ? bottom - top + 1 : cells.length;
+	const width = one ? right - left + 1 : Math.max(...cells.map((l) => l.length));
+	let next: Table = { ...t, header: [...t.header], aligns: [...t.aligns], rows: t.rows.map((l) => [...l]) };
+	while (next.header.length < left + width) next = addColumn(next, next.header.length - 1);
+	while (next.rows.length - 1 < top + height - 1) next = addRow(next, next.rows.length - 1);
+	for (let i = 0; i < height; i++) {
+		for (let j = 0; j < width; j++) {
+			const v = one ? cells[0]![0]! : cells[i]?.[j];
+			if (v === undefined) continue;
+			const row = top + i;
+			if (row < 0) next.header[left + j] = v;
+			else next.rows[row]![left + j] = v;
+		}
+	}
+	return next;
+}

@@ -3430,6 +3430,54 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		view.editor.cm.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
 		await until(() => (document.activeElement as HTMLElement | null)?.dataset.row === '-1', 2000);
 		if ((document.activeElement as HTMLElement | null)?.dataset.row !== '-1') problems.push('ArrowDown above the table did not go into it');
+		// Blocks of cells: dragged across, grown with Shift and the arrows, cleared, copied and pasted into.
+		view.editor.setValue('Top line\n\n| Case | Year | Court |\n| --- | --- | --- |\n| Mabo | 1992 | HCA |\n| Wik | 1996 | HCA |\n\nAfter the table\n');
+		await sleep(150);
+		const mouse = (type: string, el: HTMLElement | null, init: MouseEventInit = {}) => el?.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, buttons: 1, ...init }));
+		const picked = () => [...(widget()?.querySelectorAll<HTMLElement>('.is-selected') ?? [])].map((el) => `${el.dataset.row},${el.dataset.col}`).join(' ');
+		const body = (n: number) => splitCells(view.editor.getLine(4 + n)).map((c) => c.trim());
+		mouse('mousedown', cellAt(0, 0));
+		mouse('mouseover', cellAt(1, 1));
+		mouse('mouseup', cellAt(1, 1), { buttons: 0 });
+		await sleep(50);
+		if (picked() !== '0,0 0,1 1,0 1,1') problems.push(`dragged block: ${picked()}`);
+		if (!(document.activeElement as HTMLElement | null)?.classList.contains('cm-table-keys')) problems.push('the block does not have the keyboard');
+		const copied = new DataTransfer();
+		document.activeElement?.dispatchEvent(new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: copied }));
+		if (copied.getData('text/plain') !== 'Mabo\t1992\nWik\t1996') problems.push(`copied block: ${JSON.stringify(copied.getData('text/plain'))}`);
+		key('ArrowRight', true);
+		await sleep(30);
+		if (picked() !== '0,0 0,1 0,2 1,0 1,1 1,2') problems.push(`Shift+ArrowRight: ${picked()}`);
+		key('Backspace');
+		await sleep(80);
+		if (body(0).join('') !== '' || body(1).join('') !== '') problems.push(`Backspace left ${JSON.stringify([body(0), body(1)])}`);
+		if (picked() !== '0,0 0,1 0,2 1,0 1,1 1,2') problems.push(`after clearing the block is ${picked()}`);
+		const pasted = new DataTransfer();
+		pasted.setData('text/plain', 'Mabo\t1992\nWik\t1996\nLange\t1997\n');
+		document.activeElement?.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: pasted }));
+		await sleep(80);
+		if (body(2).join(',') !== 'Lange,1997,' || body(0).join(',') !== 'Mabo,1992,') problems.push(`pasted: ${JSON.stringify(view.editor.getValue())}`);
+		if (picked() !== '0,0 0,1 1,0 1,1 2,0 2,1') problems.push(`after pasting the block is ${picked()}`);
+		// Shift+click from the cell being edited; Escape goes back to editing the first cell.
+		focusIn(cellAt(-1, 0)); await sleep(30);
+		mouse('mousedown', cellAt(0, 2), { shiftKey: true });
+		await sleep(30);
+		if (picked() !== '-1,0 -1,1 -1,2 0,0 0,1 0,2') problems.push(`Shift+click: ${picked()}`);
+		key('Escape');
+		await sleep(30);
+		if (picked() !== '' || (document.activeElement as HTMLElement | null)?.dataset.row !== '-1') problems.push('Escape did not let the block go');
+		// The right-click menu: delete the rows of a block.
+		mouse('mousedown', cellAt(1, 0));
+		mouse('mouseover', cellAt(2, 0));
+		mouse('mouseup', cellAt(2, 0), { buttons: 0 });
+		mouse('mousedown', cellAt(2, 0), { button: 2, buttons: 2 });
+		cellAt(2, 0)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 2 }));
+		await sleep(50);
+		const tableItems = [...document.querySelectorAll<HTMLElement>('.menu .menu-item')];
+		if (!tableItems.some((i) => i.textContent === 'Align right')) problems.push(`table menu: ${tableItems.map((i) => i.textContent).join(', ')}`);
+		tableItems.find((i) => i.textContent === 'Delete these 2 rows')?.click();
+		await sleep(80);
+		if (rows() !== 3 || body(0)[0] !== 'Mabo') problems.push(`menu delete rows: ${JSON.stringify(view.editor.getValue())}`);
 		// Away from the table, Tab indents as before.
 		view.editor.setCursor({ line: 0, ch: 0 });
 		view.editor.cm.focus();
