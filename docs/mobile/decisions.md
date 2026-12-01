@@ -438,3 +438,13 @@ an upload without an export compliance code (`ITSEncryptionExportComplianceCode`
 documentation has been uploaded and approved. Until then, App Store Connect asks the encryption question for each
 build and the owner answers it there (as for build 1). If a code is issued, add both keys to `Info.plist`.
 
+
+## The build number changes with every version, 2026-12-01
+
+The iCloud folder (*iCloud Drive › Obiterism*) stayed hidden: in Files and Finder the homebases were only reachable
+under `~/Library/Mobile Documents/iCloud~io~github~blursedperf~obiterism`. iCloud reads an app's
+`NSUbiquitousContainers` settings (the folder is public, named Obiterism, shown with the app's icon) only when its
+build number (`CFBundleVersion`) changes, and the project's had been 1 since Phase 0, before those settings were added.
+`scripts/set-version.mjs` now sets `CURRENT_PROJECT_VERSION` for every version, always higher: major × 1,000,000 +
+minor × 10,000 + patch × 100, plus 99 for a release or the beta's number for a beta (0.26.9 → 260999,
+0.27.0-beta.2 → 270002). It works while minor and patch stay under 100 and betas under 99.

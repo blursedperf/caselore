@@ -6,7 +6,11 @@
  *   node scripts/set-version.mjs 0.27.0-beta.1   a beta (its tag, v0.27.0-beta.1, makes a GitHub pre-release)
  *
  * The package.json files (root, api, app, ios) and package-lock.json, apiVersion in packages/api/src/index.ts, and
- * the iOS project's MARKETING_VERSION, which Apple allows only digits and dots in: a beta's is its release number.
+ * the iOS project's MARKETING_VERSION, which Apple allows only digits and dots in: a beta's is its release number,
+ * and its build number (CURRENT_PROJECT_VERSION, the app's CFBundleVersion), new and higher for every version:
+ * 0.26.10 → 261099, 0.27.0-beta.2 → 270002 (a beta's is below its release's). iCloud reads the app's iCloud Drive
+ * folder (its NSUbiquitousContainers settings: public, named Obiterism, with the app's icon) only when the build
+ * number changes, and TestFlight takes each upload only with a higher one.
  * It changes nothing else (the changelog and CLAUDE.md are edited by hand) and prints what it changed.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -45,4 +49,9 @@ for (const rel of ['package.json', 'packages/api/package.json', 'packages/app/pa
 edit('package-lock.json', pkg, `"version": "${next}"`);
 edit('packages/api/src/index.ts', `apiVersion = '${esc(current)}'`, `apiVersion = '${next}'`, 1);
 edit('packages/ios/Obiterism/Obiterism.xcodeproj/project.pbxproj', `MARKETING_VERSION = ${esc(current.split('-')[0])};`, `MARKETING_VERSION = ${appleVersion};`, 2);
+const [major, minor, patch] = appleVersion.split('.').map(Number);
+const betaNumber = next.includes('-') ? Math.min(98, Number(/(\d+)$/.exec(next)?.[1] ?? 0)) : 99;
+const build = major * 1_000_000 + minor * 10_000 + patch * 100 + betaNumber;
+edit('packages/ios/Obiterism/Obiterism.xcodeproj/project.pbxproj', 'CURRENT_PROJECT_VERSION = \\d+;', `CURRENT_PROJECT_VERSION = ${build};`, 2);
+console.log(`iOS build number: ${build}`);
 console.log(`${current} → ${next}${appleVersion !== next ? ` (iOS ${appleVersion})` : ''}`);

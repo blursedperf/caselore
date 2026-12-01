@@ -5,6 +5,10 @@
 - **Delete a whole table.** With every cell of a table selected (⌘A twice in a cell, or *Select the whole table* from its
   right-click menu), Delete or ⌘X takes the table out of the note; it used to empty the cells and leave the header row.
   The table's right-click menu has *Delete table*, and the command palette has *Table: delete this table*.
+- **iPhone and iPad: the Obiterism folder shows in iCloud Drive.** It was hidden, so homebases in it could only be
+  reached by the folder picker or the Library folder on a Mac; it now appears in Files and Finder as *iCloud Drive ›
+  Obiterism*, with the app's icon, once this version has been opened on an iPhone or iPad. (Each version now has its
+  own build number, which is when iCloud picks up the folder's settings.)
 - For plugins: `TableOp` has `'delete-table'`.
 
 ## v0.26.9
