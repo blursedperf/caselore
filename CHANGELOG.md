@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Tables highlight in your accent colour, and more clearly.** The row under the pointer is tinted in the accent with
+  an accent edge on its first cell, in reading view and live preview alike, and a block of selected cells (drag
+  across, Shift+click, Shift+arrows) is a stronger accent tint with a thin accent outline, instead of the faint
+  text-selection blue. The cell being edited keeps its accent ring, the + buttons for a new row or column light up in
+  the accent on hover, and highlights fade in briefly (not with *Reduce motion* on). On a touch screen a tapped row no
+  longer stays lit.
+
 ## v0.26.11
 
 - **More tabs than fit in a pane are easier to reach.** When a pane's tabs overflow its tab bar, the mouse wheel
