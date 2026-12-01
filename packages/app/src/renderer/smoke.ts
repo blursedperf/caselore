@@ -3478,6 +3478,15 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		tableItems.find((i) => i.textContent === 'Delete these 2 rows')?.click();
 		await sleep(80);
 		if (rows() !== 3 || body(0)[0] !== 'Mabo') problems.push(`menu delete rows: ${JSON.stringify(view.editor.getValue())}`);
+		// The whole table selected (from the menu), Delete takes it out of the note, one blank line left between the lines either side.
+		mouse('mousedown', cellAt(0, 0), { button: 2, buttons: 2 });
+		cellAt(0, 0)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 2 }));
+		await sleep(50);
+		[...document.querySelectorAll<HTMLElement>('.menu .menu-item')].find((i) => i.textContent === 'Select the whole table')?.click();
+		await sleep(30);
+		key('Backspace');
+		await sleep(80);
+		if (view.editor.getValue() !== 'Top line\n\nAfter the table\n' || widget()) problems.push(`deleting the whole table left ${JSON.stringify(view.editor.getValue())}`);
 		// Editing a cell of a long table that runs past the top of the window keeps the note where it is.
 		const filler = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n');
 		const longTable = Array.from({ length: 30 }, (_, i) => `| Case ${i} | ${1900 + i} |`).join('\n');

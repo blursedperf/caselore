@@ -221,7 +221,7 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 
 	/**
 	 * A live preview table's right-click menu, for the cell clicked or the block of cells selected: cut, copy, paste
-	 * and clear them; add and delete rows and columns; line up the columns; select the whole table.
+	 * and clear them; add and delete rows and columns; line up the columns; select or delete the whole table.
 	 */
 	private showTableMenu(e: MouseEvent, cells: TableCells): void {
 		const cm = this.editor.cm;
@@ -247,6 +247,7 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		}
 		menu.addSeparator();
 		menu.addItem((i) => i.setTitle('Select the whole table').setIcon('table').onClick(() => cells.selectTable()));
+		menu.addItem((i) => i.setTitle('Delete table').setIcon('trash-2').setWarning(true).onClick(() => cells.deleteTable()));
 		menu.addItem((i) => i.setTitle('Undo').setIcon('undo-2').onClick(() => undo(cm)));
 		menu.addItem((i) => i.setTitle('Redo').setIcon('redo-2').onClick(() => redo(cm)));
 		menu.showAtMouseEvent(e);

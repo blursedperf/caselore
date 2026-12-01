@@ -7,7 +7,7 @@
  * previous cell, tidying the table. Commands add and delete rows and columns (see TableOp) in both.
  *
  * A block of cells is selected by dragging across them, Shift+clicking, or Shift and the arrow keys from a cell's edge
- * (⌘A twice: the whole table). Delete clears the block, copying gives it as tab-separated text (what spreadsheets paste),
+ * (⌘A twice: the whole table). Delete clears the block (or deletes the table, when it is all of it), copying gives it as tab-separated text (what spreadsheets paste),
  * and pasting such text fills the block from its top left corner, growing the table to fit. Right-clicking a cell or
  * block opens the table's menu (tableCellsAt gives what it acts on).
  */
@@ -17,7 +17,7 @@ import { redo, undo } from '@codemirror/commands';
 import { renderInlineInto } from './markdown-render';
 import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeBounds, rangeCells, rangeText, tableAt } from './tables';
 
-export type TableOp = 'row-below' | 'row-above' | 'column-right' | 'column-left' | 'delete-row' | 'delete-column' | 'format' | 'next-cell' | 'previous-cell';
+export type TableOp = 'row-below' | 'row-above' | 'column-right' | 'column-left' | 'delete-row' | 'delete-column' | 'delete-table' | 'format' | 'next-cell' | 'previous-cell';
 
 interface Here { from: number; to: number; table: Table; row: number; col: number }
 
@@ -54,6 +54,28 @@ export function tableChanges(doc: Text, from: number, to: number, text: string[]
 	return diff(start, doc.sliceString(start, doc.line(to + 1).to), text.join('\n'));
 }
 
+/**
+ * Take the table on lines `from`..`to` (0-based) out of the note, with a blank line around it when there was one on
+ * each side (so the paragraphs either side stay one blank line apart), and put the cursor where it was.
+ */
+export function deleteTable(view: EditorView, t: { from: number; to: number }): void {
+	const doc = view.state.doc;
+	const blank = (n: number) => n >= 1 && n <= doc.lines && doc.line(n).text.trim() === '';
+	let start = doc.line(t.from + 1).from;
+	let end = doc.line(t.to + 1).to;
+	if (t.to + 2 <= doc.lines) end += 1; // the line break after it
+	else if (t.from > 0) start -= 1; // the last lines of the note: the line break before it
+	if (blank(t.from) && blank(t.to + 2)) end = Math.min(doc.length, doc.line(t.to + 2).to + 1);
+	view.dispatch({ changes: { from: start, to: end }, selection: { anchor: start }, userEvent: 'delete.table' });
+	view.focus();
+}
+
+/** Whether a range is every cell of the table. */
+const wholeTable = (t: Table, r: CellRange) => {
+	const b = rangeBounds(r);
+	return b.top === -1 && b.bottom === t.rows.length - 1 && b.left === 0 && b.right === t.header.length - 1;
+};
+
 /** Write `t` over lines `from`..`to` and put the cursor in cell (`row`, `col`) (row -1: the header). */
 function write(view: EditorView, from: number, to: number, t: Table, row: number, col: number): void {
 	const doc = view.state.doc;
@@ -78,6 +100,7 @@ export function tableOp(view: EditorView, op: TableOp): boolean {
 		case 'column-left': write(view, from, to, addColumn(t, col - 1), row, col); break;
 		case 'delete-row': if (row >= 0) write(view, from, to, deleteRow(t, row), Math.min(row, t.rows.length - 2), col); break;
 		case 'delete-column': if (cols > 1) write(view, from, to, deleteColumn(t, col), row, Math.min(col, cols - 2)); break;
+		case 'delete-table': deleteTable(view, h); break;
 		case 'format': write(view, from, to, t, row, col); break;
 		case 'next-cell':
 			if (col < cols - 1) write(view, from, to, t, row, col + 1);
@@ -541,8 +564,10 @@ class TableWidget extends WidgetType {
 				case 'Escape': return toCell(r.a);
 				case 'Enter': case 'Tab': case 'F2': return toCell(r.b);
 				case 'Backspace': case 'Delete':
+					// The whole table selected: delete it; otherwise empty the cells.
 					e.preventDefault();
-					replaceTable(view, t, clearRange(t.table, r));
+					if (wholeTable(t.table, r)) { ranges.delete(wrap); deleteTable(view, t); }
+					else replaceTable(view, t, clearRange(t.table, r));
 					return;
 			}
 			// Typing starts over in the first cell of the block, as in a spreadsheet.
@@ -565,7 +590,12 @@ class TableWidget extends WidgetType {
 			return { r, t };
 		};
 		keys.addEventListener('copy', copy);
-		keys.addEventListener('cut', (e) => { const got = copy(e); if (got) replaceTable(view, got.t, clearRange(got.t.table, got.r)); });
+		keys.addEventListener('cut', (e) => {
+			const got = copy(e);
+			if (!got) return;
+			if (wholeTable(got.t.table, got.r)) { ranges.delete(wrap); deleteTable(view, got.t); }
+			else replaceTable(view, got.t, clearRange(got.t.table, got.r));
+		});
 		// Pasting cells: into the block, or from a cell when what is pasted has more than one (it has tabs).
 		wrap.addEventListener('paste', (e) => {
 			const text = e.clipboardData?.getData('text/plain') ?? '';
@@ -612,6 +642,8 @@ export interface TableCells {
 	deleteColumns(): void;
 	setAlign(align: Align): void;
 	selectTable(): void;
+	/** Take the whole table out of the note. */
+	deleteTable(): void;
 }
 
 /** The cells a right-click on `target` in a live preview table acts on, or null when it was not on a table cell. */
@@ -649,6 +681,7 @@ export function tableCellsAt(view: EditorView, target: Element): TableCells | nu
 		deleteRows: () => change((t) => ({ ...t, rows: t.rows.filter((_, i) => i < b.top || i > b.bottom) }), false),
 		deleteColumns: () => change((t) => { let n = t; for (let c = b.right; c >= b.left; c--) n = deleteColumn(n, c); return n; }, false),
 		setAlign: (align) => change((t) => ({ ...t, aligns: t.aligns.map((a, i) => (i >= b.left && i <= b.right ? align : a)) })),
+		deleteTable: () => { const t = tableOf(view, wrap); if (t) { ranges.delete(wrap); deleteTable(view, t); } },
 		selectTable: () => { const t = tableOf(view, wrap); if (t) selectRange(wrap, t.table, { a: { row: -1, col: 0 }, b: { row: t.table.rows.length - 1, col: t.table.header.length - 1 } }); },
 	};
 }

@@ -797,6 +797,7 @@ export function registerCore(app: App): { reveal(): void } {
 	tableCmd('editor:table-column-left', 'Table: add a column to the left', 'column-left');
 	tableCmd('editor:table-delete-row', 'Table: delete this row', 'delete-row');
 	tableCmd('editor:table-delete-column', 'Table: delete this column', 'delete-column');
+	tableCmd('editor:table-delete', 'Table: delete this table', 'delete-table');
 	tableCmd('editor:table-format', 'Table: line up the columns', 'format');
 	// …and from the right-click menu, in a table.
 	workspace.on('editor-menu', (menu: Menu, editor: { cm: EditorView }) => {
@@ -806,6 +807,7 @@ export function registerCore(app: App): { reveal(): void } {
 			['Add a row below', 'row-below', 'arrow-down'], ['Add a row above', 'row-above', 'arrow-up'],
 			['Add a column to the right', 'column-right', 'arrow-right'], ['Add a column to the left', 'column-left', 'arrow-left'],
 			['Delete this row', 'delete-row', 'trash-2'], ['Delete this column', 'delete-column', 'trash-2'],
+			['Delete table', 'delete-table', 'trash-2'],
 		] as const) menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(() => { tableOp(editor.cm, op); }));
 	});
 	add({ id: 'editor:toggle-highlight', name: 'Toggle highlight', section: 'Edit', editorCallback: () => wrapSelection(app, '==') });

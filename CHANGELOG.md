@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Delete a whole table.** With every cell of a table selected (⌘A twice in a cell, or *Select the whole table* from its
+  right-click menu), Delete or ⌘X takes the table out of the note; it used to empty the cells and leave the header row.
+  The table's right-click menu has *Delete table*, and the command palette has *Table: delete this table*.
+- For plugins: `TableOp` has `'delete-table'`.
+
 ## v0.26.9
 
 - **Fixed: editing a long table no longer jumps the page.** Typing in, or clearing, a cell of a table that ran past the
