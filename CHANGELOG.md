@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.8
 
 - **Select several table cells at once.** In a table in live preview, drag across cells, Shift+click, or hold Shift
   and use the arrow keys from the edge of a cell (⌘A twice selects the whole table). Delete clears the cells; copying
