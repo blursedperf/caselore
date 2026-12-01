@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.9
 
 - **Fixed: editing a long table no longer jumps the page.** Typing in, or clearing, a cell of a table that ran past the
   top of the window could scroll the note down by the table's height.
