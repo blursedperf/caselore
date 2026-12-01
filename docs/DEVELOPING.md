@@ -13,7 +13,7 @@ website until a version tag (`v0.27.0`) is pushed: a branch, a test build or a b
 ## 1. From source, on your Mac
 
 ```bash
-cd ~/Work/docketeer/Docketeer
+cd ~/directory-containing-git-clone
 git checkout master && git pull
 git checkout -b my-change          # one branch per feature or fix
 
