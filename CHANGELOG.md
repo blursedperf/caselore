@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: editing a long table no longer jumps the page.** Typing in, or clearing, a cell of a table that ran past the
+  top of the window could scroll the note down by the table's height.
+
 ## v0.26.8
 
 - **Select several table cells at once.** In a table in live preview, drag across cells, Shift+click, or hold Shift

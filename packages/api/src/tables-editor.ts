@@ -11,7 +11,7 @@
  * and pasting such text fills the block from its top left corner, growing the table to fit. Right-clicking a cell or
  * block opens the table's menu (tableCellsAt gives what it acts on).
  */
-import { Annotation, type EditorState, type Extension, Prec, StateField } from '@codemirror/state';
+import { Annotation, type ChangeDesc, type ChangeSpec, type EditorState, type Text, type Extension, Prec, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, keymap } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
 import { renderInlineInto } from './markdown-render';
@@ -36,16 +36,33 @@ export function tableHere(state: EditorState): Here | null {
 	return { ...at, table, row, col };
 }
 
+/**
+ * The changes that turn lines `from`..`to` (0-based) into `text`: only the characters that differ, line by line where
+ * the line count is the same, so undo history and anything mapped through the change (marks, the scroll anchor) move
+ * no more than the edit did.
+ */
+export function tableChanges(doc: Text, from: number, to: number, text: string[]): ChangeSpec[] {
+	const diff = (start: number, old: string, next: string): ChangeSpec[] => {
+		let a = 0;
+		while (a < old.length && a < next.length && old[a] === next[a]) a++;
+		let b = 0;
+		while (b < old.length - a && b < next.length - a && old[old.length - 1 - b] === next[next.length - 1 - b]) b++;
+		return a === old.length && a === next.length ? [] : [{ from: start + a, to: start + old.length - b, insert: next.slice(a, next.length - b) }];
+	};
+	if (to - from + 1 === text.length) return text.flatMap((l, i) => { const line = doc.line(from + i + 1); return diff(line.from, line.text, l); });
+	const start = doc.line(from + 1).from;
+	return diff(start, doc.sliceString(start, doc.line(to + 1).to), text.join('\n'));
+}
+
 /** Write `t` over lines `from`..`to` and put the cursor in cell (`row`, `col`) (row -1: the header). */
 function write(view: EditorView, from: number, to: number, t: Table, row: number, col: number): void {
 	const doc = view.state.doc;
 	const text = formatTable(t);
 	const start = doc.line(from + 1).from;
-	const end = doc.line(to + 1).to;
 	const lineNo = row < 0 ? 0 : row + 2;
 	const before = text.slice(0, lineNo).reduce((sum, l) => sum + l.length + 1, 0);
 	const anchor = start + before + cellStart(text[lineNo]!, col);
-	view.dispatch({ changes: { from: start, to: end, insert: text.join('\n') }, selection: { anchor }, scrollIntoView: true, userEvent: 'input.table' });
+	view.dispatch({ changes: tableChanges(doc, from, to, text), selection: { anchor }, scrollIntoView: true, userEvent: 'input.table' });
 }
 
 /** Do `op` on the table at the cursor; false when the cursor is not in one. */
@@ -221,7 +238,7 @@ function rangeHTML(t: Table, r: CellRange): string {
 /** Write `next` over the table at from..to (lines), keeping the keyboard where it is. */
 function replaceTable(view: EditorView, t: { from: number; to: number }, next: Table): void {
 	const doc = view.state.doc;
-	view.dispatch({ changes: { from: doc.line(t.from + 1).from, to: doc.line(t.to + 1).to, insert: formatTable(next).join('\n') }, userEvent: 'input.table', annotations: fromCell.of(true) });
+	view.dispatch({ changes: tableChanges(view.state.doc, t.from, t.to, formatTable(next)), userEvent: 'input.table', annotations: fromCell.of(true) });
 }
 
 /** Write `next` over the table at from..to (lines), the note's selection in cell (row, col). */
@@ -229,16 +246,38 @@ function writeTable(view: EditorView, from: number, to: number, next: Table, row
 	const doc = view.state.doc;
 	const text = formatTable(next);
 	const start = doc.line(from + 1).from;
-	const end = doc.line(to + 1).to;
 	const lineNo = row < 0 ? 0 : row + 2;
 	const before = text.slice(0, lineNo).reduce((sum, l) => sum + l.length + 1, 0);
 	const anchor = start + before + cellStart(text[lineNo]!, col);
-	view.dispatch({ changes: { from: start, to: end, insert: text.join('\n') }, selection: { anchor }, userEvent: 'input.table', annotations: fromCell.of(keep) });
+	view.dispatch({ changes: tableChanges(doc, from, to, text), selection: { anchor }, userEvent: 'input.table', annotations: fromCell.of(keep) });
+}
+
+/** The widget each table's DOM is drawing now (updateDOM hands the DOM on to the next one). */
+const owners = new WeakMap<HTMLElement, TableWidget>();
+let sizes: ResizeObserver | null = null;
+
+/** Keep the widget drawing `wrap` told its height, as the table is drawn and redrawn. */
+function watchHeight(wrap: HTMLElement, widget: TableWidget): void {
+	owners.set(wrap, widget);
+	sizes ??= new ResizeObserver((entries) => {
+		for (const e of entries) {
+			const w = owners.get(e.target as HTMLElement);
+			if (w) w.height = (e.target as HTMLElement).getBoundingClientRect().height;
+		}
+	});
+	sizes.observe(wrap);
 }
 
 class TableWidget extends WidgetType {
-	constructor(readonly source: string) { super(); }
+	/**
+	 * The height the table was last drawn at (-1: not yet). Each edit makes a new widget, and without this the editor
+	 * took the changed table for one line tall until it measured it again, losing its place in the note: the page
+	 * jumped down by the table's height when the table ran past the top of the window.
+	 */
+	height: number;
+	constructor(readonly source: string, height = -1) { super(); this.height = height; }
 	override eq(other: WidgetType): boolean { return other instanceof TableWidget && other.source === this.source; }
+	override get estimatedHeight(): number { return this.height; }
 
 	toDOM(view: EditorView): HTMLElement {
 		const wrap = document.createElement('div');
@@ -250,6 +289,7 @@ class TableWidget extends WidgetType {
 		keys.setAttribute('aria-label', 'Selected cells');
 		draw(wrap, parseTable(this.source.split('\n')));
 		this.wire(view, wrap);
+		watchHeight(wrap, this);
 		return wrap;
 	}
 
@@ -259,6 +299,9 @@ class TableWidget extends WidgetType {
 	 * same cell.
 	 */
 	override updateDOM(wrap: HTMLElement): boolean {
+		const was = owners.get(wrap);
+		if (this.height < 0 && was) this.height = was.height;
+		owners.set(wrap, this);
 		const t = parseTable(this.source.split('\n'));
 		const cells = [...wrap.querySelectorAll<HTMLElement>('[data-row]')];
 		const same = cells.length === t.header.length * (t.rows.length + 1) && cells.every((el) => {
@@ -628,13 +671,21 @@ function leave(view: EditorView, t: { from: number; to: number }, where: 'before
 	view.focus();
 }
 
-function build(state: EditorState): DecorationSet {
+/** Every table as a widget; `prev` and `changes`: the widgets before the change, whose heights the new ones keep. */
+function build(state: EditorState, prev?: DecorationSet, changes?: ChangeDesc): DecorationSet {
+	const heights = new Map<number, number>();
+	if (prev && changes) {
+		for (const it = prev.iter(); it.value; it.next()) {
+			const w = it.value.spec.widget;
+			if (w instanceof TableWidget && w.height >= 0) heights.set(changes.mapPos(it.from, -1), w.height);
+		}
+	}
 	const all = lines(state);
 	const decos = [];
 	for (const t of allTables(all)) {
 		const from = state.doc.line(t.from + 1).from;
 		const to = state.doc.line(t.to + 1).to;
-		decos.push(Decoration.replace({ widget: new TableWidget(all.slice(t.from, t.to + 1).join('\n')), block: true }).range(from, to));
+		decos.push(Decoration.replace({ widget: new TableWidget(all.slice(t.from, t.to + 1).join('\n'), heights.get(from)), block: true }).range(from, to));
 	}
 	return Decoration.set(decos);
 }
@@ -693,8 +744,8 @@ function enter(view: EditorView, down: boolean): boolean {
 export function tablePreview(): Extension {
 	return [
 		StateField.define<DecorationSet>({
-			create: build,
-			update: (deco, tr) => (tr.docChanged ? build(tr.state) : deco),
+			create: (state) => build(state),
+			update: (deco, tr) => (tr.docChanged ? build(tr.state, deco, tr.changes) : deco),
 			provide: (f) => EditorView.decorations.from(f),
 		}),
 		followSelection,

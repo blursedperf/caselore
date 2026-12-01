@@ -3478,6 +3478,21 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		tableItems.find((i) => i.textContent === 'Delete these 2 rows')?.click();
 		await sleep(80);
 		if (rows() !== 3 || body(0)[0] !== 'Mabo') problems.push(`menu delete rows: ${JSON.stringify(view.editor.getValue())}`);
+		// Editing a cell of a long table that runs past the top of the window keeps the note where it is.
+		const filler = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n');
+		const longTable = Array.from({ length: 30 }, (_, i) => `| Case ${i} | ${1900 + i} |`).join('\n');
+		view.editor.setValue(`${filler}\n\n| Case | Year |\n| --- | --- |\n${longTable}\n\n${filler}\n`);
+		await sleep(150);
+		const scroller = view.editor.cm.scrollDOM;
+		for (let i = 0; i < 60 && !cellAt(25, 0); i++) { scroller.scrollTop += 200; await sleep(30); }
+		cellAt(25, 0)?.scrollIntoView({ block: 'center' });
+		await sleep(100);
+		const steady = scroller.scrollTop;
+		const deep = cellAt(25, 0);
+		focusIn(deep); await sleep(50);
+		if (deep) { deep.textContent = ''; deep.dispatchEvent(new InputEvent('input', { bubbles: true })); }
+		await sleep(150);
+		if (Math.abs(scroller.scrollTop - steady) > 2) problems.push(`emptying a cell scrolled the note from ${steady} to ${scroller.scrollTop}`);
 		// Away from the table, Tab indents as before.
 		view.editor.setCursor({ line: 0, ch: 0 });
 		view.editor.cm.focus();
