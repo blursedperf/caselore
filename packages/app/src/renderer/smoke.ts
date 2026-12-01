@@ -4487,6 +4487,42 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 		return problems.length === 0 || problems.join('; ');
 	});
 
+	await check('too many tabs to fit: the wheel scrolls the strip, the shown tab stays in view, the ends fade, a tab list lists them all', async () => {
+		const problems: string[] = [];
+		await single();
+		await workspace.getLeaf(false).openFile(essay);
+		const tabs = workspace.rootTabs()[0]!;
+		const first = tabs.activeLeaf!;
+		const strip = tabs.tabsEl;
+		const button = tabs.headerEl.querySelector<HTMLElement>('.workspace-tab-header-tab-list')!;
+		const inView = (l: WorkspaceLeaf) => { const s = strip.getBoundingClientRect(), t = l.tabHeaderEl.getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; };
+		if (tabs.headerEl.hasClass('mod-overflowing') || button.offsetParent) problems.push('one tab: the strip counts as overflowing');
+		const extra = Math.ceil(strip.parentElement!.clientWidth / 80) + 4;
+		for (let i = 0; i < extra; i++) workspace.setActiveLeaf(workspace.createLeafInTabs(tabs), { focus: false });
+		await sleep(120);
+		const last = tabs.activeLeaf!;
+		if (!tabs.headerEl.hasClass('mod-overflowing') || !button.offsetParent) problems.push('many tabs: no tab list button');
+		if (!inView(last)) problems.push('the new tab is out of view');
+		if (!strip.hasClass('mod-hidden-start') || strip.hasClass('mod-hidden-end')) problems.push(`fades at the end: ${strip.className}`);
+		const before = strip.scrollLeft;
+		strip.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }));
+		await sleep(50);
+		if (!(strip.scrollLeft < before)) problems.push(`the wheel did not scroll: ${before} → ${strip.scrollLeft}`);
+		if (!strip.hasClass('mod-hidden-end')) problems.push('no fade at the end after scrolling back');
+		button.click();
+		await sleep(50);
+		const items = [...document.querySelectorAll<HTMLElement>('.menu .menu-item')];
+		if (items.length !== tabs.children.length) problems.push(`tab list: ${items.length} items for ${tabs.children.length} tabs`);
+		items[0]?.click();
+		await sleep(80);
+		if (tabs.activeLeaf !== first || !inView(first)) problems.push(`choosing the first tab: shown=${tabs.activeLeaf === first} in view=${inView(first)}`);
+		document.querySelectorAll('.menu').forEach((m) => m.remove());
+		for (const l of tabs.children.filter((l) => l !== first)) l.detach();
+		await sleep(150);
+		if (tabs.headerEl.hasClass('mod-overflowing')) problems.push('still overflowing after closing the extra tabs');
+		return problems.length === 0 || problems.join('; ');
+	});
+
 	await check('tiling commands: split left and up, swap, next pane, pane by number, turn the split, close panes and tabs, saved layouts', async () => {
 		const problems: string[] = [];
 		const run = (id: string) => { if (!app.commands.executeCommandById(id)) problems.push(`${id} did not run`); };

@@ -189,8 +189,20 @@ export class WorkspaceTabs extends WorkspaceItem {
 				const leaf = this.workspace.createLeafInTabs(this);
 				this.workspace.setActiveLeaf(leaf, { focus: true });
 			});
+			// Shown only when the tabs do not all fit: a menu of every tab in the pane.
+			const list = this.headerEl.createDiv({ cls: 'workspace-tab-header-tab-list clickable-icon', attr: { 'aria-label': 'All tabs in this pane' } });
+			setIcon(list, 'chevron-down');
+			list.addEventListener('click', () => this.showTabList(list));
 			this.headerEl.createDiv({ cls: 'workspace-tab-header-spacer' });
 		}
+		// Tabs that do not fit: the mouse wheel scrolls the strip, and its edges fade where tabs are hidden.
+		this.tabsEl.addEventListener('wheel', (e) => {
+			if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || this.tabsEl.scrollWidth <= this.tabsEl.clientWidth) return;
+			e.preventDefault();
+			this.tabsEl.scrollLeft += e.deltaY;
+		}, { passive: false });
+		this.tabsEl.addEventListener('scroll', () => this.updateOverflow(), { passive: true });
+		new ResizeObserver(() => this.updateOverflow()).observe(this.tabsEl);
 		this.contentEl = this.containerEl.createDiv({ cls: 'workspace-tab-container' });
 		// The empty part of the tab bar (a tab has a menu of its own).
 		this.headerEl.addEventListener('contextmenu', (e) => {
@@ -229,6 +241,45 @@ export class WorkspaceTabs extends WorkspaceItem {
 		leaf.containerEl.detach();
 		leaf.parent = null;
 		if (this.children.length) this.selectTab(this.children[Math.min(i, this.children.length - 1)]!);
+		this.updateOverflow();
+	}
+
+	/** Mark which ends of the tab strip hide tabs, and whether any are hidden at all (for the tab list button). */
+	updateOverflow(): void {
+		const s = this.tabsEl;
+		const over = s.scrollWidth - s.clientWidth > 1;
+		this.headerEl.toggleClass('mod-overflowing', over);
+		s.toggleClass('mod-hidden-start', over && s.scrollLeft > 1);
+		s.toggleClass('mod-hidden-end', over && s.scrollLeft < s.scrollWidth - s.clientWidth - 1);
+	}
+
+	/** Scroll the tab strip so a tab is in full view, clear of the faded edges. */
+	revealTab(leaf: WorkspaceLeaf): void {
+		const s = this.tabsEl;
+		if (s.scrollWidth <= s.clientWidth) return;
+		const strip = s.getBoundingClientRect();
+		const tab = leaf.tabHeaderEl.getBoundingClientRect();
+		if (!strip.width || !tab.width) return;
+		const fade = Math.min(24, (strip.width - tab.width) / 2);
+		if (tab.left < strip.left + fade) s.scrollLeft -= strip.left + fade - tab.left;
+		else if (tab.right > strip.right - fade) s.scrollLeft += tab.right - (strip.right - fade);
+		this.updateOverflow();
+	}
+
+	/** The tab list button's menu: every tab in the pane, the shown one ticked. */
+	showTabList(anchor: HTMLElement): void {
+		const menu = new Menu();
+		for (const leaf of this.children) {
+			menu.addItem((i) => {
+				i.setTitle(leaf.getDisplayText()).setIcon(leaf.getIcon()).onClick(() => {
+					this.selectTab(leaf);
+					this.workspace.setActiveLeaf(leaf, { focus: true });
+				});
+				if (leaf === this.activeLeaf) i.setChecked(true);
+			});
+		}
+		const r = anchor.getBoundingClientRect();
+		menu.showAtPosition({ x: r.left, y: r.bottom });
 	}
 
 	selectTab(leaf: WorkspaceLeaf): void {
@@ -245,6 +296,7 @@ export class WorkspaceTabs extends WorkspaceItem {
 			l.containerEl.style.setProperty('--stack-after', String(n - 1 - i));
 		});
 		if (this.stacked) leaf.containerEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		else this.revealTab(leaf);
 		if (leaf.view) leaf.view.onResize();
 	}
 
@@ -464,6 +516,7 @@ export class WorkspaceLeaf extends Events {
 		setIcon(this.tabIconEl, this.view.getIcon());
 		this.tabTitleEl.setText(this.view.getDisplayText());
 		this.tabHeaderEl.setAttribute('aria-label', this.view.getDisplayText());
+		this.parent?.updateOverflow();
 		if (this.spineEl) this.setSpine(true);
 		if (this.view instanceof ItemView) this.view.updateTitle();
 	}

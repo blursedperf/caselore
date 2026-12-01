@@ -313,8 +313,15 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 	border-bottom: var(--border-width) solid var(--doom-hairline);
 	overflow: hidden;
 }
-.workspace-tab-header-container-inner { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* Tabs narrow to their minimum before the strip scrolls; past that, the wheel scrolls it (workspace.ts),
+   the ends fade where tabs are hidden, and a tab list button appears beside the new tab button. */
+.workspace-tab-header-container-inner { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; --tab-fade: var(--space-6); }
 .workspace-tab-header-container-inner::-webkit-scrollbar { display: none; }
+.workspace-tab-header-container-inner.mod-hidden-start { mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); }
+.workspace-tab-header-container-inner.mod-hidden-end { mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); }
+.workspace-tab-header-container-inner.mod-hidden-start.mod-hidden-end { mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); }
+.workspace-tab-header-tab-list { display: none; align-self: center; margin-right: var(--space-1); }
+.workspace-tab-header-container.mod-overflowing .workspace-tab-header-tab-list { display: flex; }
 .workspace-tab-header {
 	display: flex;
 	align-items: center;

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **More tabs than fit in a pane are easier to reach.** When a pane's tabs overflow its tab bar, the mouse wheel
+  scrolls the bar, the tab you switch to always scrolls fully into view, and the ends of the bar fade where tabs are
+  hidden. A **tab list** button (the down arrow beside *New tab*) appears then too: it lists every tab in the pane,
+  with the shown one ticked, and picking one goes to it.
+- For plugins: `WorkspaceTabs` has `revealTab(leaf)`, `updateOverflow()` and `showTabList(anchor)`.
+
 ## v0.26.10
 
 - **Delete a whole table.** With every cell of a table selected (⌘A twice in a cell, or *Select the whole table* from its
