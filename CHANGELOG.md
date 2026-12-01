@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.12
 
 - **Tables highlight in your accent colour, and more clearly.** The row under the pointer is tinted in the accent with
   an accent edge on its first cell, in reading view and live preview alike, and a block of selected cells (drag
