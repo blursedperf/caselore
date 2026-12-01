@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.10
 
 - **Delete a whole table.** With every cell of a table selected (⌘A twice in a cell, or *Select the whole table* from its
   right-click menu), Delete or ⌘X takes the table out of the note; it used to empty the cells and leave the header row.
