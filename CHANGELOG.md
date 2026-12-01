@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.11
 
 - **More tabs than fit in a pane are easier to reach.** When a pane's tabs overflow its tab bar, the mouse wheel
   scrolls the bar, the tab you switch to always scrolls fully into view, and the ends of the bar fade where tabs are
