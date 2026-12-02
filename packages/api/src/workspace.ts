@@ -67,6 +67,22 @@ export abstract class WorkspaceItem extends Events {
 	}
 }
 
+/** Whether to animate the layout: not when the system asks for less motion, nor while taking screenshots. */
+function motionOK(): boolean {
+	return !document.body.hasClass('is-shots') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Where a dragged tab would land: between tabs, on part of a pane, or along a side of the window. */
+type DropTarget = { kind: 'tab'; tabs: WorkspaceTabs; index: number } | { kind: 'pane'; tabs: WorkspaceTabs; side: Direction | 'center' } | { kind: 'window'; side: Direction } | null;
+
+/** Whether two places to drop a tab are the same place. */
+function sameDrop(a: DropTarget, b: DropTarget): boolean {
+	if (!a || !b || a.kind !== b.kind) return a === b;
+	if (a.kind === 'tab' && b.kind === 'tab') return a.tabs === b.tabs && a.index === b.index;
+	if (a.kind === 'pane' && b.kind === 'pane') return a.tabs === b.tabs && a.side === b.side;
+	return a.kind === 'window' && b.kind === 'window' && a.side === b.side;
+}
+
 /** A row (vertical) or column (horizontal) of tab groups and splits. */
 export class WorkspaceSplit extends WorkspaceItem {
 	children: (WorkspaceSplit | WorkspaceTabs)[] = [];
@@ -116,14 +132,15 @@ export class WorkspaceSplit extends WorkspaceItem {
 			if (i > 0) {
 				const handle = this.containerEl.createDiv({ cls: 'workspace-leaf-resize-handle' });
 				const before = this.children[i - 1]!;
-				handle.addEventListener('mousedown', (e) => this.startResize(e, before, child));
+				handle.addEventListener('mousedown', (e) => this.startResize(e, handle, before, child));
 			}
 			child.containerEl.setCssStyles({ flexGrow: String((child.weight > 0 ? child.weight : 0) / total || 1), flexBasis: '0' });
 			this.containerEl.appendChild(child.containerEl);
 		});
 	}
 
-	private startResize(e: MouseEvent, a: WorkspaceItem, b: WorkspaceItem) {
+	private startResize(e: MouseEvent, handle: HTMLElement, a: WorkspaceItem, b: WorkspaceItem) {
+		if (e.button !== 0) return;
 		e.preventDefault();
 		const horizontal = this.direction === 'vertical';
 		const ra = a.containerEl.getBoundingClientRect();
@@ -133,8 +150,14 @@ export class WorkspaceSplit extends WorkspaceItem {
 		const start = horizontal ? e.clientX : e.clientY;
 		const sizeA = horizontal ? ra.width : ra.height;
 		document.body.addClass('is-resizing');
-		const move = (ev: MouseEvent) => {
-			const d = (horizontal ? ev.clientX : ev.clientY) - start;
+		document.body.toggleClass('mod-rows', !horizontal);
+		handle.addClass('is-dragging');
+		// At most one layout a frame, however fast the mouse reports: the panes follow it without stutter.
+		let at = start;
+		let frame = 0;
+		const apply = () => {
+			frame = 0;
+			const d = at - start;
 			const share = Math.max(0.08, Math.min(0.92, (sizeA + d) / total));
 			a.weight = share * weights;
 			b.weight = (1 - share) * weights;
@@ -143,8 +166,14 @@ export class WorkspaceSplit extends WorkspaceItem {
 			b.containerEl.style.flexGrow = String(b.weight / all);
 			this.workspace.trigger('resize');
 		};
+		const move = (ev: MouseEvent) => {
+			at = horizontal ? ev.clientX : ev.clientY;
+			if (!frame) frame = requestAnimationFrame(apply);
+		};
 		const up = () => {
-			document.body.removeClass('is-resizing');
+			if (frame) { cancelAnimationFrame(frame); apply(); }
+			document.body.removeClass('is-resizing', 'mod-rows');
+			handle.removeClass('is-dragging');
 			window.removeEventListener('mousemove', move);
 			window.removeEventListener('mouseup', up);
 			this.workspace.onResized();
@@ -197,9 +226,18 @@ export class WorkspaceTabs extends WorkspaceItem {
 		}
 		// Tabs that do not fit: the mouse wheel scrolls the strip, and its edges fade where tabs are hidden.
 		this.tabsEl.addEventListener('wheel', (e) => {
-			if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || this.tabsEl.scrollWidth <= this.tabsEl.clientWidth) return;
+			const s = this.tabsEl;
+			if (Math.abs(e.deltaX) >= Math.abs(e.deltaY) || s.scrollWidth <= s.clientWidth) return;
 			e.preventDefault();
-			this.tabsEl.scrollLeft += e.deltaY;
+			const px = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * s.clientWidth : e.deltaY;
+			// A mouse wheel turns in notches: each glides, and quick turns add up. A trackpad's many small steps
+			// follow the fingers as they are.
+			if (Math.abs(px) < 50 || !motionOK()) { this.wheelTarget = null; s.scrollLeft += px; return; }
+			const now = performance.now();
+			const from = this.wheelTarget !== null && now - this.wheelTime < 250 ? this.wheelTarget : s.scrollLeft;
+			this.wheelTarget = Math.max(0, Math.min(s.scrollWidth - s.clientWidth, from + px));
+			this.wheelTime = now;
+			s.scrollTo({ left: this.wheelTarget, behavior: 'smooth' });
 		}, { passive: false });
 		this.tabsEl.addEventListener('scroll', () => this.updateOverflow(), { passive: true });
 		new ResizeObserver(() => this.updateOverflow()).observe(this.tabsEl);
@@ -211,12 +249,71 @@ export class WorkspaceTabs extends WorkspaceItem {
 		});
 	}
 
+	/** Where a notched wheel is taking the strip, and when it last turned (see the wheel listener). */
+	private wheelTarget: number | null = null;
+	private wheelTime = 0;
+
 	insertChild(index: number, leaf: WorkspaceLeaf): void {
 		leaf.parent = this;
+		// Before the tab now at `index` (not the element there: a closing tab can still be shrinking in the strip).
+		const next = this.children[index];
 		this.children.splice(index, 0, leaf);
-		this.tabsEl.insertBefore(leaf.tabHeaderEl, this.tabsEl.children[index] ?? null);
-		this.contentEl.insertBefore(leaf.containerEl, this.contentEl.children[index] ?? null);
+		this.tabsEl.insertBefore(leaf.tabHeaderEl, next?.tabHeaderEl ?? null);
+		this.contentEl.insertBefore(leaf.containerEl, next?.containerEl ?? null);
 		this.selectTab(leaf);
+	}
+
+	/** A new tab rises into its place. */
+	animateIn(leaf: WorkspaceLeaf): void {
+		const el = leaf.tabHeaderEl;
+		if (!motionOK() || !this.workspace.layoutReady) return;
+		el.removeClass('is-entering');
+		void el.offsetWidth;
+		el.addClass('is-entering');
+		el.addEventListener('animationend', () => el.removeClass('is-entering'), { once: true });
+	}
+
+	/** Leave a copy of a tab about to close in its place, shrinking away, so the tabs after it close up smoothly. */
+	leaveClosingCopy(leaf: WorkspaceLeaf): void {
+		const el = leaf.tabHeaderEl;
+		if (!motionOK() || this.children.length < 2 || !el.isConnected || !el.offsetWidth) return;
+		const copy = el.cloneNode(true) as HTMLElement;
+		copy.removeAttribute('draggable');
+		copy.removeAttribute('aria-label');
+		copy.setAttribute('aria-hidden', 'true');
+		copy.removeClass('is-active', 'is-entering', 'is-sliding', 'is-dragging');
+		copy.addClass('is-closing');
+		copy.style.maxWidth = `${el.offsetWidth}px`;
+		el.before(copy);
+		let gone = false;
+		const done = () => { if (gone) return; gone = true; copy.remove(); this.updateOverflow(); };
+		copy.addEventListener('animationend', done, { once: true });
+		window.setTimeout(done, 400);
+	}
+
+	/** Rearrange the tabs, those that move sliding from where they were rather than jumping. */
+	slideTabs(change: () => void): void {
+		if (!motionOK()) { change(); return; }
+		const was = new Map(this.children.map((l) => [l, l.tabHeaderEl.getBoundingClientRect().left]));
+		change();
+		for (const l of this.children) {
+			const from = was.get(l);
+			const el = l.tabHeaderEl;
+			if (from === undefined || !el.offsetWidth) continue;
+			const dx = from - el.getBoundingClientRect().left;
+			if (Math.abs(dx) < 1) continue;
+			el.removeClass('is-sliding');
+			el.style.transform = `translateX(${dx}px)`;
+			void el.offsetWidth;
+			el.addClass('is-sliding');
+			el.style.transform = '';
+			const end = (e: TransitionEvent) => {
+				if (e.propertyName !== 'transform') return;
+				el.removeClass('is-sliding');
+				el.removeEventListener('transitionend', end);
+			};
+			el.addEventListener('transitionend', end);
+		}
 	}
 
 	/**
@@ -261,8 +358,13 @@ export class WorkspaceTabs extends WorkspaceItem {
 		const tab = leaf.tabHeaderEl.getBoundingClientRect();
 		if (!strip.width || !tab.width) return;
 		const fade = Math.min(24, (strip.width - tab.width) / 2);
-		if (tab.left < strip.left + fade) s.scrollLeft -= strip.left + fade - tab.left;
-		else if (tab.right > strip.right - fade) s.scrollLeft += tab.right - (strip.right - fade);
+		let to: number | null = null;
+		if (tab.left < strip.left + fade) to = s.scrollLeft - (strip.left + fade - tab.left);
+		else if (tab.right > strip.right - fade) to = s.scrollLeft + tab.right - (strip.right - fade);
+		if (to !== null) {
+			this.wheelTarget = null;
+			s.scrollTo({ left: Math.max(0, Math.min(s.scrollWidth - s.clientWidth, to)), behavior: motionOK() ? 'smooth' : 'auto' });
+		}
 		this.updateOverflow();
 	}
 
@@ -295,7 +397,7 @@ export class WorkspaceTabs extends WorkspaceItem {
 			l.containerEl.style.setProperty('--stack-before', String(i));
 			l.containerEl.style.setProperty('--stack-after', String(n - 1 - i));
 		});
-		if (this.stacked) leaf.containerEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		if (this.stacked) leaf.containerEl.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: motionOK() ? 'smooth' : 'auto' });
 		else this.revealTab(leaf);
 		if (leaf.view) leaf.view.onResize();
 	}
@@ -615,6 +717,7 @@ export class Workspace extends Events {
 	createLeafInTabs(tabs: WorkspaceTabs, index?: number): WorkspaceLeaf {
 		const leaf = new WorkspaceLeaf(this);
 		tabs.insertChild(index ?? Math.min(tabs.children.length, tabs.currentTab + 1), leaf);
+		tabs.animateIn(leaf);
 		this.requestSaveLayout();
 		return leaf;
 	}
@@ -758,6 +861,7 @@ export class Workspace extends Events {
 				if (this.closedTabs.length > 30) this.closedTabs.shift();
 			}
 		}
+		tabs.leaveClosingCopy(leaf);
 		tabs.removeChild(leaf);
 		if (this.activeLeaf === leaf) this.activeLeaf = null;
 		if (this.lastFileLeaf === leaf) this.lastFileLeaf = null;
@@ -1083,7 +1187,7 @@ export class Workspace extends Events {
 	// Dragging tabs
 
 	private dragLeaf: WorkspaceLeaf | null = null;
-	private dropTarget: { kind: 'tab'; tabs: WorkspaceTabs; index: number } | { kind: 'pane'; tabs: WorkspaceTabs; side: Direction | 'center' } | { kind: 'window'; side: Direction } | null = null;
+	private dropTarget: DropTarget = null;
 	private overlayEl: HTMLElement | null = null;
 	private markerEl: HTMLElement | null = null;
 	private dragWired = false;
@@ -1091,6 +1195,8 @@ export class Workspace extends Events {
 	startTabDrag(leaf: WorkspaceLeaf): void {
 		this.dragLeaf = leaf;
 		document.body.addClass('is-dragging-tab');
+		// Dim the tab being dragged once the browser has taken its picture to drag (not before, or that fades too).
+		requestAnimationFrame(() => { if (this.dragLeaf === leaf) leaf.tabHeaderEl.addClass('is-dragging'); });
 		if (this.dragWired) return;
 		this.dragWired = true;
 		// Capture phase: the editor must not take the drop as text.
@@ -1100,9 +1206,18 @@ export class Workspace extends Events {
 	}
 
 	endTabDrag(): void {
+		this.dragLeaf?.tabHeaderEl.removeClass('is-dragging');
 		this.dragLeaf = null;
 		this.showDrop(null);
 		document.body.removeClass('is-dragging-tab');
+		// Once they have faded out, take the overlay and marker away (unless another drag has begun).
+		window.setTimeout(() => {
+			if (this.dragLeaf) return;
+			this.overlayEl?.remove();
+			this.markerEl?.remove();
+			this.overlayEl = null;
+			this.markerEl = null;
+		}, 200);
 	}
 
 	/** Where a dragged tab would go, for the pointer at (x, y). */
@@ -1133,28 +1248,46 @@ export class Workspace extends Events {
 		e.preventDefault();
 		e.stopPropagation();
 		if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-		this.showDrop(this.dropAt(e.clientX, e.clientY, e.target as Element | null));
+		const t = this.dropAt(e.clientX, e.clientY, e.target as Element | null);
+		// dragover repeats while the pointer rests: only a new place moves the overlay.
+		if (!sameDrop(t, this.dropTarget)) this.showDrop(t);
 	}
 
-	/** Show where the tab would land: a marker between tabs, or the area it would fill. */
+	/**
+	 * Show where the tab would land: a marker between tabs, or the area it would fill. The same overlay and marker
+	 * serve the whole drag, gliding from place to place and fading in and out, rather than blinking as new ones.
+	 */
 	private showDrop(t: typeof this.dropTarget): void {
 		this.dropTarget = t;
-		this.overlayEl?.remove();
-		this.markerEl?.remove();
-		this.overlayEl = null;
-		this.markerEl = null;
-		if (!t) return;
 		const host = this.containerEl.getBoundingClientRect();
+		const hide = (el: HTMLElement | null) => el?.addClass('is-hidden');
+		/** Put `el` at `r`: straight there if it was hidden (then fade in), else gliding from where it is. */
 		const place = (el: HTMLElement, r: { left: number; top: number; width: number; height: number }) => {
+			const appearing = el.hasClass('is-hidden');
+			if (appearing) el.addClass('is-fresh');
 			el.setCssStyles({ left: `${r.left - host.left}px`, top: `${r.top - host.top}px`, width: `${r.width}px`, height: `${r.height}px` });
-			this.containerEl.appendChild(el);
+			if (!appearing) return;
+			void el.offsetWidth;
+			el.removeClass('is-hidden');
+			requestAnimationFrame(() => el.removeClass('is-fresh'));
 		};
+		const made = (el: HTMLElement | null, cls: string): HTMLElement => {
+			if (el?.isConnected) return el;
+			const fresh = createDiv({ cls: `${cls} is-hidden` });
+			this.containerEl.appendChild(fresh);
+			return fresh;
+		};
+		if (!t) { hide(this.overlayEl); hide(this.markerEl); return; }
 		if (t.kind === 'tab') {
 			const headers = t.tabs.children.map((l) => l.tabHeaderEl.getBoundingClientRect());
 			const bar = t.tabs.headerEl.getBoundingClientRect();
+			const strip = t.tabs.tabsEl.getBoundingClientRect();
 			const x = t.index < headers.length ? headers[t.index]!.left : headers.length ? headers[headers.length - 1]!.right : bar.left;
-			this.markerEl = createDiv({ cls: 'workspace-tab-drop-marker' });
-			place(this.markerEl, { left: x - 1, top: bar.top, width: 2, height: bar.height });
+			// Kept inside the strip, so it does not vanish under a faded or scrolled-off end.
+			const at = Math.max(strip.left + 1, Math.min(strip.right - 1, x));
+			hide(this.overlayEl);
+			this.markerEl = made(this.markerEl, 'workspace-tab-drop-marker');
+			place(this.markerEl, { left: at - 1, top: bar.top + 4, width: 2, height: bar.height - 8 });
 			return;
 		}
 		const box = t.kind === 'window' ? this.rootSplit.containerEl.getBoundingClientRect() : t.tabs.containerEl.getBoundingClientRect();
@@ -1167,8 +1300,13 @@ export class Workspace extends Events {
 				default: return { left: box.left, top: box.top, width: box.width, height: box.height };
 			}
 		};
-		this.overlayEl = createDiv({ cls: `workspace-drop-overlay${t.kind === 'window' ? ' mod-window' : ''}` });
-		place(this.overlayEl, half(t.side));
+		// Inset a little, so its border shows clear of the pane's edges and dividers.
+		const r = half(t.side);
+		const inset = 3;
+		hide(this.markerEl);
+		this.overlayEl = made(this.overlayEl, 'workspace-drop-overlay');
+		this.overlayEl.toggleClass('mod-window', t.kind === 'window');
+		place(this.overlayEl, { left: r.left + inset, top: r.top + inset, width: Math.max(0, r.width - 2 * inset), height: Math.max(0, r.height - 2 * inset) });
 	}
 
 	private onTabDrop(e: DragEvent): void {
@@ -1193,9 +1331,14 @@ export class Workspace extends Events {
 				if (index > at) index--;
 				if (index === at) return false;
 			}
-			from.removeChild(leaf);
-			to.insertChild(Math.min(index, to.children.length), leaf);
-			if (to !== from) this.tidyEmpty(from);
+			if (to === from) {
+				to.slideTabs(() => { from.removeChild(leaf); to.insertChild(Math.min(index, to.children.length), leaf); });
+			} else {
+				from.removeChild(leaf);
+				to.insertChild(Math.min(index, to.children.length), leaf);
+				to.animateIn(leaf);
+				this.tidyEmpty(from);
+			}
 		} else {
 			// A new pane beside a pane, or along a whole side of the window.
 			if (t.kind === 'pane' && t.tabs === from && from.children.length === 1) return false;
@@ -1230,6 +1373,7 @@ export class Workspace extends Events {
 			}
 			from.removeChild(leaf);
 			fresh.insertChild(0, leaf);
+			fresh.animateIn(leaf);
 			this.tidyEmpty(from);
 		}
 		this.setActiveLeaf(leaf, { focus: true });

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **Tabs and panes move smoothly.** A closed tab's place closes up instead of the tabs after it jumping across, a new
+  tab rises into place, and a tab dragged along its bar sends the others sliding to their new places. The tab being
+  dragged dims, and the drop marker and highlighted area glide from place to place and fade in and out instead of
+  flickering. The tab bar glides when you switch to a tab out of view or turn a mouse wheel over it, its faded ends
+  ease in and out, and looseleaf tabs slide across when you pick a spine. Dragging the divider between panes follows
+  the pointer without stutter, stays lit while you drag, and shows the right cursor for panes above and below each
+  other; it lights up only when the pointer rests on it. Tabs ease between colours on hover. None of this moves with
+  *Reduce motion* on.
+- **The shown tab opens into its page.** A thin line ran under the shown tab, cutting it off from the page below; it
+  is gone, so tab and page read as one sheet.
+
 ## v0.26.12
 
 - **Tables highlight in your accent colour, and more clearly.** The row under the pointer is tinted in the accent with

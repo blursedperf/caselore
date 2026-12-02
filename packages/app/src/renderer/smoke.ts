@@ -4383,7 +4383,7 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 			leaf.tabHeaderEl.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
 			const target = document.elementFromPoint(x, y) ?? workspace.containerEl;
 			target.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
-			const overlay = !!document.querySelector('.workspace-drop-overlay, .workspace-tab-drop-marker');
+			const overlay = !!document.querySelector(':is(.workspace-drop-overlay, .workspace-tab-drop-marker):not(.is-hidden)');
 			target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: dt }));
 			leaf.tabHeaderEl.dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer: dt }));
 			await sleep(80);
@@ -4499,14 +4499,14 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 		if (tabs.headerEl.hasClass('mod-overflowing') || button.offsetParent) problems.push('one tab: the strip counts as overflowing');
 		const extra = Math.ceil(strip.parentElement!.clientWidth / 80) + 4;
 		for (let i = 0; i < extra; i++) workspace.setActiveLeaf(workspace.createLeafInTabs(tabs), { focus: false });
-		await sleep(120);
+		await sleep(500); // the strip glides to the new tab
 		const last = tabs.activeLeaf!;
 		if (!tabs.headerEl.hasClass('mod-overflowing') || !button.offsetParent) problems.push('many tabs: no tab list button');
 		if (!inView(last)) problems.push('the new tab is out of view');
 		if (!strip.hasClass('mod-hidden-start') || strip.hasClass('mod-hidden-end')) problems.push(`fades at the end: ${strip.className}`);
 		const before = strip.scrollLeft;
 		strip.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true }));
-		await sleep(50);
+		await sleep(400);
 		if (!(strip.scrollLeft < before)) problems.push(`the wheel did not scroll: ${before} → ${strip.scrollLeft}`);
 		if (!strip.hasClass('mod-hidden-end')) problems.push('no fade at the end after scrolling back');
 		button.click();
@@ -4514,12 +4514,40 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 		const items = [...document.querySelectorAll<HTMLElement>('.menu .menu-item')];
 		if (items.length !== tabs.children.length) problems.push(`tab list: ${items.length} items for ${tabs.children.length} tabs`);
 		items[0]?.click();
-		await sleep(80);
+		await sleep(600);
 		if (tabs.activeLeaf !== first || !inView(first)) problems.push(`choosing the first tab: shown=${tabs.activeLeaf === first} in view=${inView(first)}`);
 		document.querySelectorAll('.menu').forEach((m) => m.remove());
 		for (const l of tabs.children.filter((l) => l !== first)) l.detach();
-		await sleep(150);
+		await sleep(500); // closed tabs shrink away
 		if (tabs.headerEl.hasClass('mod-overflowing')) problems.push('still overflowing after closing the extra tabs');
+		return problems.length === 0 || problems.join('; ');
+	});
+
+	await check('tabs: a closed tab shrinks away without upsetting the order of new ones; the shown tab opens into its page', async () => {
+		const problems: string[] = [];
+		await single();
+		await workspace.getLeaf(false).openFile(essay);
+		const tabs = workspace.rootTabs()[0]!;
+		const a = workspace.createLeafInTabs(tabs);
+		const b = workspace.createLeafInTabs(tabs);
+		await sleep(80);
+		b.detach();
+		await sleep(10);
+		// A new tab where the closed one was, while its copy may still be shrinking there.
+		const c = workspace.createLeafInTabs(tabs, tabs.children.indexOf(a) + 1);
+		const domOrder = [...tabs.tabsEl.children].filter((el) => !el.hasClass('is-closing'));
+		if (domOrder.length !== tabs.children.length || tabs.children.some((l, i) => domOrder[i] !== l.tabHeaderEl)) problems.push('the tab strip is out of order with the tabs');
+		await sleep(500);
+		if (tabs.tabsEl.querySelector('.is-closing')) problems.push('a closed tab\'s copy stayed in the strip');
+		// No rule under the shown tab: its bottom edge is the page's colour, not the hairline's.
+		workspace.setActiveLeaf(a, { focus: false });
+		await sleep(250); // the tabs' colours ease over
+		const shadow = getComputedStyle(a.tabHeaderEl).boxShadow;
+		if (/-1px/.test(shadow)) problems.push(`the shown tab has a rule under it: ${shadow}`);
+		if (!/-1px/.test(getComputedStyle(c.tabHeaderEl).boxShadow)) problems.push('a hidden tab has no rule under it');
+		a.detach();
+		c.detach();
+		await sleep(80);
 		return problems.length === 0 || problems.join('; ');
 	});
 

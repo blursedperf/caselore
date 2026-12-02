@@ -196,6 +196,7 @@ body {
 	user-select: none;
 }
 body.is-resizing { cursor: col-resize; }
+body.is-resizing.mod-rows { cursor: row-resize; }
 body.is-resizing * { pointer-events: none; }
 ::selection { background: var(--text-selection); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -307,7 +308,13 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .mod-vertical > .workspace-leaf-resize-handle { cursor: col-resize; }
 .mod-horizontal > .workspace-leaf-resize-handle { cursor: row-resize; }
 .workspace-leaf-resize-handle::after { content: ""; position: absolute; inset: -3px; }
-.workspace-leaf-resize-handle:hover { background: var(--doom-blue); }
+.workspace-leaf-resize-handle:hover, .workspace-leaf-resize-handle.is-dragging { background: var(--doom-blue); }
+/* The divider lights up only when the pointer rests on it, not as it passes over on the way somewhere else. */
+@media (prefers-reduced-motion: no-preference) {
+	.workspace-leaf-resize-handle { transition: background-color 120ms ease-out; }
+	.workspace-leaf-resize-handle:hover { transition-delay: 120ms; }
+	.workspace-leaf-resize-handle.is-dragging { transition-delay: 0s; }
+}
 
 /* Tab strips: one height in every column, flat square tabs with the Doom top bar. */
 .workspace-tabs { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -317,16 +324,23 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 	height: var(--header-band);
 	flex-shrink: 0;
 	background: var(--doom-base0);
-	border-bottom: var(--border-width) solid var(--doom-hairline);
+	/* The rule under the strip is drawn by the strip and by each tab, so the shown tab can open into its page
+	   (a border here would run under it: the strip's scrolling clips anything a tab draws over it). */
+	box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--doom-hairline);
 	overflow: hidden;
 }
 /* Tabs narrow to their minimum before the strip scrolls; past that, the wheel scrolls it (workspace.ts),
    the ends fade where tabs are hidden, and a tab list button appears beside the new tab button. */
-.workspace-tab-header-container-inner { display: flex; align-items: stretch; min-width: 0; overflow-x: auto; scrollbar-width: none; --tab-fade: var(--space-6); }
+@property --tab-fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --tab-fade-end { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.workspace-tab-header-container-inner {
+	display: flex; align-items: stretch; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+	--tab-fade: var(--space-6);
+	mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade-start), #000 calc(100% - var(--tab-fade-end)), transparent);
+}
 .workspace-tab-header-container-inner::-webkit-scrollbar { display: none; }
-.workspace-tab-header-container-inner.mod-hidden-start { mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade)); }
-.workspace-tab-header-container-inner.mod-hidden-end { mask-image: linear-gradient(to left, transparent, #000 var(--tab-fade)); }
-.workspace-tab-header-container-inner.mod-hidden-start.mod-hidden-end { mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade), #000 calc(100% - var(--tab-fade)), transparent); }
+.workspace-tab-header-container-inner.mod-hidden-start { --tab-fade-start: var(--tab-fade); }
+.workspace-tab-header-container-inner.mod-hidden-end { --tab-fade-end: var(--tab-fade); }
 .workspace-tab-header-tab-list { display: none; align-self: center; margin-right: var(--space-1); }
 .workspace-tab-header-container.mod-overflowing .workspace-tab-header-tab-list { display: flex; }
 .workspace-tab-header {
@@ -343,13 +357,28 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 	border-right: var(--border-width) solid var(--doom-hairline);
 	cursor: var(--cursor);
 }
+.workspace-tab-header { position: relative; box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--doom-hairline); }
 .workspace-tab-header:hover { background: var(--doom-base2); color: var(--text-normal); }
-.workspace-tab-header.is-active { background: var(--doom-bg); color: var(--text-normal); box-shadow: inset 0 2px 0 var(--doom-border-strong), 0 1px 0 var(--doom-bg); }
-.workspace-tabs.mod-active .workspace-tab-header.is-active { color: var(--doom-blue-text); box-shadow: inset 0 2px 0 var(--doom-blue), 0 1px 0 var(--doom-bg); }
+/* The shown tab: no rule under it, so it and its page read as one sheet. */
+.workspace-tab-header.is-active { background: var(--doom-bg); color: var(--text-normal); box-shadow: inset 0 2px 0 var(--doom-border-strong); }
+.workspace-tabs.mod-active .workspace-tab-header.is-active { color: var(--doom-blue-text); box-shadow: inset 0 2px 0 var(--doom-blue); }
+.workspace-tab-header-inner-icon, .workspace-tab-header-inner-close-button { flex-shrink: 0; }
 .workspace-tab-header-inner-icon { display: flex; }
 .workspace-tab-header-inner-icon .svg-icon { width: var(--icon-md); height: var(--icon-md); }
 .workspace-tab-header-inner-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .workspace-tab-header-inner-close-button { width: 22px; height: 22px; opacity: 0; }
+/* A closed tab's place closes up (workspace.ts leaves a copy of it to shrink); a new one rises in. */
+.workspace-tab-header.is-closing { pointer-events: none; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+	.workspace-tab-header-container-inner { transition: --tab-fade-start 160ms ease-out, --tab-fade-end 160ms ease-out; }
+	.workspace-tab-header { transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out; }
+	.workspace-tab-header-inner-close-button { transition: opacity 120ms ease-out, background-color 120ms ease-out; }
+	.workspace-tab-header.is-entering { animation: tab-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+	.workspace-tab-header.is-closing { animation: tab-out 150ms cubic-bezier(0.4, 0, 0.6, 1) forwards; }
+	.workspace-tab-header.is-sliding { transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out; }
+}
+@keyframes tab-in { from { opacity: 0; transform: translateY(35%); } to { opacity: 1; transform: none; } }
+@keyframes tab-out { from { opacity: 1; } to { opacity: 0; min-width: 0; max-width: 0; padding-left: 0; padding-right: 0; border-right-width: 0; } }
 .workspace-tab-header-inner-close-button .svg-icon { width: var(--icon-sm); height: var(--icon-sm); }
 .workspace-tab-header:hover .workspace-tab-header-inner-close-button, .workspace-tab-header.is-active .workspace-tab-header-inner-close-button { opacity: 1; }
 .workspace-tab-header-new-tab { align-self: center; margin: 0 var(--space-1); }
@@ -1128,10 +1157,17 @@ body.is-resizing-docket { cursor: row-resize; user-select: none; }
 .workspace { position: relative; }
 .workspace-drop-overlay { position: absolute; z-index: 60; pointer-events: none; background: rgba(var(--doom-blue-rgb), 0.14); border: 2px solid var(--doom-blue); border-radius: var(--radius-s); }
 .workspace-drop-overlay.mod-window { background: rgba(var(--doom-blue-rgb), 0.2); }
-.workspace-tab-drop-marker { position: absolute; z-index: 61; pointer-events: none; background: var(--doom-blue); }
+.workspace-tab-drop-marker { position: absolute; z-index: 61; pointer-events: none; background: var(--doom-blue); border-radius: 1px; }
+.workspace-drop-overlay.is-hidden, .workspace-tab-drop-marker.is-hidden { opacity: 0; }
 body.is-dragging-tab .workspace-tab-header { cursor: grabbing; }
+.workspace-tab-header.is-dragging { opacity: 0.45; }
 .workspace-tab-header[draggable="true"] { -webkit-user-drag: element; }
-@media (prefers-reduced-motion: no-preference) { .workspace-drop-overlay { transition: left 80ms, top 80ms, width 80ms, height 80ms; } }
+/* One overlay and one marker, kept for the whole drag (workspace.ts): they glide to each new place and fade in and out. */
+@media (prefers-reduced-motion: no-preference) {
+	.workspace-drop-overlay { transition: left 120ms cubic-bezier(0.2, 0.8, 0.2, 1), top 120ms cubic-bezier(0.2, 0.8, 0.2, 1), width 120ms cubic-bezier(0.2, 0.8, 0.2, 1), height 120ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 100ms ease-out, background-color 120ms; }
+	.workspace-tab-drop-marker { transition: left 90ms ease-out, top 90ms ease-out, height 90ms ease-out, opacity 100ms ease-out; }
+	.workspace-drop-overlay.is-fresh, .workspace-tab-drop-marker.is-fresh { transition: opacity 100ms ease-out; }
+}
 
 /* The note's name as a title above its text (editable; renames the note). */
 .inline-title-wrap { padding: 0 0 var(--space-4); }
