@@ -4523,6 +4523,25 @@ async function tilingChecks(app: App, check: CheckFn): Promise<void> {
 		return problems.length === 0 || problems.join('; ');
 	});
 
+	await check('Docket: a list that scrolls further fades at its foot, and not at its end', async () => {
+		const ui = (app as unknown as { docketUI?: { open(opts?: { query?: string }): number; close(hide?: boolean): void } }).docketUI!;
+		ui.open({ query: '>' });
+		await sleep(300);
+		const list = document.querySelector<HTMLElement>('.docket-results')!;
+		const shade = () => Number(getComputedStyle(list, '::after').opacity);
+		const problems: string[] = [];
+		if (list.scrollHeight <= list.clientHeight) problems.push('the command list does not scroll');
+		list.scrollTop = 0;
+		await sleep(100);
+		if (!(shade() > 0.5)) problems.push(`no fade at the top of a long list: ${shade()}`);
+		list.scrollTop = list.scrollHeight;
+		await sleep(100);
+		if (!(shade() < 0.1)) problems.push(`a fade at the end of the list: ${shade()}`);
+		ui.close(true);
+		await sleep(200);
+		return problems.length === 0 || problems.join('; ');
+	});
+
 	await check('tabs: a closed tab shrinks away without upsetting the order of new ones; the shown tab opens into its page', async () => {
 		const problems: string[] = [];
 		await single();

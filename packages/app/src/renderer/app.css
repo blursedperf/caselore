@@ -344,6 +344,9 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .workspace-tab-header-container-inner {
 	display: flex; align-items: stretch; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
 	--tab-fade: var(--space-6);
+}
+/* Masked only while tabs are hidden: a mask draws the titles in a layer of their own, a little less sharp. */
+.workspace-tab-header-container.mod-overflowing .workspace-tab-header-container-inner {
 	mask-image: linear-gradient(to right, transparent, #000 var(--tab-fade-start), #000 calc(100% - var(--tab-fade-end)), transparent);
 }
 .workspace-tab-header-container-inner::-webkit-scrollbar { display: none; }
@@ -1088,14 +1091,15 @@ input.docket-input:focus { box-shadow: none; }
 .docket-body { flex: 1; min-height: 0; display: flex; }
 .docket-results, .docket-panel { flex: 1; overflow-y: auto; padding: var(--space-1) var(--space-2); outline: none; scroll-padding: var(--docket-title-h, 24px) 0 var(--docket-row, 30px); }
 .docket-results[hidden], .docket-panel[hidden] { display: none; }
-/* The foot of a list that scrolls further fades, so a row cut short by the edge reads as "more below". The fade
-   follows the scroll (a scroll-driven animation) and is gone at the end of the list, or when nothing scrolls. */
-@property --docket-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
-.docket-results, .docket-panel {
-	mask-image: linear-gradient(to bottom, #000 calc(100% - var(--docket-fade)), transparent);
-	animation: docket-more linear both; animation-timeline: scroll(self);
+/* The foot of a list that scrolls further fades, so a row cut short by the edge reads as "more below". A shade laid
+   over the foot (not a mask, which would cost the text its sharpest rendering) follows the scroll: a scroll-driven
+   animation shows it until the end of the list, and with nothing to scroll there is no timeline, so it stays hidden. */
+.docket-results::after, .docket-panel::after {
+	content: ""; display: block; position: sticky; bottom: calc(-1 * var(--space-1)); height: var(--space-6); margin-top: calc(-1 * var(--space-6));
+	background: linear-gradient(to bottom, transparent, var(--doom-bg-alt)); pointer-events: none; opacity: 0;
+	animation: docket-more linear both; animation-timeline: scroll();
 }
-@keyframes docket-more { from { --docket-fade: var(--space-6); } 92% { --docket-fade: var(--space-6); } to { --docket-fade: 0px; } }
+@keyframes docket-more { from { opacity: 1; } 90% { opacity: 1; } to { opacity: 0; } }
 .docket-group + .docket-group { margin-top: var(--space-2); }
 .docket-group-title, .docket-section-title {
 	display: flex; justify-content: space-between; padding: var(--space-1) var(--space-2);
