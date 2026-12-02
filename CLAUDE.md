@@ -74,7 +74,7 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 5. Tag `vX.Y.Z` (annotated, "Obiterism X.Y.Z: <summary>") and push `master` and the tag. The tag runs
    `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64) and macOS, and the GitHub release.
 
-Latest release: **0.26.14** (nested lists export correctly; smoother menus, dialogs and Docket). Ask the owner before pushing tags or releasing.
+Latest release: **0.27.0** (Obiterism internal rename, privacy fixes, PDF Find/dark pages/pinpoint quoting, accessibility & Docket parity, mobile/touch & plugin polish). Ask the owner before pushing tags or releasing.
 
 ## Mobile port (iPhone and iPad)
 

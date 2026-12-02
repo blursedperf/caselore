@@ -1,5 +1,40 @@
 # Changelog
 
+## v0.27.0
+
+- **PDF Find, dark pages and pinpoint quoting.** Press Ctrl/⌘F in a PDF to search across pages, toggle dark/inverted
+  page colours for night reading, and quote selections with paragraph breaks preserved and judgment `[para]` pinpoints
+  detected (preferring the note open beside the PDF, plus **Quote with AGLC4 footnote** in the right-click menu).
+  Unlocked PDFs and `.vtt` lecture transcripts are indexed in memory for full-text search.
+- **Stronger locked-note privacy.** Locked notes stay completely out of Task Docket and `[[` link suggestions, conflict
+  comparisons decrypt locked copies cleanly with line-level diff highlighting, folder locking warns about unencrypted
+  attachments, PDF export warns before embedding a locked note, and AGLC4 skips version-history snapshots for encrypted
+  notes.
+- **Keyboard, mouse and accessibility parity throughout the app.** Modals trap Tab focus and use proper dialog/combobox
+  ARIA; context menus support arrow/Home/End/Enter navigation and scroll cleanly in short windows; tabs, spines,
+  settings sections and icon buttons work from the keyboard. In the Docket, click the prefix pill to pick a mode, filter
+  `→` actions by typing, press `Shift+Enter` or `Mod/Alt/Shift+Click` on panel rows to insert links or open in splits,
+  press `←` to collapse or jump to parent folders, use `Mod+1..9` while a pinned Docket is visible, and use the Cite
+  panel's visible **Insert** / **Back** buttons.
+- **Everyday writing, templates and plugin workflows.** `Ctrl/⌘N` now offers built-in law scaffolds (Case brief, Statute
+  section, Principle, Lecture note, Exam issue) alongside your templates; added formatting hotkeys (`Mod+Enter` tasks,
+  `Mod+Shift+H` highlight, `Alt+1..6` headings), frontmatter essay word-limit budgets (`words: 3000`), `#^block` embeds
+  and scroll-to-block, `Tab` completion for `[[` and `/`, `.vtt` captions on audio players, and `Mod+Click` links inside
+  live-preview tables. Footnotes and case-brief fields now insert before `## Bibliography`, and AGLC4 exports read from
+  open editor buffers. Task Docket adds Subject grouping/filtering and "Active note" capture; Pomodoro Flashcards
+  defaults decks from Subject folders and adds Undo rating (`Z`); Whole-Tree Search matches nested heading ancestry and
+  inserts `[[Note#Heading]]`.
+- **Mobile & touch polish.** The keyboard toolbar keeps its dismiss button pinned on the right edge; Settings and the
+  Docket sheet clear safe areas and the on-screen keyboard cleanly; split and Docket resize handles use Pointer Events
+  for iPad.
+- **Complete Obiterism internal rename & performance.** Internal packages (`@obiterism/*`), protocol (`obiterism://`),
+  theme tokens (`--ob-*`), and config folders (`.obiterism/`, `subjects.json`, `obiterism.json`) now use the Obiterism
+  name (with automatic migration from legacy config/locks and backwards-compatible `--doom-*` / `@quire/api` shims).
+  Live preview comments and AGLC4 analysis are cached across prose cursor moves, and quoted phrases support 1-character
+  legal tokens such as `"s 5"`.
+- **For plugins:** `@obiterism/api` is the canonical API package (`@quire/api` remains aliased), `apiVersion` is
+  `0.27.0`, and `obiterism-note-v2` replaces `quire-note-v1` (legacy v1 locked notes are decrypted on open).
+
 ## v0.26.14
 
 - **Nested lists indented with Tab export correctly.** In the AGLC4 page preview, Word and HTML exports, a list item

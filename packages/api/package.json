@@ -1,6 +1,6 @@
 {
   "name": "@obiterism/api",
-  "version": "0.26.14",
+  "version": "0.27.0",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
