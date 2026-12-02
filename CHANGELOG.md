@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.14
 
 - **Nested lists indented with Tab export correctly.** In the AGLC4 page preview, Word and HTML exports, a list item
   nested with a tab lost its bullet and became plain text, a nested number showed as ". text", and a third level

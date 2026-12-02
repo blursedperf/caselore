@@ -1,6 +1,6 @@
 {
   "name": "@quire/api",
-  "version": "0.26.13",
+  "version": "0.26.14",
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
