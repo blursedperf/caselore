@@ -13,6 +13,16 @@ function headingsOf(list: HeadingCache[] | undefined): IndexedHeading[] {
 	return (list ?? []).map((h) => ({ text: h.heading, lower: h.heading.toLowerCase(), level: h.level, line: h.position.start.line }));
 }
 
+function stripVtt(raw: string): string {
+	return raw
+		.replace(/^WEBVTT[^\n]*\n?/i, '')
+		.replace(/^\d{1,2}:\d{2}(?::\d{2})?[.,]\d{3}\s*-->.*$/gm, '')
+		.replace(/^\d+\s*$/gm, '')
+		.replace(/<[^>]+>/g, '')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+}
+
 export class SearchService {
 	index = new SearchIndex();
 	usage: Usage;
@@ -36,7 +46,7 @@ export class SearchService {
 	async build(batch = 400): Promise<void> {
 		const { vault } = this.app;
 		this.wire();
-		const files = vault.getMarkdownFiles();
+		const files = vault.getFiles().filter((f) => f.extension === 'md' || f.extension === 'vtt');
 		for (let i = 0; i < files.length; i += batch) {
 			for (const f of files.slice(i, i + batch)) await this.add(f);
 			await new Promise((r) => setTimeout(r, 0));
@@ -51,10 +61,11 @@ export class SearchService {
 	}
 
 	private async add(f: TFile): Promise<void> {
-		if (f.extension !== 'md' || this.app.isLocked(f) || f.pending) { this.index.remove(f.path); return; }
+		if ((f.extension !== 'md' && f.extension !== 'vtt') || this.app.isLocked(f) || (f.parent && this.app.lock.isFolderLocked(f.parent)) || f.pending) { this.index.remove(f.path); return; }
 		try {
-			const text = await this.app.vault.cachedRead(f);
-			this.index.set(f.path, text, headingsOf(this.app.metadataCache.getFileCache(f)?.headings));
+			const raw = await this.app.vault.cachedRead(f);
+			const text = f.extension === 'vtt' ? stripVtt(raw) : raw;
+			this.index.set(f.path, text, f.extension === 'md' ? headingsOf(this.app.metadataCache.getFileCache(f)?.headings) : []);
 		} catch {
 			console.error('Could not index a note');
 		}

@@ -34,6 +34,7 @@ export class FlashcardStudyView extends ItemView {
 	private queue: Flashcard[] = [];
 	private currentIndex = 0;
 	private isAnswerShown = false;
+	private lastRated: { cardId: string; previousSrs: Flashcard["srs"]; index: number } | null = null;
 	private breakOverride = false;
 
 	// DOM references for fast timer updates without re-rendering the card
@@ -636,6 +637,16 @@ export class FlashcardStudyView extends ItemView {
 		const headerRight = cardHeader.createDiv({
 			cls: "pomo-fc-card-meta-right",
 		});
+		if (this.lastRated) {
+			const undoBtn = headerRight.createEl("button", {
+				cls: "pomo-fc-source-link",
+				text: "Undo",
+				attr: { type: "button", title: "Undo last rating (Z)" },
+			});
+			undoBtn.addEventListener("click", () => {
+				void this.undoLastRating();
+			});
+		}
 		headerRight.createSpan({
 			cls: "pomo-fc-srs-pill",
 			text: `Rep: ${card.srs.repetition} · Ease: ${card.srs.efactor.toFixed(
@@ -812,6 +823,11 @@ export class FlashcardStudyView extends ItemView {
 			}
 		}
 
+		this.lastRated = {
+			cardId: card.id,
+			previousSrs: { ...card.srs },
+			index: this.currentIndex,
+		};
 		await this.plugin.rateCard(card.id, rating);
 		this.plugin.pomodoro.recordCardReview();
 
@@ -826,6 +842,20 @@ export class FlashcardStudyView extends ItemView {
 			this.isAnswerShown = false;
 		}
 		this.renderCardStage();
+	}
+
+	private async undoLastRating(): Promise<void> {
+		const last = this.lastRated;
+		if (!last) return;
+		this.lastRated = null;
+		await this.plugin.restoreCardRating(last.cardId, last.previousSrs);
+		this.populateDeckSelector();
+		this.rebuildQueue();
+		const idx = this.queue.findIndex((c) => c.id === last.cardId);
+		if (idx >= 0) this.currentIndex = idx;
+		this.isAnswerShown = true;
+		this.renderCardStage();
+		new Notice("Rating undone.", 1400);
 	}
 
 	private async openCardSource(card: Flashcard): Promise<void> {
@@ -857,6 +887,12 @@ export class FlashcardStudyView extends ItemView {
 		}
 
 		if (this.isBreakLocked(this.plugin.pomodoro.getState())) {
+			return;
+		}
+
+		if (evt.key.toLowerCase() === "z" && this.lastRated) {
+			evt.preventDefault();
+			void this.undoLastRating();
 			return;
 		}
 

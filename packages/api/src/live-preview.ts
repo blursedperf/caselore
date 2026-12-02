@@ -109,6 +109,20 @@ function activeLines(state: EditorState): Set<number> {
 	return lines;
 }
 
+/** Cached %% comment %% ranges per immutable CodeMirror document, avoiding doc.toString() on cursor moves. */
+const commentCache = new WeakMap<EditorState['doc'], [number, number][]>();
+
+function commentRanges(doc: EditorState['doc']): [number, number][] {
+	let comments = commentCache.get(doc);
+	if (!comments) {
+		comments = [];
+		const all = doc.toString();
+		for (const m of all.matchAll(/%%[\s\S]*?(?:%%|$)/g)) if (m[0].length) comments.push([m.index, m.index + m[0].length]);
+		commentCache.set(doc, comments);
+	}
+	return comments;
+}
+
 function build(view: EditorView, opts: LivePreviewOptions): DecorationSet {
 	const { state } = view;
 	const doc = state.doc;
@@ -118,9 +132,7 @@ function build(view: EditorView, opts: LivePreviewOptions): DecorationSet {
 	const touches = (from: number, to: number) => ranges.some((r) => r.from <= to && r.to >= from);
 	const lineActive = (pos: number) => active.has(doc.lineAt(pos).number);
 	// %% comments %% are shown as written.
-	const comments: [number, number][] = [];
-	const all = doc.toString();
-	for (const m of all.matchAll(/%%[\s\S]*?(?:%%|$)/g)) if (m[0].length) comments.push([m.index, m.index + m[0].length]);
+	const comments = commentRanges(doc);
 	const inComment = (pos: number) => comments.some(([a, b]) => pos >= a && pos < b);
 	const items: { from: number; to: number; deco: Decoration }[] = [];
 	const lines = new Map<number, { cls: string[]; style: string[] }>();
@@ -322,5 +334,5 @@ export function livePreview(opts: LivePreviewOptions): Extension {
 		},
 	});
 
-	return [plugin, clicks, propertiesPreview(opts.properties), tablePreview(), EditorView.editorAttributes.of({ class: 'is-live-preview' })];
+	return [plugin, clicks, propertiesPreview(opts.properties), tablePreview(opts.onOpenLink), EditorView.editorAttributes.of({ class: 'is-live-preview' })];
 }

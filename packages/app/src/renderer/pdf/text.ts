@@ -6,7 +6,18 @@ export function pageFromSubpath(subpath: string): number | null {
 	return m && Number(m[1]) > 0 ? Number(m[1]) : null;
 }
 
-/** Selected text as one line: words split across lines joined, hyphenation at line ends removed. */
+/** Selected text cleaned up: hyphenation at line ends removed, single line breaks joined, paragraph breaks kept. */
 export function cleanSelection(text: string): string {
-	return text.replace(/(\w)-\s*\n\s*(?=[a-z])/g, '$1').replace(/\s+/g, ' ').trim();
+	return text
+		.replace(/(\w)-\s*\r?\n\s*(?=[a-z])/g, '$1')
+		.split(/\r?\n[ \t]*\r?\n+/)
+		.map((p) => p.replace(/\s+/g, ' ').trim())
+		.filter(Boolean)
+		.join('\n\n');
+}
+
+/** Leading or inline judgment paragraph marker like "[42]" in selected text, or null. */
+export function paragraphFromSelection(text: string): string | null {
+	const m = /(?:^|\s)\[(\d{1,5})\](?=\s|$)/.exec(text);
+	return m ? m[1]! : null;
 }

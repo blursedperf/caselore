@@ -237,7 +237,9 @@ export default class TaskDocketPlugin extends Plugin {
 
 	openAddTask(): void {
 		const path = this.inboxPath();
-		new AddTaskModal(this.app, path, (t) => void this.addTask(t)).open();
+		const active = this.app.workspace.getActiveFile();
+		const activePath = active && active.extension === "md" && !this.app.isLocked?.(active) ? active.path : null;
+		new AddTaskModal(this.app, path, (t) => void this.addTask(t), activePath).open();
 	}
 
 	private inboxPath(): string {
@@ -247,7 +249,7 @@ export default class TaskDocketPlugin extends Plugin {
 
 	async addTask(t: NewTask): Promise<void> {
 		const line = buildTaskLine(t.text, { due: t.due, time: t.time, priority: t.priority }, this.settings.metadataFormat);
-		const path = this.inboxPath();
+		const path = t.targetPath || this.inboxPath();
 		let file = this.app.vault.getFileByPath(path);
 		if (!file) {
 			const folder = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";

@@ -1039,7 +1039,8 @@ export default class Aglc4Plugin extends Plugin {
 	}
 
 	private async writeExport(file: TFile, format: ExportFormat, path: string) {
-		const markdown = await this.app.vault.cachedRead(file);
+		const openEditor = (this.app.workspace as unknown as { editorForFile?: (f: TFile) => { getValue(): string } | null }).editorForFile?.(file);
+		const markdown = openEditor ? openEditor.getValue() : await this.app.vault.cachedRead(file);
 		const analysis = analyseDocument(markdown, { disabled: new Set(this.settings.disabledRules), showInfo: false });
 		const errors = analysis.issues.filter((i) => i.severity === 'error').length;
 		try {

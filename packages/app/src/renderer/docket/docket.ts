@@ -63,7 +63,7 @@ export class Docket {
 	/** The index of the panel row that last had the keyboard (to return to it after a dialog). */
 	private lastPanelRow = -1;
 	/** A list a panel or action asked to show ("Notes citing Mabo"); Esc returns. */
-	private custom: { title: string; items: SearchResult[] } | null = null;
+	private custom: { title: string; items: SearchResult[]; onBack?: () => void } | null = null;
 	private detach: (() => void)[] = [];
 
 	constructor(readonly app: App) {
@@ -135,7 +135,7 @@ export class Docket {
 			if (i >= 0) this.lastPanelRow = i;
 		});
 		this.el.addEventListener('focusout', () => window.setTimeout(() => this.onFocusOut(), 0));
-		this.resizeEl.addEventListener('mousedown', (e) => this.startResize(e));
+		this.resizeEl.addEventListener('pointerdown', (e) => this.startResize(e));
 		document.addEventListener('mousedown', this.onOutsideMouseDown, true);
 		this.detach.push(() => document.removeEventListener('mousedown', this.onOutsideMouseDown, true));
 		this.describePrefixes();
@@ -422,20 +422,24 @@ export class Docket {
 		menu.showAtPosition({ x: r.left, y: r.bottom + 2 });
 	}
 
-	private startResize(e: MouseEvent): void {
+	private startResize(e: PointerEvent): void {
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
 		e.preventDefault();
+		try { this.resizeEl.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
 		const top = this.el.getBoundingClientRect().top;
 		let h = Number(this.app.config.docketHeight || 0.35);
-		const move = (ev: MouseEvent) => { h = clampHeight((ev.clientY - top) / window.innerHeight); this.applyHeight(h); };
+		const move = (ev: PointerEvent) => { h = clampHeight((ev.clientY - top) / window.innerHeight); this.applyHeight(h); };
 		const up = () => {
-			window.removeEventListener('mousemove', move);
-			window.removeEventListener('mouseup', up);
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			window.removeEventListener('pointercancel', up);
 			document.body.removeClass('is-resizing-docket');
 			void this.app.setConfig('docketHeight', h);
 		};
 		document.body.addClass('is-resizing-docket');
-		window.addEventListener('mousemove', move);
-		window.addEventListener('mouseup', up);
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up);
+		window.addEventListener('pointercancel', up);
 	}
 
 	// -----------------------------------------------------------------------------------------------
@@ -482,15 +486,23 @@ export class Docket {
 	}
 
 	/** Show a list of results under a title (typing filters it); Esc returns to where it was. */
-	showList(title: string, items: SearchResult[]): void {
+	showList(title: string, items: SearchResult[], opts: { preserve?: boolean; onBack?: () => void } = {}): void {
+		const keep = !!(opts.preserve && this.opened && this.custom?.title === title);
+		const prevQuery = keep ? this.inputEl.value : '';
+		const prevSelected = keep ? this.selected : 0;
+		const prevScroll = keep ? this.resultsEl.scrollTop : 0;
 		if (!this.opened) this.open();
-		this.custom = { title, items };
+		this.custom = { title, items, onBack: opts.onBack };
 		this.actions = null;
 		this.allActions = null;
 		this.savedQuery = null;
 		this.actionsOf = null;
-		this.inputEl.value = '';
-		void this.update();
+		this.inputEl.value = prevQuery;
+		void this.update().then(() => {
+			if (!keep) return;
+			this.resultsEl.scrollTop = prevScroll;
+			this.select(Math.min(prevSelected, Math.max(0, this.items.length - 1)), false);
+		});
 		this.focusZone('input');
 	}
 
@@ -943,6 +955,8 @@ export class Docket {
 				if (this.actions) this.leaveActions();
 				else if (zone !== 'input') this.focusZone('input');
 				else if (this.only) { this.only = null; void this.update(); }
+				else if (this.custom && this.inputEl.value) { this.inputEl.value = ''; void this.update(); }
+				else if (this.custom?.onBack) { const back = this.custom.onBack; this.custom = null; this.inputEl.value = ''; back(); }
 				else if (this.custom) { this.custom = null; this.inputEl.value = ''; void this.update(); }
 				else if (this.inputEl.value) { this.inputEl.value = ''; void this.update(); }
 				else this.close();

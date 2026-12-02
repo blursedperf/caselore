@@ -102,8 +102,18 @@ export function isCaseBrief(frontmatter: Record<string, unknown> | undefined, he
 	return BRIEF_FIELDS.filter((f) => names.has(f.toLowerCase())).length >= 3;
 }
 
-/** Add a missing field as a level-2 heading at the end (or after the last brief field). */
+/** Add a missing field as a level-2 heading before any trailing footnotes or Bibliography (or at the end). */
 export function addBriefField(text: string, field: string): { text: string; line: number } {
+	const tailMatch = /(?:^|\n)(?:#{1,3}[ \t]+Bibliography[ \t]*$| {0,3}\[\^[^\]\n]+\]:)/im.exec(text);
+	if (tailMatch) {
+		const tailStart = tailMatch.index + (tailMatch[0].startsWith('\n') ? 1 : 0);
+		const before = text.slice(0, tailStart).replace(/\n+$/, '');
+		const after = text.slice(tailStart);
+		const prefix = before ? `${before}\n\n` : '';
+		const out = `${prefix}## ${field}\n\n${after}`;
+		const line = prefix ? prefix.split('\n').length - 1 : 0;
+		return { text: out, line };
+	}
 	const body = text.replace(/\n+$/, '');
 	const out = `${body}\n\n## ${field}\n\n`;
 	return { text: out, line: out.split('\n').length - 3 };

@@ -170,8 +170,9 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 						}
 					}
 				}
-				// No note by exactly that name: offer to create it (what the quick switcher did).
-				if ((!only || only === 'Notes') && !/[\\/:]/.test(text) && !vault.getMarkdownFiles().some((f) => f.basename.toLowerCase() === text.toLowerCase())) {
+				// No note by exactly that name: offer to create it (unless the query uses search operators like "phrase" or -exclude).
+				const hasSearchOps = /"|(?:^|\s)-\S/.test(text);
+				if ((!only || only === 'Notes') && !hasSearchOps && !/[\\/:]/.test(text) && !vault.getMarkdownFiles().some((f) => f.basename.toLowerCase() === text.toLowerCase())) {
 					const parent = app.fileManager.getNewFileParent(activePath());
 					results.push({
 						// Its own group, last: Enter opens the best match, never makes a note by accident.
@@ -206,6 +207,9 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 				}
 				// Full text: every word, as a prefix, anywhere in a note.
 				// From three characters: two match nearly every note, and cost a keystroke's budget for nothing.
+				if (!search.isReady && text.length >= 3 && (!only || only === 'In notes')) {
+					results.push({ id: 'docket:indexing', type: 'In notes', title: 'Building search index…', detail: 'Full-text results will appear in a moment', icon: 'search', score: -1e5 });
+				}
 				if (search.isReady && text.length >= 3 && (!only || only === 'In notes')) {
 					const r = search.index.searchText(text, many(only, 'In notes'), ctx);
 					// A note already listed by its name is not listed again for its text.

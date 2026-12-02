@@ -4,7 +4,7 @@
 import { PRIORITY_NAMES, Task } from "./task";
 
 export type SortMode = "urgency" | "due" | "priority" | "note";
-export type GroupMode = "when" | "priority" | "note" | "tag" | "none";
+export type GroupMode = "when" | "priority" | "folder" | "note" | "tag" | "none";
 export type StatusFilter = "open" | "done" | "all";
 
 const DAY = 86_400_000;
@@ -120,6 +120,10 @@ export function groupTasks(sorted: Task[], mode: GroupMode, today: string): Task
 			add(b, WHEN_LABEL[b], t, b === "overdue" ? "overdue" : b === "today" ? "today" : b === "done" ? "done" : undefined);
 		} else if (mode === "priority") {
 			add(String(5 - t.priority), PRIORITY_NAMES[t.priority][0].toUpperCase() + PRIORITY_NAMES[t.priority].slice(1), t);
+		} else if (mode === "folder") {
+			const slash = t.path.indexOf("/");
+			const folder = slash > 0 ? t.path.slice(0, slash) : "";
+			add(folder || "~", folder || "Top level", t);
 		} else if (mode === "note") {
 			add(t.path, t.path.replace(/\.md$/i, ""), t);
 		} else {
@@ -130,7 +134,7 @@ export function groupTasks(sorted: Task[], mode: GroupMode, today: string): Task
 	const list = [...groups.values()];
 	if (mode === "when") list.sort((a, b) => WHEN_ORDER.indexOf(a.key) - WHEN_ORDER.indexOf(b.key));
 	if (mode === "priority") list.sort((a, b) => a.key.localeCompare(b.key));
-	if (mode === "tag") list.sort((a, b) => (a.key === "~" ? 1 : b.key === "~" ? -1 : a.key.localeCompare(b.key)));
+	if (mode === "tag" || mode === "folder") list.sort((a, b) => (a.key === "~" ? 1 : b.key === "~" ? -1 : a.key.localeCompare(b.key)));
 	return list;
 }
 

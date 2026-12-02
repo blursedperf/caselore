@@ -105,30 +105,59 @@ export async function createNote(app: App, folder: TFolder, name: string, where:
 	return file;
 }
 
+const BUILTIN_SCAFFOLDS: { id: string; label: string; content: (title: string) => string }[] = [
+	{
+		id: 'builtin:case-brief', label: 'Case brief',
+		content: (title) => `---\ntype: case-brief\n---\n\n# ${title}\n\n## Facts\n\n\u2038\n\n## Issues\n\n## Held\n\n## Ratio\n\n## Obiter\n`,
+	},
+	{
+		id: 'builtin:statute-section', label: 'Statute section',
+		content: (title) => `# ${title}\n\n## Provision\n\n\u2038\n\n## Elements\n\n## Key cases\n\n## Exceptions\n`,
+	},
+	{
+		id: 'builtin:principle', label: 'Principle',
+		content: (title) => `# ${title}\n\n## Rule\n\n\u2038\n\n## Authority\n\n## Application\n`,
+	},
+	{
+		id: 'builtin:lecture-note', label: 'Lecture note',
+		content: (title) => `# ${title}\n\n## Key points\n\n- \u2038\n\n## Authorities\n\n## Questions\n`,
+	},
+	{
+		id: 'builtin:exam-issue', label: 'Exam issue (IRAC)',
+		content: (title) => `# ${title}\n\n## Issue\n\n\u2038\n\n## Rule\n\n## Application\n\n## Conclusion\n`,
+	},
+];
+
 /**
- * New note: the name first, where it goes (the open note's folder unless another is given) and, when the templates
- * folder has any, a template to start from (its {{title}}, {{date}} and {{cursor}} filled in). Enter creates it; Tab
- * reaches the other fields; Esc cancels.
+ * New note: the name first, where it goes (the open note's folder unless another is given) and a
+ * template or starter scaffold to begin from. Enter creates it; Tab reaches the other fields; Esc cancels.
  */
 export class NewNoteModal extends Modal {
 	private name = '';
-	/** The template chosen, or null for an empty note. */
-	private template: TFile | null;
+	/** The template file chosen, a built-in scaffold id, or empty for a blank note. */
+	private templateChoice: string;
 	constructor(app: App, private folder: TFolder, private places: TFolder[], private from?: { title: string; content?: (title: string) => string | Promise<string>; template?: TFile }) {
 		super(app);
 		this.setTitle(from?.title ?? 'New note');
-		this.template = from?.template ?? null;
+		this.templateChoice = from?.template?.path ?? '';
 	}
 	override onOpen(): void {
+		const templates = listTemplates(this.app);
 		const content = (): ((title: string) => string | Promise<string>) | undefined => {
-			const t = this.template;
-			if (t) return async (title) => fillTemplate(await this.app.vault.cachedRead(t), { title, now: new Date() });
+			if (this.templateChoice) {
+				const builtin = BUILTIN_SCAFFOLDS.find((s) => s.id === this.templateChoice);
+				if (builtin) return builtin.content;
+				const t = templates.find((f) => f.path === this.templateChoice);
+				if (t) return async (title) => fillTemplate(await this.app.vault.cachedRead(t), { title, now: new Date() });
+			}
 			return this.from?.content;
 		};
 		const submit = async () => {
-			if (!this.name.trim()) return;
+			const clean = this.name.trim();
+			if (!clean) return;
+			if (/[\\/:]/.test(clean)) { new Notice('A name cannot contain / \\ or :'); return; }
 			this.close();
-			await createNote(this.app, this.folder, this.name, 'current', content());
+			await createNote(this.app, this.folder, clean, 'current', content());
 		};
 		new Setting(this.contentEl).setName('Name').addText((t) => {
 			t.setPlaceholder('Smith v Jones brief').onChange((v) => { this.name = v; });
@@ -140,13 +169,12 @@ export class NewNoteModal extends Modal {
 			d.setValue(this.folder.path).onChange((v) => { this.folder = this.places.find((f) => f.path === v) ?? this.folder; });
 			d.selectEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
 		});
-		// A template to start from: the notes in the templates folder (Settings → Editor → Templates folder).
-		const templates = listTemplates(this.app);
-		if (templates.length) {
-			new Setting(this.contentEl).setName('Template').setDesc('Start from one of your templates, or an empty note.').addDropdown((d) => {
+		if (!this.from?.content) {
+			new Setting(this.contentEl).setName('Template').setDesc('Start from a template, a built-in scaffold, or an empty note.').addDropdown((d) => {
 				d.addOption('', 'None');
 				for (const t of templates) d.addOption(t.path, t.basename);
-				d.setValue(this.template?.path ?? '').onChange((v) => { this.template = templates.find((t) => t.path === v) ?? null; });
+				for (const s of BUILTIN_SCAFFOLDS) d.addOption(s.id, `${s.label} (built-in)`);
+				d.setValue(this.templateChoice).onChange((v) => { this.templateChoice = v; });
 				d.selectEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); void submit(); } });
 			});
 		}

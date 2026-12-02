@@ -61,11 +61,26 @@ export function planCitation(style: CitationStyle, text: string, cursor: number,
 
 /**
  * Where to put a new footnote: the reference at `cursor` and the definition after the note's last
- * footnote (or at the end). Returns the changes in the original text's offsets, and the label.
+ * footnote (before any trailing Bibliography heading, or at the end). Returns the changes in the
+ * original text's offsets, and the label.
  */
 export function footnoteChanges(text: string, cursor: number, body: string): { label: string; changes: { from: number; to?: number; insert: string }[] } {
 	const used = [...text.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
 	const label = String((used.length ? Math.max(...used) : 0) + 1);
+	const bibMatch = /(?:^|\n)#{1,3}[ \t]+Bibliography[ \t]*$/im.exec(text);
+	if (bibMatch) {
+		const bibStart = bibMatch.index + (bibMatch[0].startsWith('\n') ? 1 : 0);
+		const beforeBib = text.slice(0, bibStart).replace(/\s+$/, '');
+		const lastDef = /(?:^|\n) {0,3}\[\^[^\]\n]+\]:[^\n]*$/.test(beforeBib);
+		const sep = beforeBib.length === 0 ? '' : lastDef ? '\n' : '\n\n';
+		return {
+			label,
+			changes: [
+				{ from: cursor, insert: `[^${label}]` },
+				{ from: beforeBib.length, to: bibStart, insert: `${sep}[^${label}]: ${body}\n\n` },
+			],
+		};
+	}
 	const trimmedEnd = text.replace(/\s+$/, '').length;
 	const lastDef = /(?:^|\n) {0,3}\[\^[^\]\n]+\]:[^\n]*$/.test(text.slice(0, trimmedEnd));
 	const sep = trimmedEnd === 0 ? '' : lastDef ? '\n' : '\n\n';

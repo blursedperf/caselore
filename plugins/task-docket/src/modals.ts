@@ -20,14 +20,16 @@ export interface NewTask {
 	due?: string;
 	time?: string;
 	priority: Priority;
+	targetPath?: string;
 }
 
-/** Add a task: text, optional due date and time, priority. Enter in the text field saves. */
+/** Add a task: text, optional due date and time, priority, destination note. Enter in the text field saves. */
 export class AddTaskModal extends Modal {
 	private value: NewTask = { text: "", priority: 2 };
 
-	constructor(app: App, private inboxPath: string, private onSubmit: (task: NewTask) => void) {
+	constructor(app: App, private inboxPath: string, private onSubmit: (task: NewTask) => void, private activeNotePath?: string | null) {
 		super(app);
+		this.value.targetPath = inboxPath;
 	}
 
 	onOpen(): void {
@@ -56,9 +58,17 @@ export class AddTaskModal extends Modal {
 		new Setting(contentEl).setName("Priority").addDropdown((dd) =>
 			dd.addOptions(PRIORITY_OPTIONS).setValue("2").onChange((v) => (this.value.priority = Number(v) as Priority))
 		);
+		if (this.activeNotePath && this.activeNotePath !== this.inboxPath) {
+			const activeName = this.activeNotePath.split("/").pop()?.replace(/\.md$/i, "") ?? this.activeNotePath;
+			new Setting(contentEl).setName("Add to").addDropdown((dd) => {
+				dd.addOption(this.inboxPath, `Inbox (${this.inboxPath})`);
+				dd.addOption(this.activeNotePath!, `Active note (${activeName})`);
+				dd.setValue(this.value.targetPath ?? this.inboxPath).onChange((v) => (this.value.targetPath = v));
+			});
+		}
 
 		new Setting(contentEl)
-			.setDesc(`Added to ${this.inboxPath}`)
+			.setDesc(this.activeNotePath && this.activeNotePath !== this.inboxPath ? "" : `Added to ${this.inboxPath}`)
 			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
 			.addButton((b) => b.setButtonText("Add task").setCta().onClick(() => this.submit()))
 			.settingEl.addClass("task-docket-modal-footer");

@@ -38,5 +38,8 @@ describe('outline edits', () => {
 		const r = addBriefField('# Case\n', 'Ratio');
 		expect(r.text).toBe('# Case\n\n## Ratio\n\n');
 		expect(r.text.split('\n')[r.line]).toBe('## Ratio');
+		const beforeBib = addBriefField('# Case\n\n## Bibliography\n\n*Book*\n', 'Held');
+		expect(beforeBib.text).toBe('# Case\n\n## Held\n\n## Bibliography\n\n*Book*\n');
+		expect(beforeBib.text.split('\n')[beforeBib.line]).toBe('## Held');
 	});
 });

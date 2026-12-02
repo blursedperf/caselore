@@ -32,6 +32,8 @@ export interface PanelState {
 	status: StatusFilter;
 	sort: SortMode;
 	group: GroupMode;
+	/** Optional subject/folder filter ("": all). */
+	folder?: string;
 	/** Groups showing all their rows. */
 	expanded: Set<string>;
 }
@@ -67,11 +69,20 @@ function render(plugin: TaskDocketPlugin, state: PanelState, el: HTMLElement, ui
 	ui.row(bar, `Group: ${GROUP_OPTIONS[state.group]}`, () => ui.showActions("Group tasks by", (Object.keys(GROUP_OPTIONS) as GroupMode[]).map((k) => ({
 		title: GROUP_OPTIONS[k], icon: k === state.group ? "check" : undefined, run: () => { state.group = k; state.expanded.clear(); redraw(); },
 	}))), { cls: "docket-chip" });
+	const all = plugin.index.isReady ? plugin.index.all() : [];
+	const folders = [...new Set(all.map((t) => (t.path.includes("/") ? t.path.slice(0, t.path.indexOf("/")) : "")).filter(Boolean))].sort();
+	if (folders.length) {
+		if (state.folder && !folders.includes(state.folder)) state.folder = "";
+		ui.row(bar, `Subject: ${state.folder || "All"}`, () => ui.showActions("Filter tasks by subject", [
+			{ title: "All subjects", icon: !state.folder ? "check" : undefined, run: () => { state.folder = ""; state.expanded.clear(); redraw(); } },
+			...folders.map((f) => ({ title: f, icon: state.folder === f ? "check" : undefined, run: () => { state.folder = f; state.expanded.clear(); redraw(); } })),
+		]), { cls: `docket-chip${state.folder ? " is-active" : ""}` });
+	}
 	ui.row(bar, "+ Add task", () => { ui.close(); plugin.openAddTask(); }, { cls: "docket-chip" });
 
 	if (!plugin.index.isReady) { ui.empty(el, "Collecting tasks…"); return; }
-	const all = plugin.index.all();
-	const shown = filterTasks(all, state.status, "");
+	const scoped = state.folder ? all.filter((t) => t.path.startsWith(`${state.folder}/`)) : all;
+	const shown = filterTasks(scoped, state.status, "");
 	if (!shown.length) {
 		ui.empty(el, all.length
 			? (state.status === "done" ? "No tasks done yet." : "Nothing to do: every task is done.")

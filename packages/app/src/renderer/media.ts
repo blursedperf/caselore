@@ -23,7 +23,11 @@ export function registerMedia(app: App): void {
 			const p = player();
 			const view = workspace.getActiveViewOfType(MarkdownView);
 			if (!p || !view?.file) return;
-			view.editor.replaceSelection(`${timestampLink(app, p.file, view.file.path, p.el.currentTime)} `);
+			const rewind = Math.max(0, Number(app.config.mediaTimestampRewind ?? 0) || 0);
+			const at = Math.max(0, p.el.currentTime - rewind);
+			const cursor = view.editor.getCursor();
+			const emptyLine = view.editor.getLine(cursor.line).trim() === '' && !view.editor.getSelection();
+			view.editor.replaceSelection(`${emptyLine ? '- ' : ''}${timestampLink(app, p.file, view.file.path, at)} `);
 		},
 	});
 	add({

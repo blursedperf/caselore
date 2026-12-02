@@ -197,7 +197,7 @@ function draw(wrap: HTMLElement, t: Table): void {
 	const cell = (tag: 'th' | 'td', raw: string, row: number, col: number) => {
 		const el = document.createElement(tag);
 		el.contentEditable = 'plaintext-only';
-		el.spellcheck = true;
+		el.spellcheck = false;
 		el.dataset.row = String(row);
 		el.dataset.col = String(col);
 		el.dataset.raw = raw;
@@ -291,6 +291,8 @@ function watchHeight(wrap: HTMLElement, widget: TableWidget): void {
 	sizes.observe(wrap);
 }
 
+export type TableLinkOpener = (link: { type: 'wiki' | 'url'; target: string }, newTab: boolean) => void;
+
 class TableWidget extends WidgetType {
 	/**
 	 * The height the table was last drawn at (-1: not yet). Each edit makes a new widget, and without this the editor
@@ -298,7 +300,7 @@ class TableWidget extends WidgetType {
 	 * jumped down by the table's height when the table ran past the top of the window.
 	 */
 	height: number;
-	constructor(readonly source: string, height = -1) { super(); this.height = height; }
+	constructor(readonly source: string, height = -1, readonly onOpenLink?: TableLinkOpener) { super(); this.height = height; }
 	override eq(other: WidgetType): boolean { return other instanceof TableWidget && other.source === this.source; }
 	override get estimatedHeight(): number { return this.height; }
 
@@ -501,6 +503,16 @@ class TableWidget extends WidgetType {
 		let dragFrom: { row: number; col: number } | null = null;
 		const endDrag = () => { dragFrom = null; document.removeEventListener('mouseup', endDrag, true); };
 		wrap.addEventListener('mousedown', (e) => {
+			if ((e.metaKey || e.ctrlKey) && e.button === 0 && this.onOpenLink) {
+				const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.internal-link, a.external-link');
+				const href = link?.dataset.href ?? link?.getAttribute('href') ?? '';
+				if (link && href) {
+					e.preventDefault();
+					e.stopPropagation();
+					this.onOpenLink({ type: link.classList.contains('external-link') ? 'url' : 'wiki', target: href }, e.altKey);
+					return;
+				}
+			}
 			const el = cellOf(e);
 			const t = tableOf(view, wrap);
 			if (!el || !t) return;
@@ -705,7 +717,7 @@ function leave(view: EditorView, t: { from: number; to: number }, where: 'before
 }
 
 /** Every table as a widget; `prev` and `changes`: the widgets before the change, whose heights the new ones keep. */
-function build(state: EditorState, prev?: DecorationSet, changes?: ChangeDesc): DecorationSet {
+function build(state: EditorState, prev?: DecorationSet, changes?: ChangeDesc, onOpenLink?: TableLinkOpener): DecorationSet {
 	const heights = new Map<number, number>();
 	if (prev && changes) {
 		for (const it = prev.iter(); it.value; it.next()) {
@@ -718,7 +730,7 @@ function build(state: EditorState, prev?: DecorationSet, changes?: ChangeDesc): 
 	for (const t of allTables(all)) {
 		const from = state.doc.line(t.from + 1).from;
 		const to = state.doc.line(t.to + 1).to;
-		decos.push(Decoration.replace({ widget: new TableWidget(all.slice(t.from, t.to + 1).join('\n'), heights.get(from)), block: true }).range(from, to));
+		decos.push(Decoration.replace({ widget: new TableWidget(all.slice(t.from, t.to + 1).join('\n'), heights.get(from), onOpenLink), block: true }).range(from, to));
 	}
 	return Decoration.set(decos);
 }
@@ -774,11 +786,11 @@ function enter(view: EditorView, down: boolean): boolean {
 }
 
 /** Draw tables as tables in live preview, edited in place. */
-export function tablePreview(): Extension {
+export function tablePreview(onOpenLink?: TableLinkOpener): Extension {
 	return [
 		StateField.define<DecorationSet>({
-			create: (state) => build(state),
-			update: (deco, tr) => (tr.docChanged ? build(tr.state, deco, tr.changes) : deco),
+			create: (state) => build(state, undefined, undefined, onOpenLink),
+			update: (deco, tr) => (tr.docChanged ? build(tr.state, deco, tr.changes, onOpenLink) : deco),
 			provide: (f) => EditorView.decorations.from(f),
 		}),
 		followSelection,

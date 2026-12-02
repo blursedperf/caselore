@@ -132,16 +132,17 @@ export class WorkspaceSplit extends WorkspaceItem {
 			if (i > 0) {
 				const handle = this.containerEl.createDiv({ cls: 'workspace-leaf-resize-handle' });
 				const before = this.children[i - 1]!;
-				handle.addEventListener('mousedown', (e) => this.startResize(e, handle, before, child));
+				handle.addEventListener('pointerdown', (e) => this.startResize(e, handle, before, child));
 			}
 			child.containerEl.setCssStyles({ flexGrow: String((child.weight > 0 ? child.weight : 0) / total || 1), flexBasis: '0' });
 			this.containerEl.appendChild(child.containerEl);
 		});
 	}
 
-	private startResize(e: MouseEvent, handle: HTMLElement, a: WorkspaceItem, b: WorkspaceItem) {
-		if (e.button !== 0) return;
+	private startResize(e: PointerEvent, handle: HTMLElement, a: WorkspaceItem, b: WorkspaceItem) {
+		if (e.pointerType === 'mouse' && e.button !== 0) return;
 		e.preventDefault();
+		try { handle.setPointerCapture(e.pointerId); } catch { /* synthetic event */ }
 		const horizontal = this.direction === 'vertical';
 		const ra = a.containerEl.getBoundingClientRect();
 		const rb = b.containerEl.getBoundingClientRect();
@@ -152,7 +153,7 @@ export class WorkspaceSplit extends WorkspaceItem {
 		document.body.addClass('is-resizing');
 		document.body.toggleClass('mod-rows', !horizontal);
 		handle.addClass('is-dragging');
-		// At most one layout a frame, however fast the mouse reports: the panes follow it without stutter.
+		// At most one layout a frame, however fast the pointer reports: the panes follow it without stutter.
 		let at = start;
 		let frame = 0;
 		const apply = () => {
@@ -166,7 +167,7 @@ export class WorkspaceSplit extends WorkspaceItem {
 			b.containerEl.style.flexGrow = String(b.weight / all);
 			this.workspace.trigger('resize');
 		};
-		const move = (ev: MouseEvent) => {
+		const move = (ev: PointerEvent) => {
 			at = horizontal ? ev.clientX : ev.clientY;
 			if (!frame) frame = requestAnimationFrame(apply);
 		};
@@ -174,12 +175,14 @@ export class WorkspaceSplit extends WorkspaceItem {
 			if (frame) { cancelAnimationFrame(frame); apply(); }
 			document.body.removeClass('is-resizing', 'mod-rows');
 			handle.removeClass('is-dragging');
-			window.removeEventListener('mousemove', move);
-			window.removeEventListener('mouseup', up);
+			window.removeEventListener('pointermove', move);
+			window.removeEventListener('pointerup', up);
+			window.removeEventListener('pointercancel', up);
 			this.workspace.onResized();
 		};
-		window.addEventListener('mousemove', move);
-		window.addEventListener('mouseup', up);
+		window.addEventListener('pointermove', move);
+		window.addEventListener('pointerup', up);
+		window.addEventListener('pointercancel', up);
 	}
 }
 

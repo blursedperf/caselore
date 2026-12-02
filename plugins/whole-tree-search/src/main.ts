@@ -66,21 +66,23 @@ export default class WholeTreeSearchPlugin extends Plugin {
 			// Notes used lately first; a match with every word on its line before one spread down a branch.
 			const used = usage?.(file.path) ?? 0;
 			for (const m of matches) {
-				if (results.length >= limit * 4) break;
-				results.push(this.result(file, m.line, m.text, m.lines, (m.whole ? 20 : 10) + used - m.line / 100000));
+				results.push(this.result(file, m.line, m.text, m.lines, (m.whole ? 20 : 10) + used - m.line / 100000, m.heading));
 			}
 		}
 		results.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 		return { results: results.slice(0, limit), totals: { [GROUP]: total } };
 	}
 
-	private result(file: TFile, line: number, text: string, tree: SearchResult["tree"], score: number): SearchResult {
+	private result(file: TFile, line: number, text: string, tree: SearchResult["tree"], score: number, heading?: string): SearchResult {
 		const { app } = this;
 		return {
 			id: `${file.path}:${line}`, type: GROUP, title: `${file.basename}  :${line + 1}`, detail: text, tree,
 			icon: "list-tree", file, score,
 			open: (where: OpenWhere) => this.openAt(file, line, where),
-			insert: () => `[[${app.metadataCache.fileToLinktext(file, app.workspace.getActiveFile()?.path ?? "")}]]`,
+			insert: () => {
+				const link = app.metadataCache.fileToLinktext(file, app.workspace.getActiveFile()?.path ?? "");
+				return heading ? `[[${link}#${heading}]]` : `[[${link}]]`;
+			},
 		};
 	}
 

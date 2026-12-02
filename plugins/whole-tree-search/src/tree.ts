@@ -16,6 +16,8 @@ export interface TreeMatch {
 	line: number;
 	/** The line found, as shown (no indentation or list marker). */
 	text: string;
+	/** The nearest heading above (or on) the matched line, for [[Note#Heading]] insertion. */
+	heading?: string;
 	/** Every word is on the line itself (not spread down its branch). */
 	whole: boolean;
 	lines: TreeLine[];
@@ -123,14 +125,23 @@ export function searchTree(content: string, query: string, options: Partial<Tree
 	const lines = content.split(/\r?\n/);
 	const start = opts.skipFrontmatter ? getFrontmatterEndIndex(lines) : 0;
 	const o: TreeMatchOptions = { ...opts, minLineIndex: start };
-	// The nearest heading at or above each line.
+	// The heading ancestry stack at each line (outermost to nearest heading).
 	const headingAt: number[] = [];
+	const headingAncestors: number[][] = [];
 	let fence = false;
-	let last = -1;
+	const hStack: { line: number; level: number }[] = [];
 	for (let i = 0; i < lines.length; i++) {
 		if (/^\s*(```|~~~)/.test(lines[i]!)) fence = !fence;
-		else if (!fence && i >= start && HEADING.test(lines[i]!)) last = i;
-		headingAt.push(last);
+		else if (!fence && i >= start) {
+			const hm = HEADING.exec(lines[i]!);
+			if (hm) {
+				const level = hm[1]!.length;
+				while (hStack.length && hStack[hStack.length - 1]!.level >= level) hStack.pop();
+				hStack.push({ line: i, level });
+			}
+		}
+		headingAt.push(hStack.length ? hStack[hStack.length - 1]!.line : -1);
+		headingAncestors.push(hStack.map((h) => h.line));
 	}
 	const has = (i: number) => patterns.map((re) => re.test(lines[i]!));
 
@@ -141,10 +152,10 @@ export function searchTree(content: string, query: string, options: Partial<Tree
 		if (!on.some(Boolean)) continue;
 		const whole = on.every(Boolean);
 		if (!whole) {
-			// Spread down a branch: the heading and every ancestor hold the rest, and this line adds a word they
-			// lack (so the parent with "duty" is not listed again for each child with "breach").
+			// Spread down a branch: the heading ancestry and every list ancestor hold the rest, and this line
+			// adds a word they lack (so the parent with "duty" is not listed again for each child with "breach").
 			const context = ancestorsOf(lines, i, Infinity, o);
-			if (headingAt[i]! >= 0 && headingAt[i] !== i) context.push(headingAt[i]!);
+			for (const hLine of headingAncestors[i]!) if (hLine !== i && !context.includes(hLine)) context.push(hLine);
 			const inContext = words.map((_, k) => context.some((j) => patterns[k]!.test(lines[j]!)));
 			if (!on.every((v, k) => v || inContext[k])) continue;
 			if (!on.some((v, k) => v && !inContext[k])) continue;
@@ -169,5 +180,6 @@ function build(lines: string[], i: number, whole: boolean, heading: number, patt
 	const depth = ancestors.length + off;
 	out.push(line(i, depth, true));
 	for (const c of childrenOf(lines, i, opts)) out.push(line(c.index, depth + c.depth));
-	return { line: i, text: displayLine(lines[i]!), whole, lines: out };
+	const headingText = heading >= 0 ? displayLine(lines[heading]!) : undefined;
+	return { line: i, text: displayLine(lines[i]!), ...(headingText ? { heading: headingText } : {}), whole, lines: out };
 }

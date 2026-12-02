@@ -5,9 +5,9 @@
  *
  * pdf.js lives in its own module (engine.ts), loaded the first time a PDF opens.
  */
-import { type App, FileView, MarkdownView, Menu, Notice, type TFile, type ViewStateResult, type WorkspaceLeaf, setIcon } from '@obiterism/api';
+import { type App, FileView, MarkdownView, Menu, Notice, Platform, type TFile, type ViewStateResult, type WorkspaceLeaf, setIcon } from '@obiterism/api';
 import type * as Engine from './engine';
-import { cleanSelection, pageFromSubpath } from './text';
+import { cleanSelection, pageFromSubpath, paragraphFromSelection } from './text';
 
 type EngineModule = typeof Engine;
 let engine: Promise<EngineModule> | null = null;
@@ -24,18 +24,25 @@ export class PdfView extends FileView {
 	private pending: { page?: number; scale?: number | 'fit' } = {};
 	private bodyEl: HTMLElement;
 	private toolbarEl: HTMLElement;
+	private findEl: HTMLElement;
+	private findInput: HTMLInputElement;
+	private findStatus: HTMLElement;
+	private invertBtn: HTMLButtonElement;
 	private pageInput: HTMLInputElement;
 	private countEl: HTMLElement;
 	private zoomEl: HTMLElement;
 	private resizeObserver: ResizeObserver;
 	private loadToken = 0;
+	private pageTexts: string[] | null = null;
+	private findMatches: number[] = [];
+	private findIndex = -1;
 
 	constructor(leaf: WorkspaceLeaf) {
 		super(leaf);
 		this.contentEl.addClass('pdf-view');
 		this.toolbarEl = this.contentEl.createDiv({ cls: 'pdf-toolbar' });
 		const button = (icon: string, title: string, run: () => void) => {
-			const b = this.toolbarEl.createEl('button', { cls: 'clickable-icon', attr: { 'aria-label': title, title } });
+			const b = this.toolbarEl.createEl('button', { cls: 'clickable-icon', attr: { type: 'button', 'aria-label': title, title } });
 			setIcon(b, icon);
 			b.addEventListener('click', run);
 			return b;
@@ -51,12 +58,41 @@ export class PdfView extends FileView {
 		this.pageInput.addEventListener('blur', () => this.showPage());
 		this.countEl = this.toolbarEl.createSpan({ cls: 'pdf-page-count' });
 		this.toolbarEl.createDiv({ cls: 'pdf-toolbar-spacer' });
+		button('search', 'Find in PDF', () => this.openFind());
+		this.invertBtn = button('contrast', 'Invert page colours for dark reading', () => this.toggleInvert());
 		button('zoom-out', 'Zoom out', () => this.zoom(-1));
 		this.zoomEl = this.toolbarEl.createSpan({ cls: 'pdf-zoom' });
 		button('zoom-in', 'Zoom in', () => this.zoom(1));
 		button('move-horizontal', 'Fit the width', () => this.handle?.setScale('fit'));
+
+		this.findEl = this.contentEl.createDiv({ cls: 'pdf-find', attr: { hidden: '' } });
+		this.findInput = this.findEl.createEl('input', { cls: 'pdf-find-input', attr: { type: 'search', placeholder: 'Find in PDF…', 'aria-label': 'Find in PDF', spellcheck: 'false' } });
+		this.findStatus = this.findEl.createSpan({ cls: 'pdf-find-status' });
+		const findBtn = (icon: string, title: string, run: () => void) => {
+			const b = this.findEl.createEl('button', { cls: 'clickable-icon', attr: { type: 'button', 'aria-label': title, title } });
+			setIcon(b, icon);
+			b.addEventListener('click', run);
+			return b;
+		};
+		findBtn('chevron-up', 'Previous match', () => this.stepFind(-1));
+		findBtn('chevron-down', 'Next match', () => this.stepFind(1));
+		findBtn('x', 'Close find', () => this.closeFind());
+		this.findInput.addEventListener('input', () => { void this.runFind(); });
+		this.findInput.addEventListener('keydown', (e) => {
+			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.closeFind(); }
+			else if (e.key === 'Enter') { e.preventDefault(); this.stepFind(e.shiftKey ? -1 : 1); }
+		});
+
 		this.bodyEl = this.contentEl.createDiv({ cls: 'pdf-body', attr: { tabindex: '0' } });
+		this.applyInvert();
 		this.bodyEl.addEventListener('contextmenu', (e) => this.onContextMenu(e));
+		this.contentEl.addEventListener('keydown', (e) => {
+			if ((Platform.isMacOS ? e.metaKey : e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+				e.preventDefault();
+				e.stopPropagation();
+				this.openFind();
+			}
+		});
 		watchPinch(this.bodyEl, () => this.handle, (scale) => { this.handle?.setScale(scale); this.showPage(); });
 		this.resizeObserver = new ResizeObserver(() => this.handle?.resized());
 		this.resizeObserver.observe(this.bodyEl);
@@ -88,8 +124,12 @@ export class PdfView extends FileView {
 				onPageChange: () => this.showPage(),
 			});
 			if (token !== this.loadToken) { this.handle.destroy(); this.handle = null; return; }
+			this.pageTexts = null;
+			this.findMatches = [];
+			this.findIndex = -1;
 			this.pending = {};
 			this.showPage();
+			void this.indexPages(file, token);
 		} catch (e) {
 			if (token !== this.loadToken) return;
 			this.bodyEl.replaceChildren();
@@ -100,12 +140,15 @@ export class PdfView extends FileView {
 
 	override async onUnloadFile(_file: TFile): Promise<void> {
 		this.loadToken++;
+		this.pageTexts = null;
+		this.closeFind();
 		this.handle?.destroy();
 		this.handle = null;
 	}
 
 	override async onClose(): Promise<void> {
 		this.loadToken++;
+		this.pageTexts = null;
 		this.resizeObserver.disconnect();
 		this.handle?.destroy();
 		this.handle = null;
@@ -184,6 +227,81 @@ export class PdfView extends FileView {
 		return `[[${this.app.metadataCache.fileToLinktext(this.file, sourcePath, false)}#page=${page}|p ${label}]]`;
 	}
 
+	toggleInvert(): void {
+		const next = !this.app.config.pdfDarkPages;
+		void this.app.setConfig('pdfDarkPages', next);
+		this.applyInvert(next);
+	}
+
+	private applyInvert(on = !!this.app.config.pdfDarkPages): void {
+		this.bodyEl.toggleClass('is-inverted', on);
+		this.invertBtn.toggleClass('is-active', on);
+		this.invertBtn.setAttr('aria-pressed', String(on));
+	}
+
+	openFind(): void {
+		this.findEl.removeAttribute('hidden');
+		this.findInput.focus();
+		this.findInput.select();
+		if (this.findInput.value) void this.runFind();
+	}
+
+	closeFind(): void {
+		this.findEl.setAttribute('hidden', '');
+		this.findStatus.setText('');
+		this.findMatches = [];
+		this.findIndex = -1;
+	}
+
+	private async ensurePageTexts(token = this.loadToken): Promise<string[] | null> {
+		if (this.pageTexts) return this.pageTexts;
+		const h = this.handle;
+		if (!h) return null;
+		const out: string[] = [];
+		for (let n = 1; n <= h.pageCount; n++) {
+			if (token !== this.loadToken || !this.handle) return null;
+			out.push(await h.text(n));
+			if (n % 10 === 0) await new Promise((r) => window.setTimeout(r, 0));
+		}
+		if (token !== this.loadToken) return null;
+		this.pageTexts = out;
+		return out;
+	}
+
+	/** Index unlocked PDF text into the in-memory SearchIndex so judgments/readings appear in full-text search. */
+	private async indexPages(file: TFile, token: number): Promise<void> {
+		if (this.app.isLocked(file) || (file.parent && this.app.lock.isFolderLocked(file.parent)) || this.app.search.index.has(file.path)) return;
+		const h = this.handle;
+		if (!h || h.pageCount > 200) return;
+		const texts = await this.ensurePageTexts(token);
+		if (!texts || token !== this.loadToken || this.app.isLocked(file) || (file.parent && this.app.lock.isFolderLocked(file.parent))) return;
+		const body = texts.map((t, i) => `p ${h.label(i + 1)}: ${t.replace(/\s+/g, ' ').trim()}`).join('\n');
+		if (body.trim()) this.app.search.index.set(file.path, body);
+	}
+
+	private async runFind(): Promise<void> {
+		const q = this.findInput.value.trim().toLowerCase();
+		if (!q) { this.findMatches = []; this.findIndex = -1; this.findStatus.setText(''); return; }
+		this.findStatus.setText('Searching…');
+		const texts = await this.ensurePageTexts();
+		if (!texts || this.findInput.value.trim().toLowerCase() !== q) return;
+		this.findMatches = [];
+		texts.forEach((t, i) => { if (t.toLowerCase().includes(q)) this.findMatches.push(i + 1); });
+		if (!this.findMatches.length) { this.findIndex = -1; this.findStatus.setText('No matches'); return; }
+		const cur = this.handle?.page ?? 1;
+		const nextIdx = this.findMatches.findIndex((p) => p >= cur);
+		this.findIndex = nextIdx >= 0 ? nextIdx : 0;
+		this.goTo(this.findMatches[this.findIndex]!);
+		this.findStatus.setText(`${this.findIndex + 1} of ${this.findMatches.length} pages`);
+	}
+
+	private stepFind(dir: 1 | -1): void {
+		if (!this.findMatches.length) { void this.runFind(); return; }
+		this.findIndex = (this.findIndex + dir + this.findMatches.length) % this.findMatches.length;
+		this.goTo(this.findMatches[this.findIndex]!);
+		this.findStatus.setText(`${this.findIndex + 1} of ${this.findMatches.length} pages`);
+	}
+
 	private onContextMenu(e: MouseEvent): void {
 		const sel = this.selection();
 		const page = this.handle?.pageOf(e.target as Node) ?? this.handle?.page;
@@ -192,26 +310,34 @@ export class PdfView extends FileView {
 		const menu = new Menu();
 		if (sel) {
 			menu.addItem((i) => i.setTitle('Quote in note').setIcon('quote').onClick(() => { quoteSelection(this.app, this); }));
+			if (this.app.commands.findCommand('aglc-citations:insert-footnote')) {
+				menu.addItem((i) => i.setTitle('Quote with AGLC4 footnote').setIcon('superscript').onClick(() => { quoteSelection(this.app, this, { footnote: true }); }));
+			}
 			menu.addItem((i) => i.setTitle('Copy').setIcon('copy').onClick(() => this.app.host.clipboard.writeText(sel.text)));
 		}
 		menu.addItem((i) => i.setTitle('Copy link to this page').setIcon('link').onClick(() => {
-			this.app.host.clipboard.writeText(this.pageLink(page, notePath(this.app) ?? ''));
+			this.app.host.clipboard.writeText(this.pageLink(page, notePath(this.app, this.leaf) ?? ''));
 		}));
 		menu.showAtMouseEvent(e);
 	}
 }
 
-/** The note written in most recently: where quotes go. */
-function recentNote(app: App): MarkdownView | null {
+/** The note open beside `fromLeaf` first, else the note written in most recently: where quotes go. */
+function recentNote(app: App, fromLeaf?: WorkspaceLeaf): MarkdownView | null {
+	let beside: { view: MarkdownView; time: number } | null = null;
 	let best: { view: MarkdownView; time: number } | null = null;
 	app.workspace.iterateAllLeaves((l) => {
-		if (l.view instanceof MarkdownView && l.view.file && l.view.getMode() === 'source' && (!best || l.activeTime > best.time)) best = { view: l.view, time: l.activeTime };
+		if (!(l.view instanceof MarkdownView) || !l.view.file || l.view.getMode() !== 'source') return;
+		if (fromLeaf && l !== fromLeaf && l.parent !== fromLeaf.parent && l.containerEl.offsetParent !== null) {
+			if (!beside || l.activeTime > beside.time) beside = { view: l.view, time: l.activeTime };
+		}
+		if (!best || l.activeTime > best.time) best = { view: l.view, time: l.activeTime };
 	});
-	return (best as { view: MarkdownView } | null)?.view ?? null;
+	return ((beside ?? best) as { view: MarkdownView } | null)?.view ?? null;
 }
 
-function notePath(app: App): string | null {
-	return recentNote(app)?.file?.path ?? null;
+function notePath(app: App, fromLeaf?: WorkspaceLeaf): string | null {
+	return recentNote(app, fromLeaf)?.file?.path ?? null;
 }
 
 /** The PDF view the selection is in, else the active one. */
@@ -221,17 +347,30 @@ function pdfWithSelection(app: App): PdfView | null {
 	return found ?? app.workspace.getActiveViewOfType(PdfView);
 }
 
-/** Quote the selection into the most recent note, as a quotation with a link to its page. */
-export function quoteSelection(app: App, view: PdfView | null = pdfWithSelection(app)): boolean {
+/** Quote the selection into the note beside the PDF (or most recent note), preserving paragraphs and [para] pinpoints. */
+export function quoteSelection(app: App, view: PdfView | null = pdfWithSelection(app), opts: { footnote?: boolean } = {}): boolean {
 	const sel = view?.selection();
 	if (!view || !sel) { new Notice('Select some text in a PDF first.'); return false; }
-	const note = recentNote(app);
+	const note = recentNote(app, view.leaf);
 	if (!note?.file) { new Notice('Open a note to quote into.'); return false; }
 	const editor = note.editor;
 	const cursor = editor.getCursor();
 	const line = editor.getLine(cursor.line);
 	const before = line.slice(0, cursor.ch).trim() ? '\n\n' : '';
-	editor.replaceRange(`${before}> ${sel.text} (${view.pageLink(sel.page, note.file.path)})\n\n`, cursor);
+	const quoted = sel.text.split('\n\n').join('\n> \n> ');
+	const para = paragraphFromSelection(sel.text);
+	const pin = para ? ` [${para}]` : '';
+	const inserted = `${before}> ${quoted} (${view.pageLink(sel.page, note.file.path)}${pin})\n\n`;
+	const startOffset = editor.posToOffset(cursor);
+	editor.replaceRange(inserted, cursor);
+	const endPos = editor.offsetToPos(startOffset + inserted.length - 2);
+	editor.setCursor(endPos);
+	editor.scrollIntoView({ from: cursor, to: endPos }, true);
+	new Notice(`Quoted into ${note.file.basename}.`, 1800);
+	if (opts.footnote) {
+		app.workspace.setActiveLeaf(note.leaf, { focus: true });
+		app.commands.executeCommandById('aglc-citations:insert-footnote');
+	}
 	return true;
 }
 
@@ -246,12 +385,22 @@ export function registerPdf(app: App): void {
 		run: () => { quoteSelection(app); },
 	});
 	add({
+		id: 'pdf:find', name: 'Find in PDF', icon: 'search',
+		when: () => !!active()?.pdf,
+		run: () => active()?.openFind(),
+	});
+	add({
+		id: 'pdf:toggle-dark-pages', name: 'Toggle dark PDF pages', icon: 'contrast',
+		when: () => !!active()?.pdf,
+		run: () => active()?.toggleInvert(),
+	});
+	add({
 		id: 'pdf:copy-page-link', name: 'Copy a link to this PDF page', icon: 'link',
 		when: () => !!active()?.pdf,
 		run: () => {
 			const v = active();
 			if (!v?.pdf) return;
-			app.host.clipboard.writeText(v.pageLink(v.pdf.page, notePath(app) ?? ''));
+			app.host.clipboard.writeText(v.pageLink(v.pdf.page, notePath(app, v.leaf) ?? ''));
 			new Notice('Link copied', 1200);
 		},
 	});

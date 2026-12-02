@@ -17,7 +17,7 @@ export function isCompact(): boolean {
  * editing the Docket's panels, and AGLC4's page preview, which needs a page's width beside the note.
  */
 export const COMPACT_HIDDEN = new RegExp([
-	/^app:(split-|focus-pane-|move-tab-|pane-|equalise-panes|zoom-pane|next-pane|previous-pane|rotate-split|close-pane|close-other-panes|merge-panes|layout-|save-layout|apply-layout)/.source,
+	/^app:(split-|focus-pane-|move-tab-|pane-|equalise-panes|zoom-pane|next-pane|previous-pane|rotate-split|close-pane|close-other-panes|merge-panes|layout-|save-layout|apply-layout|saved-layout-|toggle-stacked-tabs)/.source,
 	/^app:(arrange-panels|new-panel)$/.source,
 	/^aglc-citations:(page-preview|ribbon-open-aglc4-page-preview)$/.source,
 ].join('|'));

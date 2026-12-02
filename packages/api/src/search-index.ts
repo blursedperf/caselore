@@ -58,7 +58,7 @@ export function parseTextQuery(query: string): TextQuery {
 		const neg = m[1] === '-';
 		if (m[2] !== undefined) {
 			const p = m[2].toLowerCase().trim().replace(/\s+/g, ' ');
-			if (!tokenize(p).length) continue;
+			if (!p) continue;
 			(neg ? exclude : phrases).push(p);
 		} else if (m[3]!.startsWith('-') && m[3]!.length > 1) {
 			const w = m[3]!.slice(1).toLowerCase();
@@ -264,36 +264,38 @@ export class SearchIndex {
 	searchText(query: string, limit = 50, ctx: RankContext = {}): { hits: TextHit[]; total: number } {
 		const q = parseTextQuery(query);
 		const { words } = q;
-		if (!words.length) return { hits: [], total: 0 };
-		const require = this.markAll(words);
+		if (!words.length && !q.phrases.length) return { hits: [], total: 0 };
+		const require = words.length ? this.markAll(words) : -1;
 		if (require === 0) return { hits: [], total: 0 };
 		// An excluded word or phrase counts where a word starts ("-tort" leaves out notes with "torts" too).
 		const excluded = q.exclude.map((x) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(x)}`, 'u'));
 		const wanted = (d: Doc) => q.phrases.every((p) => d.lower.includes(p)) && !excluded.some((re) => re.test(d.lower));
 		const phrase = q.phrases[0] ?? q.plain;
-		const first = words[words.length - 1]!;
+		const first = words[words.length - 1] ?? phrase;
 		// Two passes: a cheap score (use, unit, the name matching) for every match, then the costly checks
 		// (the whole phrase, how near the top) for the best few hundred. With thousands of matches the rest
 		// are never looked at; the query gets refined instead.
 		const top = new TopK(SearchIndex.DEEP);
 		let total = 0;
 		for (let id = 0; id < this.docs.length; id++) {
-			if (this.marks[id] !== require) continue;
-			const d = this.docs[id]!;
+			if (require > 0 && this.marks[id] !== require) continue;
+			const d = this.docs[id];
+			if (!d) continue;
 			if ((q.phrases.length || excluded.length) && !wanted(d)) continue;
 			total++;
 			let score = 10 + this.context(d, ctx);
-			if (words.every((w) => d.lowerName.includes(w))) score += 8;
+			if (words.length ? words.every((w) => d.lowerName.includes(w)) : (phrase && d.lowerName.includes(phrase))) score += 8;
 			top.push(id, score);
 		}
 		const deep = top.ids.map((id, i) => ({ d: this.docs[id]!, score: top.scores[i]! }));
 		for (const s of deep) {
 			if (!q.phrases.length && words.length > 1 && phrase && s.d.lower.includes(phrase)) s.score += 20;
-			const at = s.d.lower.indexOf(first);
+			const at = first ? s.d.lower.indexOf(first) : -1;
 			if (at >= 0) s.score += 5 * (1 - Math.min(at, 5000) / 5000);
 		}
 		deep.sort((a, b) => b.score - a.score);
-		const hits = deep.slice(0, limit).map(({ d, score }) => ({ path: d.path, score, ...snippet(d, words, phrase, q.phrases.length > 0) }));
+		const snippetWords = words.length ? words : (phrase ? [phrase] : []);
+		const hits = deep.slice(0, limit).map(({ d, score }) => ({ path: d.path, score, ...snippet(d, snippetWords, phrase, q.phrases.length > 0) }));
 		return { hits, total };
 	}
 

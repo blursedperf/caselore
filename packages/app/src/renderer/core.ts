@@ -552,11 +552,20 @@ function wordCount(app: App) {
 	const el = app.statusBarEl.createDiv({ cls: 'status-bar-item mod-word-count' });
 	const update = () => {
 		const view = app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view) { el.setText(''); return; }
+		if (!view) { el.setText(''); el.removeClass('is-warn', 'is-over'); return; }
 		const sel = view.editor.getSelection();
 		const text = sel || view.editor.getValue().replace(/^---\n[\s\S]*?\n---\n/, '');
 		const words = (text.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []).length;
-		el.setText(`${sel ? 'Selected: ' : ''}${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} · ${text.length.toLocaleString()} characters`);
+		const fm = !sel && view.file ? app.metadataCache.getFileCache(view.file)?.frontmatter as Record<string, unknown> | undefined : undefined;
+		const rawTarget = fm?.words ?? fm?.['word-limit'] ?? fm?.wordLimit;
+		const target = typeof rawTarget === 'number' && Number.isFinite(rawTarget) && rawTarget > 0 ? Math.round(rawTarget) : null;
+		el.toggleClass('is-warn', target !== null && words >= target * 0.9 && words <= target);
+		el.toggleClass('is-over', target !== null && words > target);
+		if (target !== null) {
+			el.setText(`${words.toLocaleString()} / ${target.toLocaleString()} words · ${text.length.toLocaleString()} characters`);
+		} else {
+			el.setText(`${sel ? 'Selected: ' : ''}${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} · ${text.length.toLocaleString()} characters`);
+		}
 	};
 	let timer = 0;
 	const soon = () => { window.clearTimeout(timer); timer = window.setTimeout(update, 200); };
@@ -766,11 +775,18 @@ export function registerCore(app: App): { reveal(): void } {
 			userEvent: 'input',
 		});
 	};
-	const onLines = (id: string, name: string, icon: string, change: (line: string) => string, aliases: string[] = []) => add({
-		id, name, icon, section: 'Edit', aliases, editorCallback: (editor: { cm: EditorView }) => eachLine(editor.cm, change),
+	const onLines = (id: string, name: string, icon: string, change: (line: string) => string, aliases: string[] = [], hotkeys?: Hotkey[]) => add({
+		id, name, icon, section: 'Edit', context: hotkeys ? 'editor' : undefined, hotkeys, aliases, editorCallback: (editor: { cm: EditorView }) => eachLine(editor.cm, change),
 	});
-	onLines('editor:toggle-task', 'Make a task, or tick it off', 'check-square', toggleTask, ['Toggle checkbox', 'Checklist', 'To do']);
+	onLines('editor:toggle-task', 'Make a task, or tick it off', 'check-square', toggleTask, ['Toggle checkbox', 'Checklist', 'To do'], [{ modifiers: ['Mod'], key: 'Enter' }]);
 	onLines('editor:cycle-heading', 'Heading level: none, 1, 2, 3', 'heading', cycleHeading, ['Toggle heading', 'Title']);
+	for (let level = 1; level <= 6; level++) {
+		const hashes = '#'.repeat(level);
+		onLines(`editor:heading-${level}`, `Heading ${level}`, 'heading', (line) => {
+			const stripped = line.replace(/^#{1,6}\s+/, '');
+			return line.startsWith(`${hashes} `) ? stripped : `${hashes} ${stripped}`;
+		}, [`H${level}`], [{ modifiers: ['Alt'], key: String(level) }]);
+	}
 	add({ id: 'editor:undo', name: 'Undo', icon: 'undo-2', section: 'Edit', editorCallback: (editor: { cm: EditorView }) => { undo(editor.cm); } });
 	add({ id: 'editor:redo', name: 'Redo', icon: 'redo-2', section: 'Edit', editorCallback: (editor: { cm: EditorView }) => { redo(editor.cm); } });
 	add({
@@ -816,9 +832,9 @@ export function registerCore(app: App): { reveal(): void } {
 			['Delete table', 'delete-table', 'trash-2'],
 		] as const) menu.addItem((i) => i.setTitle(title).setIcon(icon).onClick(() => { tableOp(editor.cm, op); }));
 	});
-	add({ id: 'editor:toggle-highlight', name: 'Toggle highlight', section: 'Edit', editorCallback: () => wrapSelection(app, '==') });
-	add({ id: 'editor:toggle-code', name: 'Toggle inline code', section: 'Edit', editorCallback: () => wrapSelection(app, '`') });
-	add({ id: 'editor:toggle-strikethrough', name: 'Toggle strikethrough', section: 'Edit', editorCallback: () => wrapSelection(app, '~~') });
+	add({ id: 'editor:toggle-highlight', name: 'Toggle highlight', section: 'Edit', context: 'editor', hotkeys: [{ modifiers: ['Mod', 'Shift'], key: 'h' }], editorCallback: () => wrapSelection(app, '==') });
+	add({ id: 'editor:toggle-code', name: 'Toggle inline code', section: 'Edit', context: 'editor', editorCallback: () => wrapSelection(app, '`') });
+	add({ id: 'editor:toggle-strikethrough', name: 'Toggle strikethrough', section: 'Edit', context: 'editor', editorCallback: () => wrapSelection(app, '~~') });
 
 	// The status bar's Docket button (where the sidebar toggle was).
 	const docketBtn = app.statusBarEl.createDiv({ cls: 'status-bar-item mod-clickable', attr: { 'aria-label': 'Open the Docket' } });

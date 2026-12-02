@@ -81,7 +81,7 @@ export function createPlayer(app: App, file: TFile, opts: { start?: number | nul
 	el.preload = 'metadata';
 	el.dataset.path = file.path;
 	if (opts.width) el.style.width = `${opts.width}px`;
-	const captions = kind === 'video' ? captionsFor(app, file) : null;
+	const captions = captionsFor(app, file);
 	if (captions) {
 		const track = document.createElement('track');
 		track.kind = 'captions';

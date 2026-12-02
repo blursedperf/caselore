@@ -38,10 +38,12 @@ export function registerKeyboardToolbar(app: App): HTMLElement | null {
 	const container = document.querySelector<HTMLElement>('.app-container');
 	if (!container) return null;
 	const bar = createDiv({ cls: 'keyboard-toolbar', attr: { role: 'toolbar', 'aria-label': 'Formatting' } });
+	const track = bar.createDiv({ cls: 'keyboard-toolbar-track' });
 	container.insertBefore(bar, container.querySelector('.status-bar'));
 	const buttons: [HTMLElement, ToolbarButton][] = [];
 	for (const b of TOOLBAR) {
-		const el = bar.createEl('button', { cls: 'keyboard-toolbar-button', attr: { type: 'button', 'aria-label': b.label, title: b.label } });
+		const host = b.run ? bar : track;
+		const el = host.createEl('button', { cls: `keyboard-toolbar-button${b.run ? ' mod-dismiss' : ''}`, attr: { type: 'button', 'aria-label': b.label, title: b.label } });
 		if (b.icon) setIcon(el, b.icon);
 		else el.setText(b.text ?? '');
 		// Pressing a button must not take focus from the note, or the keyboard would go.

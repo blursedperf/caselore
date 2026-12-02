@@ -430,7 +430,13 @@ export default class PomodoroFlashcardsPlugin extends Plugin {
 		if (this.app.isLocked(file)) return null;
 		try {
 			const content = await this.app.vault.cachedRead(file);
-			const cards = parseMarkdownCards(content, file.path, this.settings, this.cardMetadata, now);
+			const top = file.path.includes("/") ? file.path.slice(0, file.path.indexOf("/")) : "";
+			const skipTop = !top || top.startsWith(".") || /^(templates|archive|attachments)$/i.test(top);
+			const fileSettings =
+				!skipTop && this.settings.defaultDeck === "General"
+					? { ...this.settings, defaultDeck: top }
+					: this.settings;
+			const cards = parseMarkdownCards(content, file.path, fileSettings, this.cardMetadata, now);
 			const previous = this.cardsByPath.get(file.path);
 			const historyMoved = previous ? carryOverEditedCards(previous, cards, this.cardMetadata) : false;
 			return { cards, historyMoved };
@@ -470,6 +476,17 @@ export default class PomodoroFlashcardsPlugin extends Plugin {
 		this.stats.totalCardsReviewed += 1;
 		this.updateDailyStreak();
 
+		await this.savePluginData();
+		this.updateStatusBar(this.pomodoro.getState());
+	}
+
+	public async restoreCardRating(cardId: string, previousSrs: SRSMetadata): Promise<void> {
+		const card = this.cards.find((c) => c.id === cardId);
+		if (!card) return;
+		card.srs = { ...previousSrs };
+		this.cardMetadata[cardId] = { ...previousSrs };
+		this.dueCache = null;
+		this.stats.totalCardsReviewed = Math.max(0, this.stats.totalCardsReviewed - 1);
 		await this.savePluginData();
 		this.updateStatusBar(this.pomodoro.getState());
 	}

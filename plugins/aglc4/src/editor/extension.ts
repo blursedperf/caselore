@@ -89,6 +89,7 @@ export function buildExtension(host: AglcHost): Extension {
 	const plugin = ViewPlugin.fromClass(class {
 		decorations: DecorationSet = Decoration.none;
 		analysis: DocumentAnalysis | null = null;
+		private cached: { doc: EditorView['state']['doc']; text: string; key: string; fnIdx: number; analysis: DocumentAnalysis } | null = null;
 		private snapshot: string[] | null = null;
 		private path: string | null = null;
 		private timer: number | null = null;
@@ -152,9 +153,20 @@ export function buildExtension(host: AglcHost): Extension {
 			}
 			const s = note.settings;
 			const state = this.view.state;
-			const text = state.doc.toString();
 			const cursor = state.selection.main.head;
-			const analysis = analyseDocument(text, { disabled: new Set(s.disabledRules), showInfo: s.showInfo, cursor });
+			const key = `${[...s.disabledRules].sort().join(',')}|${s.showInfo}`;
+			let text: string;
+			let analysis: DocumentAnalysis;
+			const prev = this.cached;
+			const footnoteIndexAt = (a: DocumentAnalysis, pos: number) => a.scan.notes.findIndex((n) => pos >= n.contentFrom && pos <= n.contentFrom + n.content.length + 1);
+			if (prev && prev.doc === state.doc && prev.key === key && footnoteIndexAt(prev.analysis, cursor) === prev.fnIdx) {
+				text = prev.text;
+				analysis = prev.analysis;
+			} else {
+				text = state.doc.toString();
+				analysis = analyseDocument(text, { disabled: new Set(s.disabledRules), showInfo: s.showInfo, cursor });
+				this.cached = { doc: state.doc, text, key, fnIdx: footnoteIndexAt(analysis, cursor), analysis };
+			}
 			this.analysis = analysis;
 
 			const ranges = [];

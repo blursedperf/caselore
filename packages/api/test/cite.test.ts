@@ -58,6 +58,9 @@ describe('Ibid and (n X)', () => {
 		expect(r.changes[1]!.insert).toBe('\n[^4]: Ibid.\n');
 		const empty = footnoteChanges('Text.', 5, 'X.');
 		expect(empty.changes[1]!.insert).toBe('\n\n[^1]: X.\n');
+		const withBib = 'Body.\n\n## Bibliography\n\n*Book*\n';
+		const beforeBib = footnoteChanges(withBib, 5, 'X.');
+		expect(beforeBib.changes[1]).toEqual({ from: 5, to: 7, insert: '\n\n[^1]: X.\n\n' });
 	});
 });
 
