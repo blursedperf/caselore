@@ -52,16 +52,17 @@ const phosphorIcons = {
 			}
 			const root = join(pkg, 'assets');
 			const icons = {};
-			for (const [i, w] of PHOSPHOR_WEIGHTS.entries()) {
-				for (const f of await readdir(join(root, w))) {
-					if (!f.endsWith('.svg')) continue;
+			await Promise.all(PHOSPHOR_WEIGHTS.map(async (w, i) => {
+				const suffix = new RegExp(`-${w}$`);
+				const entries = (await readdir(join(root, w))).filter((f) => f.endsWith('.svg'));
+				await Promise.all(entries.map(async (f) => {
 					const svg = await readFile(join(root, w, f), 'utf8');
 					const paths = [...svg.matchAll(/<path d="([^"]+)"/g)];
 					if (paths.length !== 1 || /<(?!path|svg|\/)/.test(svg)) throw new Error(`Unexpected Phosphor SVG: ${w}/${f}`);
-					const name = f.slice(0, -4).replace(new RegExp(`-${w}$`), '');
+					const name = f.slice(0, -4).replace(suffix, '');
 					(icons[name] ??= [])[i] = paths[0][1];
-				}
-			}
+				}));
+			}));
 			return { contents: JSON.stringify({ weights: PHOSPHOR_WEIGHTS, icons }), loader: 'json' };
 		});
 	},
@@ -85,28 +86,35 @@ export async function buildApp({ dist = join(here, 'dist'), target = 'chrome130'
 	await rm(dist, { recursive: true, force: true });
 	await mkdir(join(rendererOut, 'modules'), { recursive: true });
 
-	const common = { bundle: true, logLevel: 'warning', sourcemap: electron ? 'linked' : false, legalComments: 'none' };
+	const common = { bundle: true, minify: true, logLevel: 'warning', sourcemap: electron ? 'linked' : false, legalComments: 'none' };
 
+	const builds = [
+		// Renderer (code-split so the smoke/shots/bench harness is never parsed on normal startup).
+		esbuild.build({
+			...common,
+			entryPoints: { renderer: join(here, 'src/renderer/main.ts') },
+			outdir: rendererOut,
+			chunkNames: '[name]',
+			splitting: true,
+			platform: 'browser',
+			format: 'esm',
+			target,
+			plugins: [phosphorIcons, changelog],
+		}),
+		// The PDF engine: pdf.js in a module of its own, loaded the first time a PDF opens (pdf/view.ts).
+		esbuild.build({ ...common, entryPoints: [join(here, 'src/renderer/pdf/engine.ts')], outfile: join(rendererOut, 'pdf', 'engine.js'), platform: 'browser', format: 'esm', target }),
+	];
 	if (electron) {
-		await esbuild.build({ ...common, entryPoints: [join(here, 'src/main/main.ts')], outfile: join(dist, 'main.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] });
-		await esbuild.build({ ...common, entryPoints: [join(here, 'src/main/preload.ts')], outfile: join(dist, 'preload.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] });
+		builds.push(
+			esbuild.build({ ...common, entryPoints: [join(here, 'src/main/main.ts')], outfile: join(dist, 'main.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] }),
+			esbuild.build({ ...common, entryPoints: [join(here, 'src/main/preload.ts')], outfile: join(dist, 'preload.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] }),
+		);
 	}
-	await esbuild.build({ ...common, entryPoints: [join(here, 'src/renderer/main.ts')], outfile: join(rendererOut, 'renderer.js'), platform: 'browser', format: 'esm', target, plugins: [phosphorIcons, changelog] });
 	// The host's boot script (iOS): installs window.obiterism, then loads the renderer.
-	if (boot) await esbuild.build({ ...common, entryPoints: [boot], outfile: join(rendererOut, 'boot.js'), platform: 'browser', format: 'esm', target });
+	if (boot) builds.push(esbuild.build({ ...common, entryPoints: [boot], outfile: join(rendererOut, 'boot.js'), platform: 'browser', format: 'esm', target }));
 
-	// The PDF engine: pdf.js in a module of its own, loaded the first time a PDF opens (pdf/view.ts).
-	await esbuild.build({ ...common, entryPoints: [join(here, 'src/renderer/pdf/engine.ts')], outfile: join(rendererOut, 'pdf', 'engine.js'), platform: 'browser', format: 'esm', target });
-	const pdfjsRoot = join(here, '..', '..', 'node_modules', 'pdfjs-dist');
-	// Its JavaScript decoders for JPEG 2000 and JBIG2 images (no WebAssembly: the CSP does not allow it).
-	await mkdir(join(rendererOut, 'pdf', 'wasm'), { recursive: true });
-	for (const f of ['openjpeg_nowasm_fallback.js', 'jbig2_nowasm_fallback.js']) await cp(join(pdfjsRoot, 'wasm', f), join(rendererOut, 'pdf', 'wasm', f));
-	// Standard fonts and character maps, read through the main process (pdf:asset), never fetched.
-	for (const d of ['standard_fonts', 'cmaps']) await cp(join(pdfjsRoot, d), join(dist, 'pdfjs', d), { recursive: true });
-
-	// Shims: the export names of each shared module, read from esbuild's metafile.
-	const imports = {};
-	for (const mod of SHARED) {
+	// Shims: the export names of each shared module, read from esbuild's metafile in parallel.
+	const shimEntries = await Promise.all(SHARED.map(async (mod) => {
 		const r = await esbuild.build({
 			stdin: { contents: `export * from ${JSON.stringify(mod)};`, resolveDir: here, loader: 'js' },
 			bundle: true, write: false, format: 'esm', platform: 'browser', metafile: true, outfile: 'x.js', logLevel: 'silent',
@@ -121,10 +129,22 @@ export async function buildApp({ dist = join(here, 'dist'), target = 'chrome130'
 			'',
 		].join('\n');
 		await writeFile(join(rendererOut, 'modules', file), src);
-		imports[mod] = `/modules/${file}`;
-	}
+		return [mod, `/modules/${file}`];
+	}));
+	const imports = Object.fromEntries(shimEntries);
 	// Backwards-compatible alias so plugins built against @quire/api keep working.
 	imports['@quire/api'] = imports['@obiterism/api'];
+
+	await Promise.all(builds);
+
+	const pdfjsRoot = join(here, '..', '..', 'node_modules', 'pdfjs-dist');
+	// Its JavaScript decoders for JPEG 2000 and JBIG2 images (no WebAssembly: the CSP does not allow it).
+	await mkdir(join(rendererOut, 'pdf', 'wasm'), { recursive: true });
+	await Promise.all([
+		...['openjpeg_nowasm_fallback.js', 'jbig2_nowasm_fallback.js'].map((f) => cp(join(pdfjsRoot, 'wasm', f), join(rendererOut, 'pdf', 'wasm', f))),
+		// Standard fonts and character maps, read through the main process (pdf:asset), never fetched.
+		...['standard_fonts', 'cmaps'].map((d) => cp(join(pdfjsRoot, d), join(dist, 'pdfjs', d), { recursive: true })),
+	]);
 
 	const importMap = JSON.stringify({ imports }, null, 2);
 	const hash = createHash('sha256').update(importMap).digest('base64');

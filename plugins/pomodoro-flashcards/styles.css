@@ -62,6 +62,7 @@ body.is-touch {
 	border: var(--border-width) solid var(--background-modifier-border);
 	border-left: 4px solid var(--pomo-phase-accent);
 	border-radius: var(--radius-l);
+	box-shadow: var(--ob-shadow-sm);
 }
 
 .pomo-fc-banner-main-row {
@@ -101,7 +102,9 @@ body.is-touch {
 	stroke: var(--pomo-phase-accent);
 	stroke-width: 5;
 	stroke-linecap: round;
-	transition: stroke-dashoffset 0.35s ease, stroke 0.3s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pomo-fc-ring-fg { transition: stroke-dashoffset 0.35s ease, stroke 0.3s ease; }
 }
 
 .pomo-fc-time-info {
@@ -162,7 +165,9 @@ body.is-touch {
 	width: 100%;
 	padding-top: var(--pomo-gap);
 	border-top: var(--border-width) solid var(--background-modifier-border);
-	animation: pomoFcFadeIn 0.2s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pomo-fc-banner-expandable { animation: pomoFcFadeIn 0.2s ease-out; }
 }
 
 .pomo-fc-banner.is-collapsed .pomo-fc-banner-expandable {
@@ -224,10 +229,13 @@ body.is-touch {
 	cursor: var(--cursor);
 	height: var(--control-h);
 	padding: 0 var(--space-3);
-	border-radius: var(--radius-s);
+	border-radius: var(--radius-m);
 	font-size: var(--text-md);
 	font-weight: var(--font-medium, 500);
-	transition: background-color 0.15s ease, transform 0.08s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pomo-fc-btn { transition: background-color 0.15s ease, transform 0.08s ease; }
+	.pomo-fc-btn:active { transform: scale(0.97); }
 }
 
 /* Buttons and pills with an icon line the icon up with their label. */
@@ -245,10 +253,6 @@ body.is-touch {
 
 .pomo-fc-phase-pill .pomo-fc-btn-icon {
 	--icon-size: var(--icon-sm);
-}
-
-.pomo-fc-btn:active {
-	transform: scale(0.97);
 }
 
 /* button.pomo-fc-btn.pomo-fc-btn-primary (0,2,1) outranks the core button and button:hover rules */
@@ -331,6 +335,7 @@ button.pomo-fc-btn.pomo-fc-btn-primary {
 	background-color: var(--background-secondary);
 	border: var(--border-width) solid var(--background-modifier-border);
 	border-radius: var(--radius-xl);
+	box-shadow: var(--ob-shadow-sm);
 	padding: var(--pomo-pad) var(--pomo-pad-x);
 	gap: var(--pomo-pad);
 	touch-action: pan-y;
@@ -431,7 +436,9 @@ button.pomo-fc-btn.pomo-fc-btn-primary {
 .pomo-fc-answer-section {
 	border-top: 2px dashed var(--background-modifier-border);
 	padding-top: var(--pomo-pad);
-	animation: pomoFcFadeIn 0.2s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pomo-fc-answer-section { animation: pomoFcFadeIn 0.2s ease-out; }
 }
 
 @keyframes pomoFcFadeIn {
@@ -514,11 +521,14 @@ button.pomo-fc-btn.pomo-fc-btn-primary {
 	cursor: var(--cursor);
 	border: var(--border-width) solid var(--background-modifier-border);
 	background: var(--background-primary);
-	transition: transform 0.08s ease, border-color 0.15s ease;
 }
-
-.pomo-fc-rate-btn:active {
-	transform: scale(0.96);
+.pomo-fc-rate-btn:hover {
+	background: var(--background-modifier-hover);
+	border-color: var(--ob-border-strong);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.pomo-fc-rate-btn { transition: transform 0.08s ease, border-color 0.15s ease, background-color 0.15s ease; }
+	.pomo-fc-rate-btn:active { transform: scale(0.96); }
 }
 
 .pomo-fc-rate-interval {

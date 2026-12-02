@@ -69,9 +69,13 @@ async function loadConfig() {
 	try { config = { recent: [], last: null, ...JSON.parse(await fsp.readFile(configFile(), 'utf8')) }; } catch { /* first run */ }
 }
 
+let configSaveQueue: Promise<void> = Promise.resolve();
+
 async function saveConfig() {
-	await fsp.mkdir(path.dirname(configFile()), { recursive: true });
-	await fsp.writeFile(configFile(), JSON.stringify(config, null, '\t'));
+	const data = JSON.stringify(config, null, '\t');
+	const next = configSaveQueue.then(() => atomicWrite(configFile(), data).then(() => undefined));
+	configSaveQueue = next.catch(() => undefined);
+	await next;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -80,6 +84,7 @@ async function saveConfig() {
 let vaultRoot: string | null = null;
 let vaultReal: string | null = null;
 let watcher: FSWatcher | null = null;
+let watcherTimer: NodeJS.Timeout | null = null;
 let win: BrowserWindow | null = null;
 
 function inside(root: string, p: string): boolean {
@@ -151,18 +156,20 @@ async function atomicWrite(abs: string, data: string | Buffer, append = false) {
 }
 
 function startWatching() {
+	if (watcherTimer) { clearTimeout(watcherTimer); watcherTimer = null; }
 	watcher?.close();
 	watcher = null;
 	if (!vaultRoot) return;
 	const root = vaultRoot;
 	const pending = new Set<string>();
-	let timer: NodeJS.Timeout | null = null;
 	const flush = async () => {
-		timer = null;
+		watcherTimer = null;
+		if (root !== vaultRoot) return;
 		const paths = [...pending];
 		pending.clear();
 		const events = [];
 		for (const rel of paths) events.push({ path: rel, stat: await statOf(path.join(root, rel)) });
+		if (root !== vaultRoot) return;
 		if (events.length && win && !win.isDestroyed()) win.webContents.send('fs:events', events);
 	};
 	try {
@@ -171,7 +178,7 @@ function startWatching() {
 			const rel = filename.toString().split(path.sep).join('/');
 			if (rel.split('/').some((s) => s.startsWith('.'))) return;
 			pending.add(rel);
-			if (!timer) timer = setTimeout(() => { void flush(); }, 150);
+			if (!watcherTimer) watcherTimer = setTimeout(() => { void flush(); }, 150);
 		});
 		watcher.on('error', (e) => console.error('Watcher error', e));
 	} catch (e) {
@@ -440,7 +447,12 @@ function registerProtocol() {
 	protocol.handle('obiterism', async (req) => {
 		const url = new URL(req.url);
 		if (url.host !== 'app') return new Response('Not found', { status: 404 });
-		const parts = url.pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
+		let parts: string[];
+		try {
+			parts = url.pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
+		} catch {
+			return new Response('Bad request', { status: 400 });
+		}
 		if (parts.some((p) => p === '..' || p.includes('\0'))) return new Response('Forbidden', { status: 403 });
 		if (parts.length === 0 || parts[0] === 'index.html') {
 			return serve(path.join(RENDERER_DIR, 'index.html'), { 'content-security-policy': csp });

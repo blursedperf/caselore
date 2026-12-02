@@ -1,22 +1,9 @@
 {
+	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"inlineSourceMap": true,
 		"inlineSources": true,
-		"module": "ESNext",
-		"target": "ES2022",
-		"strict": true,
-		"noImplicitReturns": true,
-		"noFallthroughCasesInSwitch": true,
-		"moduleResolution": "bundler",
-		"isolatedModules": true,
-		"skipLibCheck": true,
-		"forceConsistentCasingInFileNames": true,
-		"allowSyntheticDefaultImports": true,
-		"lib": [
-			"ES2022",
-			"DOM",
-			"DOM.Iterable"
-		]
+		"noUncheckedIndexedAccess": false
 	},
 	"include": [
 		"src/**/*.ts"

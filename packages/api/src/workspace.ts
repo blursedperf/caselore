@@ -206,6 +206,7 @@ export class WorkspaceTabs extends WorkspaceItem {
 	tabsEl: HTMLElement;
 	contentEl: HTMLElement;
 	override parent: WorkspaceSplit | null = null;
+	private tabsObserver: ResizeObserver;
 
 	/** Always false: there are no sidebar tab groups (kept for plugins that check). */
 	readonly sidebar = false;
@@ -246,7 +247,8 @@ export class WorkspaceTabs extends WorkspaceItem {
 			s.scrollTo({ left: this.wheelTarget, behavior: 'smooth' });
 		}, { passive: false });
 		this.tabsEl.addEventListener('scroll', () => this.updateOverflow(), { passive: true });
-		new ResizeObserver(() => this.updateOverflow()).observe(this.tabsEl);
+		this.tabsObserver = new ResizeObserver(() => this.updateOverflow());
+		this.tabsObserver.observe(this.tabsEl);
 		this.contentEl = this.containerEl.createDiv({ cls: 'workspace-tab-container' });
 		// The empty part of the tab bar (a tab has a menu of its own).
 		this.headerEl.addEventListener('contextmenu', (e) => {
@@ -254,6 +256,9 @@ export class WorkspaceTabs extends WorkspaceItem {
 			this.workspace.showTabBarMenu(this, e);
 		});
 	}
+
+	/** Disconnect internal observers when this tab group is removed from the layout. */
+	destroy(): void { this.tabsObserver.disconnect(); }
 
 	/** Where a notched wheel is taking the strip, and when it last turned (see the wheel listener). */
 	private wheelTarget: number | null = null;
@@ -923,6 +928,7 @@ export class Workspace extends Events {
 	/** Remove a tab group left empty, and splits left with one child. */
 	private tidyEmpty(tabs: WorkspaceTabs): void {
 		if (tabs.children.length === 0) {
+			tabs.destroy();
 			let node: WorkspaceSplit | WorkspaceTabs = tabs;
 			let parent = node.parent;
 			while (parent && parent !== this.rootSplit && parent.children.length === 1) {
@@ -1430,9 +1436,13 @@ export class Workspace extends Events {
 
 	/** Replace the main area with a saved layout (open notes that no longer exist are skipped). */
 	async setMainLayout(main: unknown): Promise<void> {
-		for (const tabs of this.rootTabs()) for (const leaf of [...tabs.children]) { await leaf.view.onClose(); leaf.view.unload(); tabs.removeChild(leaf); }
+		for (const tabs of this.rootTabs()) {
+			for (const leaf of [...tabs.children]) { await leaf.view.onClose(); leaf.view.unload(); tabs.removeChild(leaf); }
+			tabs.destroy();
+		}
 		for (const c of [...this.rootSplit.children]) this.rootSplit.removeChild(c);
 		this.activeLeaf = null;
+		this.lastFileLeaf = null;
 		await this.loadLayout({ main });
 		this.trigger('layout-change');
 		this.requestSaveLayout();

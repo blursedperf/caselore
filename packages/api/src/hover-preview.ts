@@ -51,6 +51,7 @@ export class HoverPreview {
 			document.removeEventListener('mouseout', out);
 			window.removeEventListener('keydown', key, true);
 			document.removeEventListener('mousedown', down, true);
+			this.over = null;
 			this.hide();
 		};
 	}
@@ -92,6 +93,7 @@ export class HoverPreview {
 		if (e.key === 'Escape' && this.popover) { this.hide(); return; }
 		// Ctrl/Cmd pressed while resting on a link: show it now.
 		if ((e.key === 'Control' || e.key === 'Meta') && this.over && this.mode() !== 'off' && this.shownFor !== this.over.el) {
+			if (!this.over.el.isConnected) { this.over = null; return; }
 			void this.show(this.over.el, this.over.linktext, null);
 		}
 	}

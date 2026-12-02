@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.27.1
+
+- **Polished interface across all 18 palettes.** Floating overlays (Docket in peek mode, menus, suggestions, hover
+  previews, notices and the first-run hint) now have layered elevation shadows, softer hairline borders and subtle
+  frosted depth; scrollbars are slimmer and theme-tinted; toggle switches, keycaps, buttons, code blocks, tables,
+  frontmatter cards, empty states and welcome cards are sharper; and every animation and transition now respects
+  *Reduce motion*. Fixed a hover styling bug on red warning buttons.
+- **Faster typing, navigation and startup.** Cached table ranges (with an instant fast path on prose lines), skipped
+  frontmatter YAML re-parsing when the cursor moves in the body, debounced spellcheck authority scans while typing,
+  pre-indexed command hotkeys for O(1) lookup, made Docket row selection O(1), and debounced PDF resize re-layouts.
+  Production bundles are minified and no longer load the test harness at startup.
+- **Reliability and memory cleanup.** Settings saves are now atomic and serialised; file-watcher timers and stale link
+  entries are cleaned up on homebase switch and rename; sibling panes no longer flash on autosave; and `ResizeObserver`
+  instances, hover references and off-screen PDF page canvases are released cleanly.
+- **Stricter linting and cleaner codebase.** Enabled `noUnusedLocals` and `noUnusedParameters` across all workspaces,
+  unified plugin `tsconfig.json` inheritance, removed unused code and dead CSS, and added `npm run lint`.
+
 ## v0.27.0
 
 - **PDF Find, dark pages and pinpoint quoting.** Press Ctrl/⌘F in a PDF to search across pages, toggle dark/inverted

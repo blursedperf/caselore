@@ -10,3 +10,6 @@
 .task-docket-status.has-overdue { color: var(--text-error); }
 .task-docket-panel .task-docket-box { cursor: var(--cursor); border-radius: var(--radius-s); }
 .task-docket-panel .task-docket-box:hover { color: var(--text-accent); background: var(--background-modifier-hover); }
+@media (prefers-reduced-motion: no-preference) {
+	.task-docket-panel .task-docket-box { transition: background-color 100ms ease-out, color 100ms ease-out; }
+}

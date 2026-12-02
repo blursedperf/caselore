@@ -1,4 +1,4 @@
-import * as assert from "assert";
+import * as assert from 'node:assert';
 import { MAX_LINE, displayLine, queryWords, searchTree, windowLine } from "../src/tree";
 
 const notes = [

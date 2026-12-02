@@ -228,12 +228,11 @@ function isName(word: string, names: Set<string>, authorities: Set<string>, skip
 	return skip && !startsSentence(text, index);
 }
 
-function build(view: EditorView, checker: Spellchecker, opts: SpellcheckOptions): DecorationSet {
+function build(view: EditorView, checker: Spellchecker, opts: SpellcheckOptions, authorities: Set<string>): DecorationSet {
 	const footnotes = opts.footnotes();
 	const skipNames = opts.skipNames?.() ?? false;
 	if (!checker.ready) return Decoration.none;
 	const names = checker.nameWords();
-	const authorities = authorityWords(view.state.doc);
 	const ranges = [];
 	const head = view.state.selection.main.head;
 	for (const { from, to } of view.visibleRanges) {
@@ -252,14 +251,58 @@ function build(view: EditorView, checker: Spellchecker, opts: SpellcheckOptions)
 	return Decoration.set(ranges, true);
 }
 
+/** Word span key at `pos`, so cursor moves within the same word (or between spaces) skip full spellcheck rebuilds. */
+function cursorWordKey(view: EditorView): string {
+	const w = wordAt(view, view.state.selection.main.head);
+	return w ? `${w.from}:${w.to}` : '';
+}
+
 /** Mark misspellings in an editor. */
 export function spellcheckExtension(checker: Spellchecker, opts: SpellcheckOptions): Extension {
 	return ViewPlugin.fromClass(class {
 		decorations: DecorationSet;
-		constructor(view: EditorView) { this.decorations = build(view, checker, opts); }
+		private authorities: Set<string>;
+		private authTimer: ReturnType<typeof setTimeout> | null = null;
+		private lastWordKey: string;
+
+		constructor(view: EditorView) {
+			this.authorities = authorityWords(view.state.doc);
+			this.lastWordKey = cursorWordKey(view);
+			this.decorations = build(view, checker, opts, this.authorities);
+		}
+
 		update(u: ViewUpdate) {
 			const refresh = u.transactions.some((t) => t.effects.some((e) => e.is(spellRefresh)));
-			if (u.docChanged || u.viewportChanged || u.selectionSet || refresh) this.decorations = build(u.view, checker, opts);
+			if (refresh) {
+				if (this.authTimer) { clearTimeout(this.authTimer); this.authTimer = null; }
+				this.authorities = authorityWords(u.state.doc);
+			} else if (u.docChanged) {
+				const isTyping = u.transactions.some((t) => t.isUserEvent('input') || t.isUserEvent('delete'));
+				if (!isTyping) {
+					// Loading or replacing a note: refresh authorities right away.
+					if (this.authTimer) { clearTimeout(this.authTimer); this.authTimer = null; }
+					this.authorities = authorityWords(u.state.doc);
+				} else {
+					// Reuse cached authority words during rapid typing; refresh after typing pauses.
+					if (this.authTimer) clearTimeout(this.authTimer);
+					const view = u.view;
+					this.authTimer = setTimeout(() => {
+						this.authTimer = null;
+						this.authorities = authorityWords(view.state.doc);
+						view.dispatch({ effects: spellRefresh.of(null) });
+					}, 250);
+				}
+			}
+			const wordKey = cursorWordKey(u.view);
+			const wordChanged = wordKey !== this.lastWordKey;
+			this.lastWordKey = wordKey;
+			if (u.docChanged || u.viewportChanged || refresh || (u.selectionSet && wordChanged)) {
+				this.decorations = build(u.view, checker, opts, this.authorities);
+			}
+		}
+
+		destroy() {
+			if (this.authTimer) { clearTimeout(this.authTimer); this.authTimer = null; }
 		}
 	}, { decorations: (v) => v.decorations });
 }

@@ -15,22 +15,48 @@ import { Annotation, type ChangeDesc, type ChangeSpec, type EditorState, type Te
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, keymap } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
 import { renderInlineInto } from './markdown-render';
-import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeBounds, rangeCells, rangeText, tableAt } from './tables';
+import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeBounds, rangeCells, rangeText } from './tables';
 
 export type TableOp = 'row-below' | 'row-above' | 'column-right' | 'column-left' | 'delete-row' | 'delete-column' | 'delete-table' | 'format' | 'next-cell' | 'previous-cell';
 
 interface Here { from: number; to: number; table: Table; row: number; col: number }
 
-const lines = (state: EditorState) => state.doc.toString().split('\n');
+const tableRangeCache = new WeakMap<Text, { from: number; to: number }[]>();
+
+/** Cached 0-based line spans of every Markdown table in `doc`. */
+function cachedTables(doc: Text): { from: number; to: number }[] {
+	let cached = tableRangeCache.get(doc);
+	if (!cached) {
+		cached = allTables(doc.toString().split('\n'));
+		tableRangeCache.set(doc, cached);
+	}
+	return cached;
+}
+
+/** Find the cached table span containing 0-based line `lineIndex`, if any. */
+function findTableRange(doc: Text, lineIndex: number): { from: number; to: number } | null {
+	for (const t of cachedTables(doc)) {
+		if (lineIndex < t.from) break;
+		if (lineIndex <= t.to) return t;
+	}
+	return null;
+}
+
+/** Read lines `from..to` (0-based, inclusive) directly from `doc`. */
+function docLines(doc: Text, from: number, to: number): string[] {
+	const out: string[] = [];
+	for (let i = from; i <= to; i++) out.push(doc.line(i + 1).text);
+	return out;
+}
 
 /** The table at the cursor: its lines (0-based), contents, and the cell (row -1 for the header). */
 export function tableHere(state: EditorState): Here | null {
-	const n = state.doc.lineAt(state.selection.main.head).number - 1;
-	const all = lines(state);
-	const at = tableAt(all, n);
+	const line = state.doc.lineAt(state.selection.main.head);
+	if (!line.text.includes('|')) return null;
+	const n = line.number - 1;
+	const at = findTableRange(state.doc, n);
 	if (!at) return null;
-	const line = state.doc.line(n + 1);
-	const table = parseTable(all.slice(at.from, at.to + 1));
+	const table = parseTable(docLines(state.doc, at.from, at.to));
 	const row = n === at.from || n === at.from + 1 ? -1 : n - at.from - 2;
 	const col = Math.min(table.header.length - 1, columnAt(line.text, state.selection.main.head - line.from));
 	return { ...at, table, row, col };
@@ -139,9 +165,9 @@ const toTyped = (raw: string) => raw.replace(/\\\|/g, '|');
 function tableOf(view: EditorView, wrap: HTMLElement): { from: number; to: number; table: Table } | null {
 	let pos: number;
 	try { pos = view.posAtDOM(wrap); } catch { return null; }
-	const all = lines(view.state);
-	const at = tableAt(all, view.state.doc.lineAt(pos).number - 1);
-	return at ? { ...at, table: parseTable(all.slice(at.from, at.to + 1)) } : null;
+	const doc = view.state.doc;
+	const at = findTableRange(doc, doc.lineAt(pos).number - 1);
+	return at ? { ...at, table: parseTable(docLines(doc, at.from, at.to)) } : null;
 }
 
 const cellEl = (wrap: HTMLElement, row: number, col: number) => wrap.querySelector<HTMLElement>(`[data-row="${row}"][data-col="${col}"]`);
@@ -260,7 +286,6 @@ function rangeHTML(t: Table, r: CellRange): string {
 
 /** Write `next` over the table at from..to (lines), keeping the keyboard where it is. */
 function replaceTable(view: EditorView, t: { from: number; to: number }, next: Table): void {
-	const doc = view.state.doc;
 	view.dispatch({ changes: tableChanges(view.state.doc, t.from, t.to, formatTable(next)), userEvent: 'input.table', annotations: fromCell.of(true) });
 }
 
@@ -316,6 +341,11 @@ class TableWidget extends WidgetType {
 		this.wire(view, wrap);
 		watchHeight(wrap, this);
 		return wrap;
+	}
+
+	override destroy(dom: HTMLElement): void {
+		sizes?.unobserve(dom);
+		owners.delete(dom);
 	}
 
 	/**
@@ -725,12 +755,11 @@ function build(state: EditorState, prev?: DecorationSet, changes?: ChangeDesc, o
 			if (w instanceof TableWidget && w.height >= 0) heights.set(changes.mapPos(it.from, -1), w.height);
 		}
 	}
-	const all = lines(state);
 	const decos = [];
-	for (const t of allTables(all)) {
+	for (const t of cachedTables(state.doc)) {
 		const from = state.doc.line(t.from + 1).from;
 		const to = state.doc.line(t.to + 1).to;
-		decos.push(Decoration.replace({ widget: new TableWidget(all.slice(t.from, t.to + 1).join('\n'), heights.get(from), onOpenLink), block: true }).range(from, to));
+		decos.push(Decoration.replace({ widget: new TableWidget(docLines(state.doc, t.from, t.to).join('\n'), heights.get(from), onOpenLink), block: true }).range(from, to));
 	}
 	return Decoration.set(decos);
 }
@@ -770,9 +799,10 @@ const enterKeys = Prec.high(keymap.of([
 function enter(view: EditorView, down: boolean): boolean {
 	const sel = view.state.selection.main;
 	if (!sel.empty) return false;
+	const tables = cachedTables(view.state.doc);
+	if (!tables.length) return false;
 	const target = view.moveVertically(sel, down).head;
-	const all = lines(view.state);
-	for (const t of allTables(all)) {
+	for (const t of tables) {
 		const from = view.state.doc.line(t.from + 1).from;
 		const to = view.state.doc.line(t.to + 1).to;
 		const crosses = down ? sel.head < from && target >= from : sel.head > to && target <= to;

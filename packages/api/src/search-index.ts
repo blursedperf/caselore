@@ -7,8 +7,6 @@
  * prefixes (the last one is usually half typed), and every word must appear. Names and headings: fuzzy
  * and substring matching over pre-lowercased strings.
  */
-import { fuzzyScore } from './util';
-
 export interface IndexedHeading { text: string; lower: string; level: number; line: number }
 
 interface Doc {

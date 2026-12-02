@@ -67,7 +67,7 @@ class Converter {
 	readonly warnings = new Set<string>();
 	numberedHeadings = 0;
 
-	constructor(private files: Record<string, Uint8Array>) {
+	constructor(files: Record<string, Uint8Array>) {
 		const xml = (path: string) => (files[path] ? parseXml(strFromU8(files[path])) : undefined);
 		const styles = xml('word/styles.xml');
 		for (const s of kids(kid(styles, W('styles')), W('style'))) {

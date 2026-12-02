@@ -10,7 +10,7 @@ import { attachFiles, embedMarkdown, isImage } from './attachments';
 import { fileEmbeds } from './embeds-editor';
 import { createPlayer, isMedia, timeFromSubpath } from './media';
 import { type LivePreviewOptions, livePreview } from './live-preview';
-import { type TitleHandlers, inlineTitle, setTitle, titleElement } from './inline-title';
+import { type TitleHandlers, destroyTitleElement, inlineTitle, setTitle, titleElement } from './inline-title';
 import { spellcheckExtension, wordAt } from './spellcheck';
 import { Menu } from './ui';
 import { type TableCells, tableCellsAt } from './tables-editor';
@@ -401,6 +401,14 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		this.lastSaved = text;
 		try {
 			await this.app.vault.modify(file, text);
+			// Sibling panes showing the same note already received these edits via syncOtherPanes:
+			// update their lastSaved so the modify event doesn't trigger a redundant replaceWhole().
+			this.app.workspace.iterateAllLeaves((leaf) => {
+				const other = leaf.view;
+				if (other !== this && other instanceof MarkdownView && other.file === file && other.editor.getValue() === text) {
+					other.lastSaved = text;
+				}
+			});
 		} catch (e) {
 			if (isConflict(e)) { await this.keepBoth(file, text); return; }
 			this.dirty = true;
@@ -458,7 +466,13 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 	private async onExternalModify() {
 		const file = this.file;
 		if (!file) return;
-		const disk = await this.app.vault.cachedRead(file);
+		let disk: string;
+		try {
+			disk = await this.app.vault.cachedRead(file);
+		} catch {
+			return;
+		}
+		if (this.file !== file) return;
 		if (disk === this.lastSaved) return;
 		if (this.dirty && this.app.host.fs.guardsConflicts) {
 			// Another device changed it while this one has edits: keep both rather than overwrite either.
@@ -466,7 +480,7 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 			return;
 		}
 		this.lastSaved = disk;
-		if (this.dirty) return; // Typing since the last save wins; it is saved next.
+		if (this.dirty || disk === this.editor.getValue()) return; // Typing wins, or buffer already matches disk.
 		this.loading = true;
 		this.editor.replaceWhole(disk, true);
 		this.loading = false;
@@ -579,7 +593,11 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		const scroll = this.previewEl.scrollTop;
 		this.previewEl.empty();
 		const inner = this.previewEl.createDiv({ cls: 'markdown-preview-sizer' });
-		if (this.file && this.app.vault.getConfig('inlineTitle') !== false) inner.appendChild(titleElement(this.file.basename, this.titleHandlers));
+		if (this.file && this.app.vault.getConfig('inlineTitle') !== false) {
+			const titleWrap = titleElement(this.file.basename, this.titleHandlers);
+			inner.appendChild(titleWrap);
+			this.renderChild.register(() => destroyTitleElement(titleWrap));
+		}
 		await MarkdownRenderer.render(this.app, this.editor.getValue(), inner, this.file?.path ?? '', this.renderChild);
 		this.previewEl.scrollTop = scroll;
 	}

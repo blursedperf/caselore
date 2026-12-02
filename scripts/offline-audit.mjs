@@ -76,11 +76,13 @@ const ALLOWED = [
 	['packages/ios/ObiterismTests/AppFilesTests.swift', 'URLRequest', 'iOS test: builds obiterism://app/ requests for a stand-in WebKit task, to test the scheme handler; nothing is sent'],
 	['packages/ios/ObiterismTests/AppFilesTests.swift', 'a web address', 'iOS test: checks that the scheme handler refuses an https: address'],
 	['packages/ios/src/boot.ts', 'dynamic import()', 'iOS: loads the app\'s own renderer from obiterism://app/renderer.js once window.obiterism is in place (the CSP allows scripts only from obiterism:)'],
+	['packages/app/src/renderer/main.ts', 'dynamic import()', 'lazy-loads the smoke/shots/bench harness only in test runs (local chunk from obiterism://app)'],
 	['packages/app/src/renderer/smoke.ts', 'fetch()', 'smoke test: checks that a request from the page is refused'],
 	['packages/app/src/main/main.ts', 'fetch()', 'smoke test: checks that a request from the main process is refused'],
 	['packages/app/dist/main.cjs', 'fetch()', 'built from main.ts (see above)'],
-	['packages/app/dist/renderer/renderer.js', 'fetch()', 'built from smoke.ts (see above)'],
-	['packages/app/dist/renderer/renderer.js', 'dynamic import()', 'built from app.ts (see above)'],
+	['packages/app/dist/renderer/smoke.js', 'fetch()', 'built from smoke.ts (see above)'],
+	['packages/app/dist/renderer/renderer.js', 'dynamic import()', 'built from main.ts (lazy-loads smoke.js in test runs)'],
+	['packages/app/dist/renderer/chunk.js', 'dynamic import()', 'built from app.ts and pdf/view.ts (loads local plugins and PDF engine from obiterism://app)'],
 	// The PDF viewer (pdf.js), in a module of its own. The document is handed over as bytes and fonts and
 	// character maps come through pdf:asset (an IPC that reads only files shipped with the app), so pdf.js's
 	// URL loaders are never called; if they were, connect-src 'none' and the main process's block stop them.
@@ -195,7 +197,8 @@ const built = existsSync(dist);
 if (built) {
 	for (const f of walk(dist, ['.js', '.cjs', '.mjs'])) {
 		if (f.includes(`${join(dist, 'plugins')}`)) continue; // audited with their plugin below
-		check(f, stripComments(readFileSync(f, 'utf8')), CODE_RULES);
+		// Built bundles are minified with comments stripped; scan raw output so regexes on long lines cannot hide calls.
+		check(f, readFileSync(f, 'utf8'), CODE_RULES);
 	}
 	for (const f of walk(join(dist, 'renderer'), ['.css'])) check(f, readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), CSS_RULES);
 	const csp = readFileSync(join(dist, 'renderer/csp.txt'), 'utf8');

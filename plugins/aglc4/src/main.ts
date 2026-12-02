@@ -145,7 +145,6 @@ export default class Aglc4Plugin extends Plugin {
 	private lastFile: TFile | null = null;
 	/** Prompt sets defined in notes, by path. */
 	private customSets = new Map<string, PromptSet>();
-	private lastAnalysis: DocumentAnalysis | null = null;
 	readonly history = new HistoryManager(this.app, () => this.settings, (file) => this.settings.historyScope === 'all' || this.enabledFor(file));
 	/** True while the status bar shows that the active note is off. */
 	private statusOff = false;
@@ -494,7 +493,6 @@ export default class Aglc4Plugin extends Plugin {
 	private report(analysis: DocumentAnalysis | null, next: string | null, view: EditorView) {
 		const editor = this.activeEditor();
 		if (!editor || cmOf(editor) !== view) return;
-		this.lastAnalysis = analysis;
 		this.statusOff = analysis === null;
 		if (!this.statusEl || !this.settings.statusBar) return;
 		this.statusEl.toggleClass('aglc-status-off', analysis === null);

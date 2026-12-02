@@ -16,6 +16,14 @@ export interface TitleHandlers {
 /** Set (or clear, with null) the title shown above the text. */
 export const setTitle = StateEffect.define<string | null>();
 
+const titleObservers = new WeakMap<HTMLElement, ResizeObserver>();
+
+/** Disconnect any fallback ResizeObserver attached to an inline-title wrapper. */
+export function destroyTitleElement(wrap: HTMLElement): void {
+	titleObservers.get(wrap)?.disconnect();
+	titleObservers.delete(wrap);
+}
+
 /**
  * The editable title (also used by the reading view): a name, styled as a title, that wraps onto more lines as a
  * heading would (a text area as tall as its text) but is edited as one line: Enter renames, and line breaks
@@ -38,12 +46,15 @@ export function titleElement(name: string, h: TitleHandlers): HTMLElement {
 	const fit = () => { if (sized) return; el.style.height = 'auto'; if (el.scrollHeight) el.style.height = `${el.scrollHeight}px`; };
 	if (!sized) {
 		let width = 0;
-		new ResizeObserver(() => {
+		const ro = new ResizeObserver(() => {
+			if (!el.isConnected) { ro.disconnect(); titleObservers.delete(wrap); return; }
 			const w = el.clientWidth;
 			if (w === width) return;
 			width = w;
 			requestAnimationFrame(fit);
-		}).observe(el);
+		});
+		ro.observe(el);
+		titleObservers.set(wrap, ro);
 	}
 	el.addEventListener('input', () => {
 		if (/[\r\n]/.test(el.value)) { const at = el.selectionStart; el.value = el.value.replace(/[\r\n]+/g, ' '); el.setSelectionRange(at, at); }
@@ -84,6 +95,7 @@ class TitleWidget extends WidgetType {
 	/** About one line of title text and its margin, so positions below are right before it is measured. */
 	override get estimatedHeight(): number { return 58; }
 	toDOM(): HTMLElement { return titleElement(this.name, this.h); }
+	override destroy(dom: HTMLElement): void { destroyTitleElement(dom); }
 	/** The title handles its own typing and clicks; the editor leaves them alone. */
 	override ignoreEvent(): boolean { return true; }
 }

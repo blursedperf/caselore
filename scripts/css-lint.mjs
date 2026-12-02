@@ -19,11 +19,9 @@ const FILES = ['packages/app/src/renderer/app.css', 'plugins/pomodoro-flashcards
 const ALLOW = [
 	['body.is-frameless', 'padding', 'room for the window buttons: sized by the system (env) or the macOS traffic lights'],
 	['.welcome h1', 'font-size', 'display heading, one-off'],
-	['.nav-file-tag', 'font-size', 'badge text below the UI scale'],
 	['.cm-panel.cm-search [name=close]', 'font-size', 'CodeMirror close glyph'],
 	['.markdown-rendered .task-list-item-checkbox', 'margin', 'aligns the checkbox to the text baseline'],
 	['.prompt-input-container::before', 'padding', 'key-cap shape'],
-	['.suggestion-hotkey', 'padding', 'key-cap shape'],
 	['.cm-inline-code', 'padding', 'inline code shape'],
 	['.markdown-rendered code', 'padding', 'inline code shape'],
 	['input.color-picker', 'padding', 'native colour swatch inset'],

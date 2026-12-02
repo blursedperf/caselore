@@ -19,7 +19,6 @@ import { watchLayout } from './layout-mode';
 import { registerCore } from './core';
 import { showLaunchNotes } from './whats-new';
 import { registerBundledIconPacks } from './icon-packs';
-import { runBench, runShots, runSmoke } from './smoke';
 import { LAYOUTS, createFromTemplate, loadTemplates } from './homebases';
 import { describeTemplate } from './docket/panels-model';
 
@@ -150,15 +149,21 @@ async function start() {
 	await app.start();
 	frameless(host, app);
 	core.reveal();
-	if (host.app.isShots) {
-		// Screenshots for comparison: no caret, no animations.
-		document.body.addClass('is-shots');
-		await runShots(app);
+	if (host.app.isShots || host.app.isBench || host.app.isSmoke) {
+		const { runBench, runShots, runSmoke } = await import('./smoke');
+		if (host.app.isShots) {
+			// Screenshots for comparison: no caret, no animations.
+			document.body.addClass('is-shots');
+			await runShots(app);
+		} else if (host.app.isBench) {
+			await runBench(app);
+		} else {
+			await runSmoke(app);
+		}
+	} else {
+		// The first launch after the app was replaced by a newer (or older) copy.
+		showLaunchNotes(app);
 	}
-	else if (host.app.isBench) await runBench(app);
-	else if (host.app.isSmoke) await runSmoke(app);
-	// The first launch after the app was replaced by a newer (or older) copy.
-	else showLaunchNotes(app);
 }
 
 start().catch((e: unknown) => {

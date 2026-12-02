@@ -103,7 +103,7 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 	pagesEl.className = 'pdf-pages';
 	container.appendChild(pagesEl);
 
-	interface Slot { n: number; el: HTMLDivElement; size: { w: number; h: number } | null; rendered: number | null; task: RenderTask | null; text: TextLayer | null; }
+	interface Slot { n: number; el: HTMLDivElement; size: { w: number; h: number } | null; rendered: number | null; task: RenderTask | null; text: TextLayer | null; page: PDFPageProxy | null; }
 	const slots: Slot[] = [];
 	for (let n = 1; n <= doc.numPages; n++) {
 		const el = document.createElement('div');
@@ -111,7 +111,7 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 		el.dataset.page = String(n);
 		el.dataset.label = labels?.[n - 1] || String(n);
 		pagesEl.appendChild(el);
-		slots.push({ n, el, size: n === 1 ? { w: base.width, h: base.height } : null, rendered: null, task: null, text: null });
+		slots.push({ n, el, size: n === 1 ? { w: base.width, h: base.height } : null, rendered: null, task: null, text: null, page: null });
 	}
 
 	let fit = opts.scale === 'fit' || opts.scale === undefined;
@@ -144,6 +144,9 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 	}
 	function clear(s: Slot): void {
 		stop(s);
+		for (const canvas of Array.from(s.el.querySelectorAll('canvas'))) { canvas.width = 0; canvas.height = 0; }
+		s.page?.cleanup();
+		s.page = null;
 		s.el.replaceChildren();
 	}
 	async function render(s: Slot): Promise<void> {
@@ -154,6 +157,7 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 		let page: PDFPageProxy;
 		try { page = await doc.getPage(s.n); } catch { return; }
 		if (destroyed || s.rendered !== at) return;
+		s.page = page;
 		const vp: PageViewport = page.getViewport({ scale: at });
 		const natural = page.getViewport({ scale: 1 });
 		if (!s.size || s.size.w !== natural.width || s.size.h !== natural.height) {
@@ -250,8 +254,13 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 		resized() { if (fit) setScale('fit'); },
 		async text(n) {
 			const page = await doc.getPage(n);
-			const content = await page.getTextContent();
-			return content.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('');
+			try {
+				const content = await page.getTextContent();
+				return content.items.map((i) => ('str' in i ? i.str + (i.hasEOL ? '\n' : '') : '')).join('');
+			} finally {
+				// Release decoded operator lists/fonts for unrendered pages during full-document indexing.
+				if (slots[n - 1]?.rendered === null) page.cleanup();
+			}
 		},
 		destroy() {
 			destroyed = true;

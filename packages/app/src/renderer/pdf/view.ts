@@ -12,10 +12,10 @@ import { cleanSelection, pageFromSubpath, paragraphFromSelection } from './text'
 type EngineModule = typeof Engine;
 let engine: Promise<EngineModule> | null = null;
 
-/** The engine module, loaded once. It is an app file served from quire://app, like the renderer. */
+/** The engine module, loaded once (retried on failure). Served from obiterism://app, like the renderer. */
 function loadEngine(): Promise<EngineModule> {
 	const url = '/pdf/engine.js';
-	engine ??= import(url) as Promise<EngineModule>;
+	engine ??= (import(url) as Promise<EngineModule>).catch((err) => { engine = null; throw err; });
 	return engine;
 }
 
@@ -32,6 +32,7 @@ export class PdfView extends FileView {
 	private countEl: HTMLElement;
 	private zoomEl: HTMLElement;
 	private resizeObserver: ResizeObserver;
+	private resizeTimer: ReturnType<typeof setTimeout> | null = null;
 	private loadToken = 0;
 	private pageTexts: string[] | null = null;
 	private findMatches: number[] = [];
@@ -94,7 +95,13 @@ export class PdfView extends FileView {
 			}
 		});
 		watchPinch(this.bodyEl, () => this.handle, (scale) => { this.handle?.setScale(scale); this.showPage(); });
-		this.resizeObserver = new ResizeObserver(() => this.handle?.resized());
+		this.resizeObserver = new ResizeObserver(() => {
+			if (this.resizeTimer) clearTimeout(this.resizeTimer);
+			this.resizeTimer = setTimeout(() => {
+				this.resizeTimer = null;
+				this.handle?.resized();
+			}, 80);
+		});
 		this.resizeObserver.observe(this.bodyEl);
 	}
 
@@ -149,6 +156,7 @@ export class PdfView extends FileView {
 	override async onClose(): Promise<void> {
 		this.loadToken++;
 		this.pageTexts = null;
+		if (this.resizeTimer) { clearTimeout(this.resizeTimer); this.resizeTimer = null; }
 		this.resizeObserver.disconnect();
 		this.handle?.destroy();
 		this.handle = null;

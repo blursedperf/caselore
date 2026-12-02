@@ -36,6 +36,8 @@ export class Commands {
 	customKeys: Record<string, Hotkey[]> = {};
 	/** User overrides for every homebase, kept in the app's own settings (the Docket key). Under `customKeys`. */
 	appKeys: Record<string, Hotkey[]> = {};
+	/** Cached lookup from normalised key string to matching commands (scoped contexts before global). */
+	private hotkeyIndex: Map<string, Command[]> | null = null;
 
 	constructor(private app: App) {
 		if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => this.onKeyDown(e), true);
@@ -44,8 +46,9 @@ export class Commands {
 	addCommand(cmd: Command): void {
 		if (!cmd.source) cmd.source = 'core';
 		this.commands[cmd.id] = cmd;
+		this.hotkeyIndex = null;
 	}
-	removeCommand(id: string): void { delete this.commands[id]; }
+	removeCommand(id: string): void { delete this.commands[id]; this.hotkeyIndex = null; }
 	findCommand(id: string): Command | undefined { return this.commands[id]; }
 	listCommands(): Command[] { return Object.values(this.commands); }
 
@@ -81,12 +84,14 @@ export class Commands {
 		} catch {
 			console.error('Could not read the app hotkeys');
 		}
+		this.hotkeyIndex = null;
 	}
 
 	/** Set a command's hotkeys (an empty list removes them all); null goes back to the default. */
 	async setHotkeys(id: string, keys: Hotkey[] | null): Promise<void> {
 		if (keys === null) delete this.customKeys[id];
 		else this.customKeys[id] = keys;
+		this.hotkeyIndex = null;
 		await this.app.vault.adapter.write(this.hotkeysPath, JSON.stringify(this.customKeys, null, '\t'));
 		this.app.trigger('hotkeys-changed', id);
 	}
@@ -95,6 +100,7 @@ export class Commands {
 	async setAppHotkeys(id: string, keys: Hotkey[] | null): Promise<void> {
 		if (keys === null) delete this.appKeys[id];
 		else this.appKeys[id] = keys;
+		this.hotkeyIndex = null;
 		await this.app.host.app.setConfig({ hotkeys: this.appKeys });
 		this.app.trigger('hotkeys-changed', id);
 	}
@@ -205,18 +211,34 @@ export class Commands {
 		return set;
 	}
 
+	private getHotkeyIndex(): Map<string, Command[]> {
+		if (this.hotkeyIndex) return this.hotkeyIndex;
+		const index = new Map<string, Command[]>();
+		const plat = platform();
+		// Commands for where the keyboard is (the Docket, the editor) before global ones with the same keys.
+		const ordered = Object.values(this.commands).sort((a, b) => ((a.context ?? 'global') === 'global' ? 1 : 0) - ((b.context ?? 'global') === 'global' ? 1 : 0));
+		for (const cmd of ordered) {
+			for (const h of this.hotkeysFor(cmd)) {
+				const key = hotkeyString(h, plat);
+				let list = index.get(key);
+				if (!list) { list = []; index.set(key, list); }
+				if (!list.includes(cmd)) list.push(cmd);
+			}
+		}
+		this.hotkeyIndex = index;
+		return index;
+	}
+
 	private onKeyDown(e: KeyboardEvent) {
 		if (e.isComposing || topModal()) return;
 		if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
-		const pressed = eventString(e);
+		const matches = this.getHotkeyIndex().get(eventString(e));
+		if (!matches) return;
 		const where = this.keyContexts();
-		// Commands for where the keyboard is (the Docket, the editor) before global ones with the same keys.
-		const ordered = Object.values(this.commands).sort((a, b) => ((a.context ?? 'global') === 'global' ? 1 : 0) - ((b.context ?? 'global') === 'global' ? 1 : 0));
 		let claimedByDocket = false;
-		for (const cmd of ordered) {
+		for (const cmd of matches) {
 			const ctx = cmd.context ?? 'global';
 			if (!where.has(ctx)) continue;
-			if (!this.hotkeysFor(cmd).some((h) => hotkeyString(h, platform()) === pressed)) continue;
 			if (ctx === 'global' && claimedByDocket) continue;
 			if (ctx === 'docket') claimedByDocket = true;
 			if (this.executeCommand(cmd)) {
@@ -698,7 +720,6 @@ export class App extends Events {
 	onEditorUpdate(view: MarkdownView, typed: boolean): void {
 		const editor = view.editor;
 		this.workspace.trigger('editor-cursor', editor, view);
-		const cursor = editor.getCursor();
 		const open = this.activeSuggest;
 		if (open) {
 			const info = this.safeTrigger(open, view);
@@ -714,7 +735,6 @@ export class App extends Events {
 				return;
 			}
 		}
-		void cursor;
 	}
 
 	private safeTrigger(s: EditorSuggest<any>, view: MarkdownView) {

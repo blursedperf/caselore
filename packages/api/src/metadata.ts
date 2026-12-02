@@ -255,6 +255,8 @@ export class MetadataCache extends Events {
 		vault.on('rename', (f, old: string) => {
 			const c = this.caches.get(old);
 			if (c) { this.caches.delete(old); this.caches.set(f.path, c); }
+			delete this.resolvedLinks[old];
+			delete this.unresolvedLinks[old];
 			this.resolveAll();
 		});
 		this.ready = true;

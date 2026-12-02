@@ -273,12 +273,15 @@ function focusValue(row: HTMLElement) {
 	row.querySelector<HTMLElement>('.metadata-property-value input')?.focus();
 }
 
+function isEditingFrontmatter(state: EditorState, range: { from: number; to: number }): boolean {
+	return state.selection.ranges.some((r) => !(r.empty && r.head === 0) && r.from <= range.to && r.to >= range.from);
+}
+
 function build(state: EditorState, source: PropertySource | undefined): DecorationSet {
 	const range = frontmatterRange(state);
 	if (!range) return Decoration.none;
 	// Being edited: the YAML as written. A cursor at the very start is where a note opens, not editing.
-	const editing = state.selection.ranges.some((r) => !(r.empty && r.head === 0) && r.from <= range.to && r.to >= range.from);
-	if (editing) return Decoration.none;
+	if (isEditingFrontmatter(state, range)) return Decoration.none;
 	const fm = parseFrontMatter(state.doc.sliceString(0, Math.min(state.doc.length, 20000)));
 	if (!fm) return Decoration.none;
 	return Decoration.set([Decoration.replace({ widget: new PropertiesWidget(Object.entries(fm), source), block: true }).range(range.from, range.to)]);
@@ -288,7 +291,15 @@ function build(state: EditorState, source: PropertySource | undefined): Decorati
 export function propertiesPreview(source?: PropertySource): Extension {
 	return StateField.define<DecorationSet>({
 		create: (state) => build(state, source),
-		update: (deco, tr) => (tr.docChanged || tr.selection ? build(tr.state, source) : deco),
+		update(deco, tr) {
+			if (tr.docChanged) return build(tr.state, source);
+			if (!tr.selection) return deco;
+			const range = frontmatterRange(tr.state);
+			if (!range) return deco;
+			// Skip YAML re-parsing when the cursor moves entirely inside the body (or stays inside frontmatter).
+			if (isEditingFrontmatter(tr.startState, range) === isEditingFrontmatter(tr.state, range)) return deco;
+			return build(tr.state, source);
+		},
 		provide: (f) => EditorView.decorations.from(f),
 	});
 }

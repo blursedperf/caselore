@@ -176,6 +176,7 @@ export class Docket {
 
 	destroy(): void {
 		if (this.opened) this.close(true);
+		this.saved = null;
 		for (const d of this.detach) d();
 		this.el.remove();
 		this.handleEl.remove();
@@ -257,6 +258,7 @@ export class Docket {
 			this.hideEl();
 		}
 		this.restoreFocus();
+		if (hide) this.saved = null;
 		this.app.docketOpen = false;
 	}
 
@@ -303,6 +305,7 @@ export class Docket {
 		this.opened = false;
 		this.shownPanel?.hide?.();
 		this.shownPanel = null;
+		this.saved = null;
 		this.hideEl();
 		this.app.docketOpen = false;
 	}
@@ -795,12 +798,17 @@ export class Docket {
 	private select(i: number, scroll = true): void {
 		const count = this.actions ? this.actions.length : this.items.length;
 		if (!count) { this.inputEl.removeAttribute('aria-activedescendant'); return; }
+		const prev = this.resultsEl.querySelector<HTMLElement>('.docket-option.is-selected');
 		this.selected = Math.max(0, Math.min(count - 1, i));
-		for (const el of Array.from(this.resultsEl.querySelectorAll('.docket-option'))) {
-			const on = el.id === `docket-opt-${this.selected}`;
-			el.toggleClass('is-selected', on);
-			el.setAttribute('aria-selected', String(on));
-			if (on && scroll) revealInList(this.resultsEl, el as HTMLElement);
+		const next = document.getElementById(`docket-opt-${this.selected}`);
+		if (prev && prev !== next) {
+			prev.removeClass('is-selected');
+			prev.setAttribute('aria-selected', 'false');
+		}
+		if (next && this.resultsEl.contains(next)) {
+			next.addClass('is-selected');
+			next.setAttribute('aria-selected', 'true');
+			if (scroll) revealInList(this.resultsEl, next);
 		}
 		this.inputEl.setAttribute('aria-activedescendant', `docket-opt-${this.selected}`);
 		this.resultsEl.setAttribute('aria-activedescendant', `docket-opt-${this.selected}`);
@@ -883,7 +891,8 @@ export class Docket {
 		}
 		// A note: everything that can be done to it (file commands, links, plugins' file actions).
 		if (r.file instanceof TFile) list.push(...noteActions(this.app, this, r.file).filter((a) => !/^Open( to the right| below)?$/.test(a.title)));
-		if (r.insert?.()) list.push({ title: 'Insert as a link', icon: 'link', run: () => { const cm = this.saved?.cm; const t = r.insert!(); if (cm && t) { cm.dispatch(cm.state.replaceSelection(t)); cm.focus(); } } });
+		const targetCm = this.targetEditor;
+		if (r.insert?.()) list.push({ title: 'Insert as a link', icon: 'link', run: () => { const cm = targetCm?.dom.isConnected ? targetCm : this.targetEditor; const t = r.insert!(); if (cm && t) { cm.dispatch(cm.state.replaceSelection(t)); cm.focus(); } } });
 		for (const a of this.app.docket.actionsFor(r)) list.push({ title: a.title, icon: a.icon, run: () => a.run(r) });
 		return list;
 	}
