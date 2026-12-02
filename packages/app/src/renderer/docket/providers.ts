@@ -8,6 +8,9 @@ import {
 } from '@obiterism/api';
 import type { Docket } from './docket';
 import { countNotes, revealInSubjects } from './panels/subjects';
+import { revealInHomebaseFiles } from './panels/homebase';
+import { subjectsStore } from '../subjects-store';
+import { taggedParent } from '../subjects-model';
 import { createNote, notePlaces, placeName } from '../dialogs';
 
 /** The best score of `q` against any of `texts` (the first counts most); word-wise for commands and settings. */
@@ -174,8 +177,7 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 						// Its own group, last: Enter opens the best match, never makes a note by accident.
 						id: `create:${text}`, type: 'New note', title: `Create note “${text}”`, detail: `in ${placeName(parent)} · → to choose another place`, icon: 'file-plus', score: -1e6,
 						open: async (where) => {
-							const file = await createNote(app, parent, text);
-							if (file && where !== 'current') await openFileIn(app, file, where);
+							await createNote(app, parent, text, where);
 						},
 					});
 				}
@@ -188,10 +190,15 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 						const s = fuzzyScore(text, folder.name);
 						if (s === null || s < 500) continue; // the name contains what was typed
 						const notes = countNotes(folder);
+						const store = subjectsStore(app);
+						const inSubjects = !!store.kind(folder.path) || !!taggedParent(store.tags, folder.path);
 						folders.push({
 							id: `folder:${folder.path}`, type: 'Folders', title: folder.name, icon: 'folder',
-							detail: `${folder.parent && !folder.parent.isRoot() ? `in ${placeName(folder.parent)} · ` : ''}${notes} note${notes === 1 ? '' : 's'} · Enter shows it in Subjects`,
-							score: s, open: () => { revealInSubjects(folder.path); ui.showPanel('core:subjects'); },
+							detail: `${folder.parent && !folder.parent.isRoot() ? `in ${placeName(folder.parent)} · ` : ''}${notes} note${notes === 1 ? '' : 's'} · Enter shows it in ${inSubjects ? 'Subjects' : 'Homebase › Files'}`,
+							score: s, open: () => {
+								if (inSubjects) { revealInSubjects(folder.path); ui.showPanel('core:subjects'); }
+								else { revealInHomebaseFiles(folder.path); ui.showPanel('core:homebase'); }
+							},
 						});
 					}
 					totals.Folders = folders.length;
@@ -248,8 +255,7 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 				results.push({
 					id: `create:${name}`, type: 'New note', title: `Create note “${name}”`, detail: `in ${placeName(parent)} · → to choose another place`, icon: 'file-plus', score: existing ? 0 : 1e6,
 					open: async (where) => {
-						const file = await createNote(app, parent, name);
-						if (file && where !== 'current') await openFileIn(app, file, where);
+						await createNote(app, parent, name, where);
 					},
 				});
 				return { results };
@@ -310,10 +316,15 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 					const s = text ? best(text, [folder.name, folder.path]) : 0;
 					if (s === null) continue;
 					const notes = folder.children.filter((c) => c instanceof TFile && c.extension === 'md').length;
+					const store = subjectsStore(app);
+					const inSubjects = !!store.kind(folder.path) || !!taggedParent(store.tags, folder.path);
 					out.push({
 						id: folder.path, type: 'Folders', title: folder.name, detail: `${folder.path} · ${notes} note${notes === 1 ? '' : 's'}`,
 						icon: 'folder', score: s,
-						open: () => { revealInSubjects(folder.path); ui.showPanel('core:subjects'); },
+						open: () => {
+							if (inSubjects) { revealInSubjects(folder.path); ui.showPanel('core:subjects'); }
+							else { revealInHomebaseFiles(folder.path); ui.showPanel('core:homebase'); }
+						},
 					});
 				}
 				for (const [tag, n] of tagCounts()) {
@@ -359,9 +370,15 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 				for (const p of docket.providers.values()) for (const pre of p.prefixes.filter(isPluginPrefix)) fixed.push(['Prefixes', pre, p.title]);
 				fixed.forEach(([type, keys, title], i) => {
 					const s = text ? best(text, [title, keys]) : 1000 - i;
-					if (s !== null) out.push({ id: `fixed:${i}`, type, title, icon: 'keyboard', score: s, hint: keys });
+					if (s !== null) {
+						out.push({
+							id: `fixed:${i}`, type, title, icon: 'keyboard', score: s, hint: keys,
+							...(type === 'Prefixes' ? { open: () => { ui.open({ query: keys }); } } : {}),
+						});
+					}
 				});
 				for (const c of commands.listCommands()) {
+					if (!commands.isAvailable(c)) continue;
 					const keys = commands.hotkeysFor(c);
 					if (!keys.length) continue;
 					const s = text ? best(text, [c.name, keys.map(formatHotkey).join(' '), c.section]) : -c.name.charCodeAt(0) / 1000;

@@ -31,7 +31,7 @@ export function registerDocket(app: App): { start(): void; get(): Docket | null 
 	add({ id: 'app:docket-shorter', name: 'Docket: make shorter', context: 'docket', hotkeys: [{ modifiers: ['Mod', 'Alt'], key: 'ArrowUp' }], when: () => !!docket?.isOpen, run: () => docket?.resize(-0.05) });
 	for (let n = 1; n <= 9; n++) {
 		add({
-			id: `app:docket-panel-${n}`, name: `Docket: show panel ${n}`, context: 'docket', hotkeys: [{ modifiers: ['Mod'], key: String(n) }],
+			id: `app:docket-panel-${n}`, name: `Docket: show panel ${n}`, hotkeys: [{ modifiers: ['Mod'], key: String(n) }],
 			when: () => !!docket?.isOpen && app.docket.orderedPanels().length >= n,
 			run: () => docket?.showPanelNumber(n),
 		});

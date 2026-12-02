@@ -285,14 +285,15 @@ button.pomo-fc-btn.pomo-fc-btn-primary {
 }
 
 .pomo-fc-filter-group {
-	flex: 1;
+	flex: 1 1 240px;
+	flex-wrap: wrap;
 	min-width: 0;
 }
 
 .pomo-fc-deck-select,
 .pomo-fc-mode-select {
-	flex: 1;
-	min-width: 0;
+	flex: 1 1 130px;
+	min-width: 110px;
 	text-overflow: ellipsis;
 	overflow: hidden;
 	white-space: nowrap;

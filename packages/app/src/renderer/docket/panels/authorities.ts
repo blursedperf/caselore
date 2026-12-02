@@ -31,6 +31,7 @@ export function sourceFromAuthority(a: Authority): Source | null {
 
 export function authoritiesPanel(app: App, docket: Docket, store: AuthorityStore, cite: (s: Source) => void): DocketPanel {
 	let filter: string | null = null;
+	let lastPath = '';
 
 	/** Every note citing `a`: notes containing its name's words (from the index), then checked exactly. */
 	const citing = async (a: Authority) => {
@@ -51,7 +52,7 @@ export function authoritiesPanel(app: App, docket: Docket, store: AuthorityStore
 			if (!found) continue;
 			const first = found.occurrences[0]!;
 			out.push({
-				id: f.path, type: 'Notes', title: f.basename, detail: `${found.occurrences.length}× · ${f.parent && !f.parent.isRoot() ? f.parent.path : ''}`, icon: 'file-text', file: f,
+				id: f.path, type: 'Notes', title: f.basename, detail: [`${found.occurrences.length}×`, f.parent && !f.parent.isRoot() ? f.parent.path : ''].filter(Boolean).join(' · '), icon: 'file-text', file: f,
 				open: async (where) => {
 					await openFileIn(app, f, where);
 					const ed = app.workspace.activeEditor?.editor;
@@ -67,6 +68,7 @@ export function authoritiesPanel(app: App, docket: Docket, store: AuthorityStore
 		render: async (el, { focus }) => {
 			const note = await currentNote(app, docket);
 			if (!note) { empty(el, 'Open a note to see the authorities it cites.'); return; }
+			if (note.file.path !== lastPath) { lastPath = note.file.path; filter = null; }
 			if (app.isLocked(note.file)) { empty(el, 'This note is locked.'); return; }
 			const decisions = await store.load();
 			const all = findAuthorities(note.text, decisions);
@@ -74,6 +76,7 @@ export function authoritiesPanel(app: App, docket: Docket, store: AuthorityStore
 
 			// Jurisdiction filter: only those that appear.
 			const present = JURISDICTIONS.filter((j) => all.some((a) => a.jurisdiction === j));
+			if (filter && !present.includes(filter as typeof present[number])) filter = null;
 			if (present.length) {
 				const bar = el.createDiv({ cls: 'docket-filter', attr: { role: 'group', 'aria-label': 'Jurisdiction' } });
 				for (const j of [null, ...present]) {
@@ -101,7 +104,13 @@ export function authoritiesPanel(app: App, docket: Docket, store: AuthorityStore
 							{ title: 'Copy name', icon: 'copy', run: () => app.host.clipboard.writeText(a.name) },
 						];
 					};
-					const r = row(sec, docket, a.name, () => go(a), {
+					const r = row(sec, docket, a.name, (where) => {
+						if (where === 'insert') {
+							docket.insertText(a.kind === 'secondary' ? a.name : `*${a.name}*`);
+							return;
+						}
+						go(a);
+					}, {
 						detail, italic: a.kind !== 'secondary', badge: `${a.confirmed ? '' : 'unconfirmed · '}${a.occurrences.length}×`, actions,
 						icon: kind === 'case' ? 'gavel' : kind === 'legislation' ? 'scroll-text' : 'book-open',
 					});

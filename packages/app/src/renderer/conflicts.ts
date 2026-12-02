@@ -43,8 +43,9 @@ export class ConflictsStore extends Events {
 		if (changed) this.trigger('change');
 	}
 
-	read(c: HostConflict): Promise<string> {
-		return this.app.host.fs.readConflict!(c.id);
+	async read(c: HostConflict): Promise<string> {
+		const raw = await this.app.host.fs.readConflict!(c.id);
+		return this.app.lock.onRead(c.path, raw);
 	}
 
 	/** Keep this device's version, the other one, or both (the other as a conflict copy beside the note). */
@@ -88,15 +89,39 @@ export class CompareModal extends Modal {
 		this.modalEl.addClass('mod-conflict');
 		contentEl.createEl('p', { cls: 'setting-item-description', text: `The sync service kept both. Choose which to keep; nothing is removed until you do.` });
 		const cols = contentEl.createDiv({ cls: 'conflict-columns' });
-		const column = (title: string, text: Promise<string>) => {
+		const makeCol = (title: string) => {
 			const col = cols.createDiv({ cls: 'conflict-column' });
 			col.createEl('h3', { text: title });
-			const pre = col.createEl('pre', { cls: 'conflict-text', text: 'Reading…', attr: { tabindex: '0' } });
-			text.then((t) => pre.setText(t), (e: unknown) => pre.setText(`Could not read it: ${e instanceof Error ? e.message : String(e)}`));
+			return col.createEl('pre', { cls: 'conflict-text', text: 'Reading…', attr: { tabindex: '0' } });
 		};
+		const leftPre = makeCol('On this device');
+		const rightPre = makeCol(`From ${c.from} · ${savedWhen(c.mtime)}`);
 		const file = this.app.vault.getFileByPath(c.path);
-		column('On this device', file ? this.app.vault.read(file) : Promise.resolve(''));
-		column(`From ${c.from} · ${savedWhen(c.mtime)}`, this.store.read(c));
+		const leftP = file ? this.app.vault.read(file) : Promise.resolve('');
+		const rightP = this.store.read(c);
+		const renderDiff = (a: string, b: string) => {
+			const aLines = a.split('\n');
+			const bLines = b.split('\n');
+			const bSet = new Set(bLines);
+			const aSet = new Set(aLines);
+			const fill = (pre: HTMLElement, lines: string[], other: Set<string>, cls: string) => {
+				pre.empty();
+				for (let i = 0; i < lines.length; i++) {
+					const line = lines[i]!;
+					const span = pre.createSpan({ cls: other.has(line) ? 'conflict-line' : `conflict-line ${cls}`, text: line + (i < lines.length - 1 ? '\n' : '') });
+					void span;
+				}
+			};
+			fill(leftPre, aLines, bSet, 'is-changed');
+			fill(rightPre, bLines, aSet, 'is-changed');
+		};
+		void Promise.allSettled([leftP, rightP]).then(([l, r]) => {
+			if (l.status === 'fulfilled' && r.status === 'fulfilled') renderDiff(l.value, r.value);
+			else {
+				leftPre.setText(l.status === 'fulfilled' ? l.value : `Could not read it: ${l.reason instanceof Error ? l.reason.message : String(l.reason)}`);
+				rightPre.setText(r.status === 'fulfilled' ? r.value : `Could not read it: ${r.reason instanceof Error ? r.reason.message : String(r.reason)}`);
+			}
+		});
 		const buttons = contentEl.createDiv({ cls: 'modal-button-container' });
 		const choose = (label: string, keep: 'mine' | 'theirs' | 'both', cta = false) => {
 			const b = buttons.createEl('button', { text: label, cls: cta ? 'mod-cta' : '' });

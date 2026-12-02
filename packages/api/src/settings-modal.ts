@@ -16,6 +16,8 @@ export class SettingsModal extends Modal {
 	constructor(app: App) {
 		super(app);
 		this.modalEl.addClass('mod-settings');
+		this.modalEl.removeAttribute('aria-labelledby');
+		this.modalEl.setAttr('aria-label', 'Settings');
 		this.titleEl.detach();
 		const bar = this.contentEl.createDiv({ cls: 'settings-titlebar' });
 		bar.createSpan({ text: 'Settings ›' });
@@ -27,7 +29,7 @@ export class SettingsModal extends Modal {
 		this.searchEl.addEventListener('keydown', (e) => {
 			if (e.key === 'Escape' && this.searchEl.value) { e.preventDefault(); e.stopPropagation(); this.searchEl.value = ''; this.search(''); }
 		});
-		this.navEl = side.createDiv({ cls: 'vertical-tab-header' });
+		this.navEl = side.createDiv({ cls: 'vertical-tab-header', attr: { role: 'tablist', 'aria-orientation': 'vertical', 'aria-label': 'Settings sections' } });
 		this.pageEl = wrap.createDiv({ cls: 'vertical-tab-content-container' });
 	}
 
@@ -51,9 +53,19 @@ export class SettingsModal extends Modal {
 			if (!tabs.length) return;
 			this.navEl.createDiv({ cls: 'vertical-tab-header-group-title', text: title });
 			for (const t of tabs) {
-				const item = this.navEl.createDiv({ cls: 'vertical-tab-nav-item', text: t.name });
-				if (t === this.current && !this.searching) item.addClass('is-active');
+				const active = t === this.current && !this.searching;
+				const item = this.navEl.createDiv({ cls: 'vertical-tab-nav-item', text: t.name, attr: { role: 'tab', tabindex: '0', 'aria-selected': String(active) } });
+				if (active) item.addClass('is-active');
 				item.addEventListener('click', () => this.openTab(t));
+				item.addEventListener('keydown', (e) => {
+					if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.openTab(t); return; }
+					if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+						e.preventDefault();
+						const items = Array.from(this.navEl.querySelectorAll<HTMLElement>('.vertical-tab-nav-item'));
+						const at = items.indexOf(item);
+						if (at >= 0) items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+					}
+				});
 			}
 		};
 		group('Options', this.coreTabs);
@@ -109,8 +121,10 @@ export class SettingsModal extends Modal {
 			if (rows.length === 0) continue;
 			found += rows.length;
 			const head = results.createDiv({ cls: 'setting-item setting-item-heading settings-search-group' });
-			const name = head.createDiv({ cls: 'setting-item-info' }).createDiv({ cls: 'setting-item-name', text: tab.name });
-			name.addEventListener('click', () => { this.searchEl.value = ''; this.searching = false; this.openTab(tab); });
+			const name = head.createDiv({ cls: 'setting-item-info' }).createDiv({ cls: 'setting-item-name', text: tab.name, attr: { role: 'button', tabindex: '0' } });
+			const openGroup = () => { this.searchEl.value = ''; this.searching = false; this.openTab(tab); };
+			name.addEventListener('click', openGroup);
+			name.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(); } });
 			for (const row of rows) results.appendChild(row);
 		}
 		if (found === 0) results.createDiv({ cls: 'settings-search-empty', text: `No settings match "${query.trim()}".` });

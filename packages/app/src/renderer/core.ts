@@ -426,7 +426,11 @@ class HotkeysTab extends SettingTab {
 		list.empty();
 		const cmds = this.app.commands;
 		const words = this.filter.toLowerCase().split(/\s+/).filter(Boolean);
-		const all = cmds.listCommands().filter((c) => { const hay = [c.name, c.section ?? '', ...(c.aliases ?? []), ...(c.keywords ?? [])].join(' ').toLowerCase(); return words.every((w) => hay.includes(w)); }).sort((a, b) => a.name.localeCompare(b.name));
+		const all = cmds.listCommands().filter((c) => {
+			if (c.id === 'app:docket') return false;
+			const hay = [c.name, c.section ?? '', ...(c.aliases ?? []), ...(c.keywords ?? [])].join(' ').toLowerCase();
+			return words.every((w) => hay.includes(w));
+		}).sort((a, b) => a.name.localeCompare(b.name));
 		if (all.length === 0) list.createDiv({ cls: 'setting-note', text: 'No commands match.' });
 		for (const cmd of all) {
 			const row = new Setting(list).setName(cmd.name).setClass('mod-hotkeys');
@@ -440,7 +444,9 @@ class HotkeysTab extends SettingTab {
 				const pill = row.controlEl.createSpan({ cls: 'hotkey-pill', text: formatHotkey(k) });
 				const x = pill.createSpan({ cls: 'hotkey-pill-remove', attr: { 'aria-label': 'Remove', role: 'button', tabindex: '0' } });
 				setIcon(x, 'x');
-				x.addEventListener('click', async () => { await cmds.setHotkeys(cmd.id, keys.filter((_, j) => j !== i)); this.renderList(list); });
+				const remove = async () => { await cmds.setHotkeys(cmd.id, keys.filter((_, j) => j !== i)); this.renderList(list); };
+				x.addEventListener('click', () => { void remove(); });
+				x.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void remove(); } });
 			}
 			if (keys.length === 0) row.controlEl.createSpan({ cls: 'hotkey-none', text: 'Blank' });
 			if (cmds.isCustomised(cmd.id)) {
@@ -449,9 +455,9 @@ class HotkeysTab extends SettingTab {
 			row.addExtraButton((b) => {
 				b.setIcon('plus').setTooltip('Add a hotkey');
 				const btn = b.extraSettingsEl;
-				btn.setAttr('tabindex', '0');
 				b.onClick(() => recordHotkey(btn, async (h) => {
-					await cmds.setHotkeys(cmd.id, [...keys, h]);
+					const label = formatHotkey(h);
+					if (!keys.some((k) => formatHotkey(k) === label)) await cmds.setHotkeys(cmd.id, [...keys, h]);
 					this.renderList(list);
 				}, () => this.renderList(list)));
 			});
@@ -532,7 +538,7 @@ function modeBadge(app: App) {
 		const view = app.workspace.activeLeaf?.view;
 		let mode = 'obiterism';
 		if (view instanceof MarkdownView) mode = view.getMode() === 'preview' ? 'read' : view.vimMode ?? 'edit';
-		else if (view && view.getViewType() !== 'empty') mode = view.getViewType().split('-').pop() ?? 'obiterism';
+		else if (view && view.getViewType() !== 'empty') mode = view.getViewType().replace(/-view$/, '').split('-').pop() ?? 'obiterism';
 		el.setText(mode);
 		el.setAttribute('aria-label', `Mode: ${mode}`);
 	};
@@ -744,7 +750,7 @@ export function registerCore(app: App): { reveal(): void } {
 		menu.addItem((i) => i.setTitle('Share…').setIcon('share').onClick(() => { void shareFile(app, file.path); }));
 	});
 	const editorCmd = (id: string, name: string, key: string, before: string, after = before) => add({
-		id, name, section: 'Edit', hotkeys: [{ modifiers: ['Mod'], key }], editorCallback: () => wrapSelection(app, before, after),
+		id, name, section: 'Edit', context: 'editor', hotkeys: [{ modifiers: ['Mod'], key }], editorCallback: () => wrapSelection(app, before, after),
 	});
 	editorCmd('editor:toggle-bold', 'Toggle bold', 'b', '**');
 	editorCmd('editor:toggle-italics', 'Toggle italics', 'i', '*');
@@ -781,13 +787,13 @@ export function registerCore(app: App): { reveal(): void } {
 	registerTemplates(app, add);
 	registerExportPdf(app, add);
 	add({
-		id: 'editor:add-property', name: 'Add a property', icon: 'list-plus', section: 'Edit', aliases: ['Add file property', 'Properties'],
+		id: 'editor:add-property', name: 'Add a property', icon: 'list-plus', section: 'Edit', context: 'editor', aliases: ['Add file property', 'Properties'],
 		hotkeys: [{ modifiers: ['Mod'], key: ';' }],
 		editorCallback: (editor: { cm: EditorView }) => addProperty(editor.cm),
 	});
 	// Tables: rows and columns from the keyboard, in a table being edited (Tab and Shift+Tab move between cells).
 	const tableCmd = (id: string, name: string, op: TableOp, hotkeys?: Hotkey[]) => add({
-		id, name, section: 'Tables', icon: 'table', hotkeys,
+		id, name, section: 'Tables', icon: 'table', context: 'editor', hotkeys,
 		when: () => { const v = activeMarkdown(); return !!v && v.getMode() === 'source' && !!tableHere(v.editor.cm.state); },
 		run: () => { const v = activeMarkdown(); if (v) tableOp(v.editor.cm, op); },
 	});

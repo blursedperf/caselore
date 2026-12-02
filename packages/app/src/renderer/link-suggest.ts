@@ -28,14 +28,14 @@ export class LinkSuggest extends EditorSuggest<Item> {
 			const name = ctx.query.slice(0, hash);
 			const want = ctx.query.slice(hash + 1).toLowerCase();
 			const file = name ? metadataCache.getFirstLinkpathDest(name, ctx.file?.path ?? '') : ctx.file;
-			if (!file) return [];
+			if (!file || this.app.isLocked(file)) return [];
 			return (metadataCache.getFileCache(file)?.headings ?? [])
 				.filter((h) => h.heading.toLowerCase().includes(want))
 				.map((h) => ({ kind: 'heading' as const, file, heading: h.heading, level: h.level }));
 		}
 		const items: Item[] = [];
 		for (const file of vault.getFiles()) {
-			if (file === ctx.file) continue;
+			if (file === ctx.file || this.app.isLocked(file)) continue;
 			const label = file.extension === 'md' ? file.path.slice(0, -3) : file.path;
 			const score = fuzzyScore(ctx.query, label);
 			if (score !== null) items.push({ kind: 'file', file, score: score + (file.extension === 'md' ? 1 : 0) });
@@ -74,11 +74,12 @@ export class LinkSuggest extends EditorSuggest<Item> {
 			const name = ctx.query.slice(0, ctx.query.indexOf('#'));
 			target = `${name}#${item.heading}`;
 		} else target = this.app.metadataCache.fileToLinktext(item.file, source);
-		// Close the link unless "]]" already follows (from auto-paired brackets or editing an old link).
+		// Close the link unless "]]" or an alias "|..." already follows (auto-paired brackets or editing an existing link).
 		const after = editor.getLine(ctx.end.line).slice(ctx.end.ch);
-		const closing = after.startsWith(']]') ? '' : ']]';
+		const hasAlias = after.startsWith('|');
+		const closing = after.startsWith(']]') || hasAlias ? '' : ']]';
 		editor.replaceRange(target + closing, ctx.start, ctx.end);
-		const ch = ctx.start.ch + target.length + 2;
+		const ch = ctx.start.ch + target.length + (hasAlias ? 0 : 2);
 		editor.setCursor({ line: ctx.start.line, ch });
 		this.close();
 	}

@@ -114,7 +114,14 @@ export function registerCustomPanels(app: App, docket: Docket): () => void {
 				const files = notesFor(e.rule, e.limit ?? 20);
 				if (!files.length) { empty(sec, 'No notes match.'); return; }
 				for (const f of files) {
-					const r = row(sec, docket, f.basename, (where) => { if (where === 'insert') return; docket.close(); void openFileIn(app, f, where); }, {
+					const r = row(sec, docket, f.basename, (where) => {
+						if (where === 'insert') {
+							docket.insertText(`[[${app.metadataCache.fileToLinktext(f, app.workspace.getActiveFile()?.path ?? '')}]]`);
+							return;
+						}
+						docket.close();
+						void openFileIn(app, f, where);
+					}, {
 						icon: 'file-text', detail: f.parent && !f.parent.isRoot() ? placeName(f.parent) : undefined, actions: () => noteActions(app, docket, f),
 					});
 					r.dataset.path = f.path;

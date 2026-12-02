@@ -1,5 +1,5 @@
 /** Pieces the Docket panels share: keyboard-reachable rows, section titles, and the note being worked on. */
-import { type App, MarkdownView, type OpenWhere, type TFile, setIcon } from '@obiterism/api';
+import { type App, MarkdownView, type OpenWhere, Platform, type TFile, setIcon } from '@obiterism/api';
 import type { EditorView } from '@codemirror/view';
 import type { ActionItem, Docket } from '../docket';
 
@@ -32,7 +32,10 @@ export function row(parent: HTMLElement, docket: Docket, title: string, run: (wh
 	if (o.italic) t.addClass('is-italic');
 	if (o.detail) text.createSpan({ cls: 'docket-option-detail', text: o.detail });
 	if (o.badge) el.createSpan({ cls: 'docket-badge', text: o.badge });
-	el.addEventListener('click', () => run('current'));
+	el.addEventListener('click', (e) => {
+		const where: Where = e.shiftKey ? 'insert' : (Platform.isMacOS ? e.metaKey : e.ctrlKey) ? 'right' : e.altKey ? 'below' : 'current';
+		run(where);
+	});
 	el.addEventListener('docket-choose', (e) => run((e as CustomEvent<Where>).detail));
 	// Right-click: the row's actions as a menu; a file's row (data-path) offers opening it first.
 	el.addEventListener('contextmenu', (e) => {

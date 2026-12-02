@@ -210,18 +210,21 @@ export class WorkspaceTabs extends WorkspaceItem {
 	constructor(workspace: Workspace) {
 		super(workspace, 'workspace-tabs');
 		this.headerEl = this.containerEl.createDiv({ cls: 'workspace-tab-header-container' });
-		this.tabsEl = this.headerEl.createDiv({ cls: 'workspace-tab-header-container-inner' });
+		this.tabsEl = this.headerEl.createDiv({ cls: 'workspace-tab-header-container-inner', attr: { role: 'tablist' } });
 		{
-			const add = this.headerEl.createDiv({ cls: 'workspace-tab-header-new-tab clickable-icon', attr: { 'aria-label': 'New tab' } });
+			const add = this.headerEl.createDiv({ cls: 'workspace-tab-header-new-tab clickable-icon', attr: { role: 'button', tabindex: '0', 'aria-label': 'New tab' } });
 			setIcon(add, 'plus');
-			add.addEventListener('click', () => {
+			const addTab = () => {
 				const leaf = this.workspace.createLeafInTabs(this);
 				this.workspace.setActiveLeaf(leaf, { focus: true });
-			});
+			};
+			add.addEventListener('click', addTab);
+			add.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); addTab(); } });
 			// Shown only when the tabs do not all fit: a menu of every tab in the pane.
-			const list = this.headerEl.createDiv({ cls: 'workspace-tab-header-tab-list clickable-icon', attr: { 'aria-label': 'All tabs in this pane' } });
+			const list = this.headerEl.createDiv({ cls: 'workspace-tab-header-tab-list clickable-icon', attr: { role: 'button', tabindex: '0', 'aria-label': 'All tabs in this pane' } });
 			setIcon(list, 'chevron-down');
 			list.addEventListener('click', () => this.showTabList(list));
+			list.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.showTabList(list); } });
 			this.headerEl.createDiv({ cls: 'workspace-tab-header-spacer' });
 		}
 		// Tabs that do not fit: the mouse wheel scrolls the strip, and its edges fade where tabs are hidden.
@@ -391,6 +394,7 @@ export class WorkspaceTabs extends WorkspaceItem {
 			const on = i === this.currentTab;
 			l.containerEl.toggle(on || this.stacked);
 			l.tabHeaderEl.toggleClass('is-active', on);
+			l.tabHeaderEl.setAttr('aria-selected', String(on));
 			l.containerEl.toggleClass('is-stack-active', this.stacked && on);
 			l.setSpine(this.stacked);
 			// Where it sticks while scrolling: after the spines before it, before the spines after it.
@@ -427,12 +431,13 @@ export class WorkspaceLeaf extends Events {
 	setSpine(on: boolean): void {
 		if (!on) { this.spineEl?.remove(); this.spineEl = null; return; }
 		if (!this.spineEl) {
-			this.spineEl = createDiv({ cls: 'workspace-leaf-spine', attr: { role: 'button', tabindex: '-1' } });
+			this.spineEl = createDiv({ cls: 'workspace-leaf-spine', attr: { role: 'button', tabindex: '0' } });
 			// Its own close button, since the tab strip (and its close buttons) is hidden while stacked.
-			const close = this.spineEl.createDiv({ cls: 'workspace-leaf-spine-close clickable-icon', attr: { 'aria-label': 'Close' } });
+			const close = this.spineEl.createDiv({ cls: 'workspace-leaf-spine-close clickable-icon', attr: { role: 'button', tabindex: '0', 'aria-label': 'Close' } });
 			setIcon(close, 'x');
 			close.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
 			close.addEventListener('click', (e) => { e.stopPropagation(); this.detach(); });
+			close.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); this.detach(); } });
 			this.spineEl.createDiv({ cls: 'workspace-leaf-spine-title' });
 			this.spineEl.addEventListener('mousedown', (e) => {
 				e.preventDefault();
@@ -440,6 +445,14 @@ export class WorkspaceLeaf extends Events {
 				if (e.button !== 0) return;
 				this.parent?.selectTab(this);
 				this.workspace.setActiveLeaf(this, { focus: true });
+			});
+			this.spineEl.addEventListener('keydown', (e) => {
+				if (e.target !== this.spineEl) return;
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					this.parent?.selectTab(this);
+					this.workspace.setActiveLeaf(this, { focus: true });
+				}
 			});
 			this.containerEl.prepend(this.spineEl);
 		}
@@ -454,7 +467,7 @@ export class WorkspaceLeaf extends Events {
 		super();
 		this.app = workspace.app;
 		this.containerEl = createDiv({ cls: 'workspace-leaf' });
-		this.tabHeaderEl = createDiv({ cls: 'workspace-tab-header', attr: { draggable: 'true' } });
+		this.tabHeaderEl = createDiv({ cls: 'workspace-tab-header', attr: { draggable: 'true', role: 'tab', tabindex: '0', 'aria-selected': 'false' } });
 		// Drag a tab: along a tab bar, onto another pane (its edges split it), or to the window's edges.
 		this.tabHeaderEl.addEventListener('dragstart', (e) => {
 			if (!e.dataTransfer) return;
@@ -465,14 +478,34 @@ export class WorkspaceLeaf extends Events {
 		this.tabHeaderEl.addEventListener('dragend', () => this.workspace.endTabDrag());
 		this.tabIconEl = this.tabHeaderEl.createDiv({ cls: 'workspace-tab-header-inner-icon' });
 		this.tabTitleEl = this.tabHeaderEl.createDiv({ cls: 'workspace-tab-header-inner-title' });
-		const close = this.tabHeaderEl.createDiv({ cls: 'workspace-tab-header-inner-close-button clickable-icon', attr: { 'aria-label': 'Close' } });
+		const close = this.tabHeaderEl.createDiv({ cls: 'workspace-tab-header-inner-close-button clickable-icon', attr: { role: 'button', tabindex: '0', 'aria-label': 'Close' } });
 		setIcon(close, 'x');
-		close.addEventListener('click', (e) => { e.stopPropagation(); this.detach(); });
+		const closeOrUnpin = (e: Event) => {
+			e.stopPropagation();
+			if (this.pinned) { this.setPinned(false); this.updateHeader(); this.workspace.requestSaveLayout(); }
+			else this.detach();
+		};
+		close.addEventListener('click', closeOrUnpin);
+		close.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeOrUnpin(e); } });
 		this.tabHeaderEl.addEventListener('mousedown', (e) => {
 			if (e.button === 1) { e.preventDefault(); this.detach(); return; }
 			if (e.button !== 0) return;
 			this.parent?.selectTab(this);
 			if (!this.isSidebar()) this.workspace.setActiveLeaf(this, { focus: true });
+		});
+		this.tabHeaderEl.addEventListener('keydown', (e) => {
+			if (e.target !== this.tabHeaderEl) return;
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				this.parent?.selectTab(this);
+				if (!this.isSidebar()) this.workspace.setActiveLeaf(this, { focus: true });
+			} else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && this.parent) {
+				e.preventDefault();
+				const list = this.parent.children;
+				const at = list.indexOf(this);
+				const next = list[(at + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length];
+				next?.tabHeaderEl.focus();
+			}
 		});
 		this.tabHeaderEl.addEventListener('contextmenu', (e) => {
 			const menu = new Menu();
@@ -617,7 +650,13 @@ export class WorkspaceLeaf extends Events {
 	updateHeader(): void {
 		setIcon(this.tabIconEl, this.view.getIcon());
 		this.tabTitleEl.setText(this.view.getDisplayText());
-		this.tabHeaderEl.setAttribute('aria-label', this.view.getDisplayText());
+		this.tabHeaderEl.setAttribute('aria-label', this.pinned ? `${this.view.getDisplayText()} (pinned)` : this.view.getDisplayText());
+		this.tabHeaderEl.toggleClass('is-pinned', this.pinned);
+		const close = this.tabHeaderEl.querySelector<HTMLElement>('.workspace-tab-header-inner-close-button');
+		if (close) {
+			setIcon(close, this.pinned ? 'pin' : 'x');
+			close.setAttribute('aria-label', this.pinned ? 'Unpin' : 'Close');
+		}
 		this.parent?.updateOverflow();
 		if (this.spineEl) this.setSpine(true);
 		if (this.view instanceof ItemView) this.view.updateTitle();

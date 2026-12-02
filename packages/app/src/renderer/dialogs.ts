@@ -1,5 +1,5 @@
 /** Small dialogs and helpers for naming, renaming and confirming (once part of the file explorer). */
-import { type App, Modal, Notice, Setting, TFile, type TAbstractFile, type TFolder } from '@obiterism/api';
+import { type App, type OpenWhere, Modal, Notice, Setting, TFile, type TAbstractFile, type TFolder } from '@obiterism/api';
 import { fillTemplate, listTemplates } from './templates';
 
 /** Ask for a name. */
@@ -38,6 +38,7 @@ export class ConfirmModal extends Modal {
 			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
 			.addButton((b) => b.setButtonText(this.action).setWarning().onClick(() => { this.close(); this.onConfirm(); }));
 	}
+	override onClose(): void { this.contentEl.empty(); }
 }
 
 /** A free path for a new file or folder named `base` in `folder`. */
@@ -81,7 +82,7 @@ export function notePlaces(app: App, archive: string): TFolder[] {
  * Make a note called `name` in `folder` and open it. `content` gives a new note its text (a template, given the
  * note's name); a cursor mark (\u2038) in it is where the cursor goes.
  */
-export async function createNote(app: App, folder: TFolder, name: string, where: 'current' | 'tab' = 'current', content?: (title: string) => string | Promise<string>): Promise<TFile | null> {
+export async function createNote(app: App, folder: TFolder, name: string, where: OpenWhere | 'tab' = 'current', content?: (title: string) => string | Promise<string>): Promise<TFile | null> {
 	const clean = name.trim().replace(/\.md$/i, '');
 	if (!clean) return null;
 	if (/[\\/:]/.test(clean)) { new Notice('A name cannot contain / \\ or :'); return null; }
@@ -91,7 +92,12 @@ export async function createNote(app: App, folder: TFolder, name: string, where:
 	const at = text.indexOf('\u2038');
 	const file = existing ?? await app.vault.create(path, text.replace('\u2038', ''));
 	if (existing) new Notice(`“${clean}” is already there: opened it.`);
-	await app.workspace.getLeaf(where === 'tab' ? 'tab' : false).openFile(file);
+	const leaf = where === 'right'
+		? app.workspace.getLeaf('split', 'vertical')
+		: where === 'below'
+			? app.workspace.getLeaf('split', 'horizontal')
+			: app.workspace.getLeaf(where === 'tab' ? 'tab' : false);
+	await leaf.openFile(file);
 	if (at !== -1) {
 		const editor = app.workspace.activeEditor?.editor;
 		if (editor && app.workspace.getActiveFile() === file) { editor.setCursor(editor.offsetToPos(at)); editor.focus(); }

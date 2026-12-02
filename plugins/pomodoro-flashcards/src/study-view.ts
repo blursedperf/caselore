@@ -670,9 +670,20 @@ export class FlashcardStudyView extends ItemView {
 			cls: "pomo-fc-side-label",
 			text: "QUESTION",
 		});
+		const wireLinks = (container: HTMLElement) => {
+			container.addEventListener("click", (evt) => {
+				const link = (evt.target as HTMLElement | null)?.closest<HTMLAnchorElement>("a.internal-link");
+				if (!link) return;
+				evt.preventDefault();
+				evt.stopPropagation();
+				const href = link.dataset.href ?? link.getAttribute("href") ?? "";
+				if (href) void this.app.workspace.openLinkText(href, card.sourcePath, evt.ctrlKey || evt.metaKey ? "tab" : false);
+			});
+		};
 		const questionContent = questionSection.createDiv({
 			cls: "pomo-fc-markdown-body",
 		});
+		wireLinks(questionContent);
 		void MarkdownRenderer.render(
 			this.app,
 			makeOfflineMarkdown(card.question),
@@ -721,6 +732,7 @@ export class FlashcardStudyView extends ItemView {
 			const answerContent = answerSection.createDiv({
 				cls: "pomo-fc-markdown-body",
 			});
+			wireLinks(answerContent);
 			void MarkdownRenderer.render(
 				this.app,
 				makeOfflineMarkdown(card.answer),

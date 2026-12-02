@@ -47,6 +47,8 @@ export class Docket {
 	/** Results in display order, or the actions of one result. */
 	private items: SearchResult[] = [];
 	private actions: ActionItem[] | null = null;
+	private allActions: ActionItem[] | null = null;
+	private savedQuery: string | null = null;
 	private actionsOf: SearchResult | null = null;
 	private selected = 0;
 	private panelId: string;
@@ -71,11 +73,12 @@ export class Docket {
 		setIcon(handleBtn.createSpan({ cls: 'docket-handle-icon' }), 'chevron-down');
 		handleBtn.createSpan({ text: 'Docket' });
 		handleBtn.createEl('kbd', { cls: 'docket-handle-key', text: this.shortcutText(), attr: { 'data-docket-key': 'handle' } });
-		handleBtn.addEventListener('click', () => this.toggle());
+		handleBtn.addEventListener('click', () => { if (this.opened) this.close(true); else this.open(); });
 
 		this.el = createDiv({ cls: 'docket', attr: { role: 'dialog', 'aria-label': 'Docket', hidden: '' } });
 		const head = this.el.createDiv({ cls: 'docket-head' });
-		this.prefixEl = head.createSpan({ cls: 'docket-prefix', attr: { 'aria-hidden': 'true' } });
+		this.prefixEl = head.createEl('button', { cls: 'docket-prefix', attr: { type: 'button', 'aria-label': 'Choose search mode', 'aria-haspopup': 'menu' } });
+		this.prefixEl.addEventListener('click', () => this.showPrefixMenu());
 		this.inputEl = head.createEl('input', {
 			cls: 'docket-input',
 			attr: {
@@ -93,6 +96,8 @@ export class Docket {
 		const body = this.el.createDiv({ cls: 'docket-body' });
 		this.resultsEl = body.createDiv({ cls: 'docket-results', attr: { id: 'docket-results', role: 'listbox', 'aria-label': 'Results', tabindex: '-1', hidden: '' } });
 		this.panelEl = body.createDiv({ cls: 'docket-panel', attr: { role: 'tabpanel', tabindex: '-1' } });
+		this.resultsEl.addEventListener('scroll', () => this.updateScrollFade(this.resultsEl), { passive: true });
+		this.panelEl.addEventListener('scroll', () => this.updateScrollFade(this.panelEl), { passive: true });
 		const foot = this.el.createDiv({ cls: 'docket-foot', attr: { 'aria-hidden': 'true' } });
 		const mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
 		for (const [k, t] of [['↑↓', 'move'], ['↵', 'open'], [`${mod}↵`, 'right'], [Platform.isMacOS ? '⌥↵' : 'Alt+↵', 'below'], [Platform.isMacOS ? '⇧↵' : 'Shift+↵', 'insert'], ['→', 'actions'], ['← →', 'panels (empty search)'], ['Esc', 'back']] as const) {
@@ -110,7 +115,18 @@ export class Docket {
 		this.applyMode();
 		this.applyHeight();
 
-		this.inputEl.addEventListener('input', () => { this.actions = null; this.actionsOf = null; if (!this.inputEl.value) this.only = null; void this.update(); });
+		this.inputEl.addEventListener('input', () => {
+			if (this.allActions) {
+				const q = this.inputEl.value.trim().toLowerCase();
+				this.actions = q ? this.allActions.filter((a) => a.title.toLowerCase().includes(q)) : this.allActions;
+				this.renderActions();
+				return;
+			}
+			this.actions = null;
+			this.actionsOf = null;
+			if (!this.inputEl.value) this.only = null;
+			void this.update();
+		});
 		this.el.addEventListener('keydown', (e) => this.onKey(e));
 		this.el.addEventListener('focusin', (e) => {
 			app.docketOpen = true;
@@ -215,6 +231,8 @@ export class Docket {
 		this.only = null;
 		this.custom = null;
 		this.actions = null;
+		this.allActions = null;
+		this.savedQuery = null;
 		this.actionsOf = null;
 		this.renderTabs();
 		void this.update();
@@ -354,6 +372,54 @@ export class Docket {
 	private applyHeight(h = clampHeight(Number(this.app.config.docketHeight || 0.35))): void {
 		this.el.style.setProperty('--docket-height', `${Math.round(h * 100)}vh`);
 		this.resizeEl.setAttribute('aria-valuenow', String(Math.round(h * 100)));
+		this.syncScrollFades();
+	}
+
+	private updateScrollFade(el: HTMLElement): void {
+		const more = !el.hasAttribute('hidden') && el.scrollHeight - el.scrollTop - el.clientHeight > 4;
+		el.toggleClass('has-more-below', more);
+	}
+
+	private syncScrollFades(): void {
+		requestAnimationFrame(() => {
+			this.updateScrollFade(this.resultsEl);
+			this.updateScrollFade(this.panelEl);
+		});
+	}
+
+	/** Open a menu of search prefixes at the prefix pill, for mouse discoverability. */
+	private showPrefixMenu(): void {
+		const menu = new Menu();
+		const pick = (prefix: string) => () => {
+			this.only = null;
+			this.custom = null;
+			this.actions = null;
+			this.allActions = null;
+			this.savedQuery = null;
+			this.actionsOf = null;
+			this.inputEl.value = prefix;
+			void this.update();
+			this.inputEl.focus();
+		};
+		const entries: [string, string][] = [
+			['', 'All'],
+			['>', '>  Commands'],
+			['#', '#  Folders & tags'],
+			['/', '/  Headings'],
+			['@', '@  Authorities'],
+			['+', '+  New note'],
+		];
+		for (const pre of [...new Set(this.pluginPrefixes())]) {
+			const title = this.providerFor(pre)?.title ?? 'Plugin';
+			entries.push([pre, `${pre}  ${title}`]);
+		}
+		entries.push(['?', '?  Shortcuts']);
+		for (const [pre, label] of entries) {
+			menu.addItem((i) => i.setTitle(label).onClick(pick(pre)));
+		}
+		const r = this.prefixEl.getBoundingClientRect();
+		menu.onHide(() => { if (this.opened && !this.el.contains(document.activeElement)) this.focusZone('input'); });
+		menu.showAtPosition({ x: r.left, y: r.bottom + 2 });
 	}
 
 	private startResize(e: MouseEvent): void {
@@ -391,6 +457,8 @@ export class Docket {
 		void this.app.setConfig('docketPanel', id);
 		this.inputEl.value = '';
 		this.actions = null;
+		this.allActions = null;
+		this.savedQuery = null;
 		this.actionsOf = null;
 		this.custom = null;
 		this.renderTabs();
@@ -403,11 +471,23 @@ export class Docket {
 		return cm?.dom.isConnected ? cm : null;
 	}
 
+	/** Insert `text` into the target editor (Shift+Enter / Shift+Click) and close the Docket. */
+	insertText(text: string): boolean {
+		const cm = this.targetEditor;
+		if (!cm) { new Notice('Open a note in editing view to insert a link.'); return false; }
+		this.close();
+		cm.dispatch(cm.state.replaceSelection(text));
+		cm.focus();
+		return true;
+	}
+
 	/** Show a list of results under a title (typing filters it); Esc returns to where it was. */
 	showList(title: string, items: SearchResult[]): void {
 		if (!this.opened) this.open();
 		this.custom = { title, items };
 		this.actions = null;
+		this.allActions = null;
+		this.savedQuery = null;
 		this.actionsOf = null;
 		this.inputEl.value = '';
 		void this.update();
@@ -417,6 +497,9 @@ export class Docket {
 	/** Show a list of actions (for a panel item); Esc or ← returns to the panel. */
 	showActionList(title: string, actions: ActionItem[]): void {
 		if (!actions.length) return;
+		this.savedQuery = this.inputEl.value;
+		this.inputEl.value = '';
+		this.allActions = actions;
 		this.actions = actions;
 		this.actionsOf = { id: 'docket:panel', type: '', title };
 		this.renderActions();
@@ -503,9 +586,12 @@ export class Docket {
 				showActions: (title, actions) => this.showActionList(title, actions),
 				close: () => this.close(),
 			};
-			return Promise.resolve(panel.render(this.panelEl, { focus: this.panelFocus, ui })).catch(() => console.error(`Docket panel ${panel.id} failed`));
+			return Promise.resolve(panel.render(this.panelEl, { focus: this.panelFocus, ui }))
+				.catch(() => console.error(`Docket panel ${panel.id} failed`))
+				.finally(() => this.syncScrollFades());
 		} catch {
 			console.error(`Docket panel ${panel.id} failed`);
+			this.syncScrollFades();
 			return Promise.resolve();
 		}
 	}
@@ -641,6 +727,7 @@ export class Docket {
 		if (!this.items.length) this.resultsEl.createDiv({ cls: 'docket-empty', text: this.emptyText(prefix) });
 		this.resultsEl.scrollTop = 0;
 		this.select(0, false); // the first row is in view: no need to make the browser lay out to scroll
+		this.syncScrollFades();
 		const n = this.items.length;
 		this.liveEl.setText(n ? `${n} result${n === 1 ? '' : 's'}` : this.emptyText(prefix));
 	}
@@ -729,11 +816,7 @@ export class Docket {
 		if (where === 'insert') {
 			const text = r.insert?.() ?? null;
 			if (!text) { new Notice(`"${r.title}" cannot be inserted as a link.`); return; }
-			const cm = this.saved?.cm;
-			if (!cm?.dom.isConnected) { new Notice('Open a note in editing view to insert a link.'); return; }
-			this.close();
-			cm.dispatch(cm.state.replaceSelection(text));
-			cm.focus();
+			this.insertText(text);
 			return;
 		}
 		if (!r.open) return;
@@ -754,6 +837,9 @@ export class Docket {
 		if (!r || this.actions || r.id.startsWith('docket:more:')) return false;
 		const list = this.resultActions(r);
 		if (!list.length) return false;
+		this.savedQuery = this.inputEl.value;
+		this.inputEl.value = '';
+		this.allActions = list;
 		this.actions = list;
 		this.actionsOf = r;
 		this.renderActions();
@@ -803,19 +889,22 @@ export class Docket {
 		head.createSpan({ cls: 'docket-group-more', text: '← back' });
 		list.forEach((a, i) => this.renderOption(group, i, a.title, undefined, a.icon));
 		this.select(0);
+		this.syncScrollFades();
 		this.liveEl.setText(`${title}: ${list.length} actions`);
 	}
 
 	private leaveActions(): void {
 		const of = this.actionsOf;
+		const prevQuery = this.savedQuery;
+		this.actions = null;
+		this.allActions = null;
+		this.savedQuery = null;
+		this.actionsOf = null;
+		if (prevQuery !== null) this.inputEl.value = prevQuery;
 		if (of?.id === 'docket:panel') {
-			this.actions = null;
-			this.actionsOf = null;
 			void this.update().then(() => this.focusZone('panel'));
 			return;
 		}
-		this.actions = null;
-		this.actionsOf = null;
 		void this.update().then(() => this.select(Math.max(0, this.items.findIndex((r) => r.id === of?.id && r.type === of?.type))));
 	}
 
@@ -901,7 +990,18 @@ export class Docket {
 			case 'ArrowLeft':
 				if (zone === 'panel') {
 					const el = document.activeElement as HTMLElement | null;
-					if (e.key === 'ArrowRight' && !e.altKey && el?.dataset.docketActions !== undefined) { handled(); el.dispatchEvent(new CustomEvent('docket-actions')); }
+					if (el && /^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+					if (e.key === 'ArrowRight' && !e.altKey && el?.dataset.docketActions !== undefined) { handled(); el.dispatchEvent(new CustomEvent('docket-actions')); return; }
+					if (e.key === 'ArrowLeft' && !e.altKey && el) {
+						if (el.getAttribute('aria-expanded') === 'true') { handled(); el.click(); return; }
+						const path = el.dataset.path;
+						const slash = path ? path.lastIndexOf('/') : -1;
+						if (slash > 0) {
+							const parentPath = path!.slice(0, slash);
+							const parentRow = Array.from(this.panelEl.querySelectorAll<HTMLElement>('[data-docket-item][data-path]')).find((row) => row.dataset.path === parentPath);
+							if (parentRow) { handled(); parentRow.focus({ preventScroll: true }); revealInList(this.panelEl, parentRow); }
+						}
+					}
 					return;
 				}
 				if (zone === 'tabs') {

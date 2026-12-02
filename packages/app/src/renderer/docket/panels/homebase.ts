@@ -93,6 +93,10 @@ function countFiles(folder: TFolder): number {
 	return n;
 }
 
+let pendingFilesReveal: string | null = null;
+/** Reveal `path` in Homebase › Files the next time it renders. */
+export function revealInHomebaseFiles(path: string): void { pendingFilesReveal = path; }
+
 /**
  * The homebase's files and folders as they are on disk (the Files section of Homebase): everything, not only
  * the units. Folders first, A–Z; Enter opens a file or opens and closes a folder; → for actions, including
@@ -117,7 +121,7 @@ export function filesTree(app: App, docket: Docket, parent: HTMLElement, open: S
 			app.vault.createFolder(path).then(() => {
 				if (!folder.isRoot()) open.add(folder.path);
 				open.add(path);
-				docket.showPanel('core:homebase');
+				void docket.refreshPanel();
 			}).catch((e: unknown) => new Notice(e instanceof Error ? e.message : String(e)));
 		}).open();
 	};
@@ -182,7 +186,10 @@ export function filesTree(app: App, docket: Docket, parent: HTMLElement, open: S
 		for (const f of files) {
 			const locked = app.isLocked(f);
 			const r = row(parent, docket, f.extension === 'md' ? f.basename : f.name, (where) => {
-				if (where === 'insert') return;
+				if (where === 'insert') {
+					docket.insertText(`[[${app.metadataCache.fileToLinktext(f, app.workspace.getActiveFile()?.path ?? '')}]]`);
+					return;
+				}
 				docket.close();
 				void openFileIn(app, f, where);
 			}, {
@@ -244,6 +251,11 @@ export function homebasePanel(app: App, docket: Docket): DocketPanel {
 				followed = current.path;
 				const parts = current.path.split('/');
 				for (let i = 1; i < parts.length; i++) filesOpen.add(parts.slice(0, i).join('/'));
+			}
+			if (pendingFilesReveal) {
+				const parts = pendingFilesReveal.split('/');
+				for (let i = 1; i <= parts.length; i++) filesOpen.add(parts.slice(0, i).join('/'));
+				pendingFilesReveal = null;
 			}
 			filesTree(app, docket, section(el, 'Files', app.vault.getFiles().length), filesOpen);
 

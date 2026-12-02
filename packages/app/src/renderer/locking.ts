@@ -252,10 +252,20 @@ export function registerLocking(app: App): void {
 			await lock.removeNoteLock(f).then(() => new Notice(`“${f.basename}” is no longer locked.`)).catch(report);
 		},
 	});
+	const hasAttachments = (folder: TFolder | null | undefined): boolean => {
+		if (!folder) return false;
+		const prefix = `${folder.path}/`;
+		return app.vault.getFiles().some((f) => f.path.startsWith(prefix) && f.extension !== 'md');
+	};
 	add({
 		id: 'app:lock-folder', name: 'Lock folder', icon: 'folder-lock', aliases: ['Lock subject', 'Lock topic'],
 		when: (ctx) => { const f = folderArg(ctx.args); return !!f && !f.isRoot() && !lock.isFolderLocked(f); },
-		confirm: (ctx) => `Lock “${folderArg(ctx.args)?.name}”? Every note in it, and every new note made in it, is encrypted on disk.`, confirmAction: 'Lock folder',
+		confirm: (ctx) => {
+			const f = folderArg(ctx.args);
+			const extra = hasAttachments(f) ? ' Attachments (PDFs, pictures, recordings) are not encrypted.' : '';
+			return `Lock “${f?.name}”? Every note in it, and every new note made in it, is encrypted on disk.${extra}`;
+		},
+		confirmAction: 'Lock folder',
 		run: async (ctx) => {
 			const f = folderArg(ctx.args)!;
 			if (!(await ready())) return;

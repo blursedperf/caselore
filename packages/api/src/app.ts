@@ -212,9 +212,13 @@ export class Commands {
 		const where = this.keyContexts();
 		// Commands for where the keyboard is (the Docket, the editor) before global ones with the same keys.
 		const ordered = Object.values(this.commands).sort((a, b) => ((a.context ?? 'global') === 'global' ? 1 : 0) - ((b.context ?? 'global') === 'global' ? 1 : 0));
+		let claimedByDocket = false;
 		for (const cmd of ordered) {
-			if (!where.has(cmd.context ?? 'global')) continue;
+			const ctx = cmd.context ?? 'global';
+			if (!where.has(ctx)) continue;
 			if (!this.hotkeysFor(cmd).some((h) => hotkeyString(h, platform()) === pressed)) continue;
+			if (ctx === 'global' && claimedByDocket) continue;
+			if (ctx === 'docket') claimedByDocket = true;
 			if (this.executeCommand(cmd)) {
 				e.preventDefault();
 				e.stopPropagation();
@@ -687,7 +691,7 @@ export class App extends Events {
 				return s.handleKey(k, new KeyboardEvent('keydown', { key: k }));
 			},
 		});
-		return ['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].map(key);
+		return ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].map(key);
 	}
 
 	/** After each edit or cursor move: open, update or close suggestion popups. */

@@ -5,7 +5,7 @@
  * Esc goes back to the list of kinds. The AGLC4 plugin's tools (problems, bibliography, page preview)
  * are listed too.
  */
-import { type App, CITATION_STYLES, type CitationStyle, type DocketPanel, type Source, type SourceKind, footnoteChanges, planCitation } from '@obiterism/api';
+import { type App, CITATION_STYLES, type CitationStyle, type DocketPanel, Notice, type Source, type SourceKind, footnoteChanges, planCitation } from '@obiterism/api';
 import type { Docket } from '../docket';
 import { currentNote, empty, row, section } from './common';
 
@@ -92,24 +92,31 @@ export function citePanel(app: App, docket: Docket): CitePanel {
 				first ??= input;
 			}
 			field('pinpoint', `Pinpoint (${def.pinpoint})`, { value: pin, set: (v) => { pin = v; } });
+			const actions = form.createDiv({ cls: 'docket-form-actions' });
+			const backBtn = actions.createEl('button', { text: 'Back', attr: { type: 'button' } });
+			const submitBtn = actions.createEl('button', { cls: 'mod-cta', text: note?.cm ? 'Insert citation' : 'Copy citation', attr: { type: 'submit' } });
 			update();
 
-			form.addEventListener('submit', (e) => e.preventDefault());
-			form.addEventListener('keydown', (e) => {
-				if (e.key === 'Escape') {
-					e.preventDefault();
-					e.stopPropagation();
-					kind = null;
-					void docket.refreshPanel(0);
+			const goBack = () => {
+				kind = null;
+				void docket.refreshPanel(0);
+			};
+			const submit = () => {
+				const missing = st.missing(source());
+				if (missing.length) {
+					const elMiss = preview.querySelector<HTMLElement>('.docket-preview-missing');
+					if (elMiss) { elMiss.removeClass('is-flash'); void elMiss.offsetWidth; elMiss.addClass('is-flash'); }
 					return;
 				}
-				if (e.key !== 'Enter' || e.isComposing) return;
-				e.preventDefault();
-				e.stopPropagation();
-				const missing = st.missing(source());
-				if (missing.length) { preview.querySelector('.docket-preview-missing')?.addClass('is-flash'); return; }
 				const cm = note?.cm;
-				if (!cm) return;
+				if (!cm) {
+					const body = st.full(source(), pin);
+					void app.host.clipboard.writeText(body);
+					new Notice('Citation copied to clipboard.');
+					docket.close();
+					kind = null;
+					return;
+				}
 				const text = cm.state.doc.toString();
 				const at = cm.state.selection.main.head;
 				const plan = planCitation(st, text, at, source(), pin);
@@ -118,6 +125,23 @@ export function citePanel(app: App, docket: Docket): CitePanel {
 				cm.dispatch({ changes, selection: { anchor: at + `[^${label}]`.length }, scrollIntoView: true });
 				cm.focus();
 				kind = null;
+			};
+
+			backBtn.addEventListener('click', goBack);
+			submitBtn.addEventListener('click', (e) => { e.preventDefault(); submit(); });
+			form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
+			form.addEventListener('keydown', (e) => {
+				if (e.key === 'Escape') {
+					e.preventDefault();
+					e.stopPropagation();
+					goBack();
+					return;
+				}
+				if (e.key !== 'Enter' || e.isComposing) return;
+				if (e.target === backBtn) return;
+				e.preventDefault();
+				e.stopPropagation();
+				submit();
 			});
 			if (focusForm) { focusForm = false; window.setTimeout(() => first?.focus(), 0); }
 		},

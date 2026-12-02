@@ -634,7 +634,22 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 
 	/** Scroll to "#Heading" (or "#^block") in this note. */
 	scrollToSubpath(subpath: string): void {
-		const heading = subpath.replace(/^#/, '').trim().toLowerCase();
+		const raw = subpath.replace(/^#/, '').trim();
+		if (raw.startsWith('^')) {
+			const id = raw.slice(1).trim();
+			if (!id) return;
+			const re = new RegExp(`(?:^|\\s)\\^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+			for (let line = 0; line < this.editor.lineCount(); line++) {
+				if (re.test(this.editor.getLine(line))) {
+					const pos = { line, ch: 0 };
+					this.editor.setCursor(pos);
+					this.editor.scrollIntoView({ from: pos, to: pos }, true);
+					return;
+				}
+			}
+			return;
+		}
+		const heading = raw.toLowerCase();
 		const cache = this.file ? this.app.metadataCache.getFileCache(this.file) : null;
 		const h = cache?.headings?.find((x) => x.heading.trim().toLowerCase() === heading);
 		if (!h) return;

@@ -43,10 +43,15 @@ export class TaskIndex extends Component {
 				const tasks = this.byPath.get(oldPath);
 				if (!tasks) return;
 				this.byPath.delete(oldPath);
-				if (file instanceof TFile && !isExcluded(file.path, this.getExcluded())) {
+				if (file instanceof TFile && !isExcluded(file.path, this.getExcluded()) && !this.app.isLocked?.(file)) {
 					this.byPath.set(file.path, tasks.map((t) => ({ ...t, path: file.path })));
 				}
 				this.notify();
+			})
+		);
+		this.registerEvent(
+			this.app.on("lock-change", () => {
+				void this.rebuild();
 			})
 		);
 	}
@@ -75,7 +80,7 @@ export class TaskIndex extends Component {
 		const next = new Map<string, Task[]>();
 		const excluded = this.getExcluded();
 		for (const file of this.app.vault.getMarkdownFiles()) {
-			if (isExcluded(file.path, excluded)) continue;
+			if (isExcluded(file.path, excluded) || this.app.isLocked?.(file)) continue;
 			const cache = this.app.metadataCache.getFileCache(file);
 			if (cache && !cache.listItems?.some((li) => li.task !== undefined)) continue;
 			try {
@@ -92,6 +97,10 @@ export class TaskIndex extends Component {
 
 	private update(file: TFile, data: string, cache: CachedMetadata): void {
 		if (file.extension !== "md" || isExcluded(file.path, this.getExcluded())) return;
+		if (this.app.isLocked?.(file)) {
+			if (this.byPath.delete(file.path)) this.notify();
+			return;
+		}
 		const had = this.byPath.has(file.path);
 		if (!cache.listItems?.some((li) => li.task !== undefined)) {
 			if (had) {

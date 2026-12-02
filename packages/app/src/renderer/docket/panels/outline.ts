@@ -46,7 +46,10 @@ export function outlinePanel(app: App, docket: Docket): DocketPanel {
 			const min = Math.min(...heads.map((h) => h.level));
 			heads.forEach((h, i) => {
 				const r = row(sec, docket, plainHeading(h.text), (where) => {
-					if (where === 'insert') return;
+					if (where === 'insert') {
+						docket.insertText(`[[#${h.text}]]`);
+						return;
+					}
 					docket.close();
 					if (where === 'current' && cm) jumpTo(cm, lineStart(h.line));
 					else void openFileIn(app, file, where, `#${h.text}`);

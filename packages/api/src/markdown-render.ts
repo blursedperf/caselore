@@ -257,7 +257,8 @@ async function renderEmbed(app: App, a: HTMLAnchorElement, dest: TFile, target: 
 		box.createDiv({ cls: 'markdown-embed-file', text: `${dest.extension.toUpperCase()} · ${(dest.stat.size / 1024).toFixed(0)} KB` });
 		return;
 	}
-	if (depth >= 3 || dest.path === sourcePath) {
+	const hash = target.indexOf('#');
+	if (depth >= 3 || (dest.path === sourcePath && (hash === -1 || depth > 0))) {
 		box.createDiv({ cls: 'markdown-embed-content u-muted', text: depth >= 3 ? 'Embedded too deeply to show here.' : 'A note cannot embed itself.' });
 		return;
 	}
@@ -268,12 +269,30 @@ async function renderEmbed(app: App, a: HTMLAnchorElement, dest: TFile, target: 
 		return;
 	}
 	let text = await app.vault.cachedRead(dest);
-	const hash = target.indexOf('#');
-	if (hash !== -1 && target[hash + 1] !== '^') {
+	if (hash !== -1 && target[hash + 1] === '^') {
+		const blockId = target.slice(hash + 2).trim();
+		const block = blockOf(text, blockId);
+		if (block === null) { box.createDiv({ cls: 'markdown-embed-content u-muted', text: `No block "^${blockId}" in ${dest.basename}.` }); return; }
+		text = block;
+	} else if (hash !== -1) {
 		const section = sectionOf(text, target.slice(hash + 1));
 		if (section === null) { box.createDiv({ cls: 'markdown-embed-content u-muted', text: `No heading "${target.slice(hash + 1)}" in ${dest.basename}.` }); return; }
 		text = section;
 	}
 	const content = box.createDiv({ cls: 'markdown-embed-content' });
 	await MarkdownRenderer.render(app, text, content, dest.path, component, depth + 1);
+}
+
+/** Extract the paragraph or list item tagged with `^id` at the end of a line. */
+function blockOf(markdown: string, id: string): string | null {
+	if (!id) return null;
+	const lines = markdown.split('\n');
+	const re = new RegExp(`(?:^|\\s)\\^${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+	const idx = lines.findIndex((l) => re.test(l));
+	if (idx === -1) return null;
+	let start = idx;
+	while (start > 0 && lines[start - 1]!.trim() !== '' && !/^#{1,6}\s/.test(lines[start - 1]!)) start--;
+	let end = idx;
+	while (end + 1 < lines.length && lines[end + 1]!.trim() !== '' && !/^#{1,6}\s/.test(lines[end + 1]!)) end++;
+	return lines.slice(start, end + 1).join('\n').replace(re, '').trim();
 }

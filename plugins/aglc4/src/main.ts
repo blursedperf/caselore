@@ -1066,8 +1066,8 @@ export default class Aglc4Plugin extends Plugin {
 			const existing = this.app.vault.getAbstractFileByPath(path);
 			let kept = false;
 			if (existing instanceof TFile) {
-				// Keep the file being replaced. If that fails, do not replace it.
-				if (this.history.enabled) {
+				// Keep the file being replaced (never snapshot exports of locked notes into unencrypted history).
+				if (this.history.enabled && !this.app.isEncrypted?.(file)) {
 					const old = format === 'html' ? await this.app.vault.read(existing) : await this.app.vault.readBinary(existing);
 					if (!(await this.history.snapshot(path, old, { label: 'Before exporting again' }))) {
 						new Notice(`Export cancelled: a copy of the existing ${path} could not be kept, so it was not replaced.`);

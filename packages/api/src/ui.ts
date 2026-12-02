@@ -51,6 +51,8 @@ export function topModal(): Modal | null {
 	return openModals[openModals.length - 1] ?? null;
 }
 
+let uiId = 0;
+
 /** A dialog over the app. Subclasses fill `contentEl` in `onOpen()`. */
 export class Modal {
 	app: App;
@@ -66,13 +68,14 @@ export class Modal {
 
 	constructor(app: App) {
 		this.app = app;
+		const titleId = `ob-modal-title-${++uiId}`;
 		this.containerEl = createDiv({ cls: 'modal-container' });
 		this._bgEl = this.containerEl.createDiv({ cls: 'modal-bg' });
-		this.modalEl = this.containerEl.createDiv({ cls: 'modal', attr: { role: 'dialog', 'aria-modal': 'true' } });
-		const close = this.modalEl.createDiv({ cls: 'modal-close-button', attr: { 'aria-label': 'Close' } });
+		this.modalEl = this.containerEl.createDiv({ cls: 'modal', attr: { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, tabindex: '-1' } });
+		const close = this.modalEl.createEl('button', { cls: 'clickable-icon modal-close-button', attr: { type: 'button', 'aria-label': 'Close' } });
 		setIcon(close, 'x');
 		close.addEventListener('click', () => this.close());
-		this.titleEl = this.modalEl.createDiv({ cls: 'modal-title' });
+		this.titleEl = this.modalEl.createDiv({ cls: 'modal-title', attr: { id: titleId } });
 		this.contentEl = this.modalEl.createDiv({ cls: 'modal-content' });
 		this._bgEl.addEventListener('click', () => this.close());
 	}
@@ -120,12 +123,33 @@ export class Modal {
 
 	/** Keys while this is the top dialog. */
 	protected onKey(e: KeyboardEvent): void {
+		if (!this.containerEl.isConnected) { this.close(); return; }
 		if (topModal() !== this) return;
 		if ((e.target as HTMLElement | null)?.closest?.('.is-recording-hotkey')) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
 			e.stopPropagation();
 			this.close();
+			return;
+		}
+		if (e.key === 'Tab') {
+			const focusable = Array.from(this.modalEl.querySelectorAll<HTMLElement>(
+				'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+			)).filter((el) => el.offsetParent !== null || el === document.activeElement);
+			if (focusable.length === 0) {
+				e.preventDefault();
+				this.modalEl.focus();
+				return;
+			}
+			const first = focusable[0]!;
+			const last = focusable[focusable.length - 1]!;
+			const active = document.activeElement as HTMLElement | null;
+			if (e.shiftKey) {
+				if (!active || active === first || !this.modalEl.contains(active)) { e.preventDefault(); last.focus(); }
+			} else if (!active || active === last || !this.modalEl.contains(active)) {
+				e.preventDefault();
+				first.focus();
+			}
 		}
 	}
 }
@@ -145,16 +169,26 @@ export abstract class SuggestModal<T> extends Modal {
 	private _items: T[] = [];
 	private _selected = 0;
 	private _generation = 0;
+	private _listId: string;
 
 	constructor(app: App) {
 		super(app);
+		this._listId = `ob-suggest-list-${++uiId}`;
 		this.modalEl.addClass('prompt');
+		this.modalEl.removeAttribute('aria-labelledby');
+		this.modalEl.setAttr('aria-label', 'Search');
 		this.containerEl.addClass('mod-prompt');
 		this.titleEl.detach();
 		this.modalEl.querySelector('.modal-close-button')?.detach();
 		const inputWrap = this.modalEl.createDiv({ cls: 'prompt-input-container' });
-		this.inputEl = inputWrap.createEl('input', { cls: 'prompt-input', attr: { type: 'text', spellcheck: 'false', enterkeyhint: 'done' } });
-		this.resultContainerEl = this.modalEl.createDiv({ cls: 'prompt-results' });
+		this.inputEl = inputWrap.createEl('input', {
+			cls: 'prompt-input',
+			attr: {
+				type: 'text', spellcheck: 'false', enterkeyhint: 'done',
+				role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'true', 'aria-controls': this._listId,
+			},
+		});
+		this.resultContainerEl = this.modalEl.createDiv({ cls: 'prompt-results', attr: { id: this._listId, role: 'listbox' } });
 		this._instructionsEl = this.modalEl.createDiv({ cls: 'prompt-instructions' });
 		this._instructionsEl.hide();
 		this.contentEl.detach();
@@ -164,6 +198,7 @@ export abstract class SuggestModal<T> extends Modal {
 
 	setPlaceholder(placeholder: string): void {
 		this.inputEl.placeholder = placeholder;
+		this.modalEl.setAttr('aria-label', placeholder || 'Search');
 	}
 
 	setInstructions(instructions: Instruction[]): void {
@@ -198,11 +233,12 @@ export abstract class SuggestModal<T> extends Modal {
 		this._selected = 0;
 		this.resultContainerEl.empty();
 		if (this._items.length === 0) {
+			this.inputEl.removeAttribute('aria-activedescendant');
 			this.onNoSuggestion();
 			return;
 		}
 		this._items.forEach((item, i) => {
-			const el = this.resultContainerEl.createDiv({ cls: 'suggestion-item' });
+			const el = this.resultContainerEl.createDiv({ cls: 'suggestion-item', attr: { id: `${this._listId}-opt-${i}`, role: 'option', 'aria-selected': 'false' } });
 			this.renderSuggestion(item, el);
 			el.addEventListener('mousemove', () => this._select(i, false));
 			el.addEventListener('click', (e) => this._choose(i, e));
@@ -212,10 +248,15 @@ export abstract class SuggestModal<T> extends Modal {
 
 	private _select(i: number, scroll = true) {
 		const els = this.resultContainerEl.querySelectorAll('.suggestion-item');
-		els[this._selected]?.removeClass('is-selected');
+		const prev = els[this._selected] as HTMLElement | undefined;
+		prev?.removeClass('is-selected');
+		prev?.setAttr('aria-selected', 'false');
 		this._selected = Math.max(0, Math.min(this._items.length - 1, i));
 		const el = els[this._selected] as HTMLElement | undefined;
 		el?.addClass('is-selected');
+		el?.setAttr('aria-selected', 'true');
+		if (el?.id) this.inputEl.setAttr('aria-activedescendant', el.id);
+		else this.inputEl.removeAttribute('aria-activedescendant');
 		if (scroll) el?.scrollIntoView({ block: 'nearest' });
 	}
 
@@ -280,7 +321,7 @@ export class MenuItem {
 	disabled = false;
 
 	constructor(private menu: Menu) {
-		this.dom = createDiv({ cls: 'menu-item' });
+		this.dom = createDiv({ cls: 'menu-item', attr: { role: 'menuitem', tabindex: '-1' } });
 		this.iconEl = this.dom.createDiv({ cls: 'menu-item-icon' });
 		this.titleEl = this.dom.createDiv({ cls: 'menu-item-title' });
 		this.dom.addEventListener('click', (e) => {
@@ -293,8 +334,18 @@ export class MenuItem {
 	setTitle(title: string | DocumentFragment): this { this.titleEl.setText(title); return this; }
 	setIcon(icon: string | null): this { if (icon) setIcon(this.iconEl, icon); else this.iconEl.empty(); return this; }
 	setChecked(checked: boolean | null): this { this.dom.toggleClass('is-checked', !!checked); if (checked) setIcon(this.iconEl, 'check'); return this; }
-	setDisabled(disabled: boolean): this { this.disabled = disabled; this.dom.toggleClass('is-disabled', disabled); return this; }
-	setIsLabel(label: boolean): this { this.dom.toggleClass('is-label', label); return this; }
+	setDisabled(disabled: boolean): this {
+		this.disabled = disabled;
+		this.dom.toggleClass('is-disabled', disabled);
+		if (disabled) this.dom.setAttr('aria-disabled', 'true');
+		else this.dom.removeAttribute('aria-disabled');
+		return this;
+	}
+	setIsLabel(label: boolean): this {
+		this.dom.toggleClass('is-label', label);
+		this.dom.setAttr('role', label ? 'presentation' : 'menuitem');
+		return this;
+	}
 	setWarning(warning: boolean): this { this.dom.toggleClass('is-warning', warning); return this; }
 	setSection(section: string): this { this.section = section; return this; }
 	onClick(cb: (evt: MouseEvent | KeyboardEvent) => unknown): this { this.handler = cb; return this; }
@@ -305,12 +356,51 @@ export class Menu extends Component {
 	dom: HTMLElement;
 	private _items: (MenuItem | 'separator')[] = [];
 	private _hideCallbacks: (() => unknown)[] = [];
-	private _outside = (e: MouseEvent) => { if (!this.dom.contains(e.target as Node)) this.hide(); };
-	private _keys = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); this.hide(); } };
+	private _attachTimer: number | null = null;
+	private _previousFocus: Element | null = null;
+	private _outside = (e: MouseEvent) => {
+		if (!this.dom.isConnected) { this.hide(); return; }
+		if (!this.dom.contains(e.target as Node)) this.hide();
+	};
+	private _keys = (e: KeyboardEvent) => {
+		if (!this.dom.isConnected) { this.hide(); return; }
+		const enabled = Array.from(this.dom.querySelectorAll<HTMLElement>('.menu-item:not(.is-disabled):not(.is-label)'));
+		if (e.key === 'Escape') {
+			e.preventDefault();
+			e.stopPropagation();
+			const prev = this._previousFocus;
+			this.hide();
+			if (prev instanceof HTMLElement && prev.isConnected) prev.focus();
+			return;
+		}
+		if (!enabled.length) return;
+		const at = enabled.indexOf(document.activeElement as HTMLElement);
+		if (e.key === 'ArrowDown') {
+			e.preventDefault();
+			e.stopPropagation();
+			enabled[(at + 1) % enabled.length]?.focus();
+		} else if (e.key === 'ArrowUp') {
+			e.preventDefault();
+			e.stopPropagation();
+			enabled[(at <= 0 ? enabled.length : at) - 1]?.focus();
+		} else if (e.key === 'Home') {
+			e.preventDefault();
+			e.stopPropagation();
+			enabled[0]?.focus();
+		} else if (e.key === 'End') {
+			e.preventDefault();
+			e.stopPropagation();
+			enabled[enabled.length - 1]?.focus();
+		} else if ((e.key === 'Enter' || e.key === ' ') && at >= 0) {
+			e.preventDefault();
+			e.stopPropagation();
+			enabled[at]?.click();
+		}
+	};
 
 	constructor() {
 		super();
-		this.dom = createDiv({ cls: 'menu' });
+		this.dom = createDiv({ cls: 'menu', attr: { role: 'menu' } });
 	}
 
 	/** The items added so far (for offering a menu's actions elsewhere, such as in the Docket). */
@@ -360,6 +450,7 @@ export class Menu extends Component {
 		const body = document.body.classList;
 		const sheet = body.contains('is-compact') && body.contains('is-touch');
 		this.dom.toggleClass('mod-sheet', sheet);
+		this._previousFocus = document.activeElement;
 		document.body.appendChild(this.dom);
 		if (!sheet) {
 			const r = this.dom.getBoundingClientRect();
@@ -367,7 +458,10 @@ export class Menu extends Component {
 			const y = Math.min(pos.y, window.innerHeight - r.height - 4);
 			this.dom.setCssStyles({ left: `${Math.max(4, x)}px`, top: `${Math.max(4, y)}px` });
 		}
-		window.setTimeout(() => {
+		if (this._attachTimer !== null) window.clearTimeout(this._attachTimer);
+		this._attachTimer = window.setTimeout(() => {
+			this._attachTimer = null;
+			if (!this.dom.isConnected) return;
 			document.addEventListener('mousedown', this._outside, true);
 			window.addEventListener('keydown', this._keys, true);
 		}, 0);
@@ -376,6 +470,10 @@ export class Menu extends Component {
 	}
 
 	hide(): this {
+		if (this._attachTimer !== null) {
+			window.clearTimeout(this._attachTimer);
+			this._attachTimer = null;
+		}
 		document.removeEventListener('mousedown', this._outside, true);
 		window.removeEventListener('keydown', this._keys, true);
 		if (this.dom.parentNode) {
@@ -428,12 +526,25 @@ export class ExtraButtonComponent {
 	extraSettingsEl: HTMLElement;
 	disabled = false;
 	constructor(containerEl: HTMLElement) {
-		this.extraSettingsEl = containerEl.createDiv({ cls: 'clickable-icon extra-setting-button' });
+		this.extraSettingsEl = containerEl.createDiv({ cls: 'clickable-icon extra-setting-button', attr: { role: 'button', tabindex: '0' } });
 		setIcon(this.extraSettingsEl, 'settings');
+		this.extraSettingsEl.addEventListener('keydown', (e) => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				e.preventDefault();
+				if (!this.disabled) this.extraSettingsEl.click();
+			}
+		});
 	}
 	setIcon(icon: string): this { setIcon(this.extraSettingsEl, icon); return this; }
 	setTooltip(tip: string): this { this.extraSettingsEl.setAttribute('aria-label', tip); this.extraSettingsEl.title = tip; return this; }
-	setDisabled(d: boolean): this { this.disabled = d; this.extraSettingsEl.toggleClass('is-disabled', d); return this; }
+	setDisabled(d: boolean): this {
+		this.disabled = d;
+		this.extraSettingsEl.toggleClass('is-disabled', d);
+		this.extraSettingsEl.setAttr('tabindex', d ? '-1' : '0');
+		if (d) this.extraSettingsEl.setAttr('aria-disabled', 'true');
+		else this.extraSettingsEl.removeAttribute('aria-disabled');
+		return this;
+	}
 	onClick(cb: () => unknown): this { this.extraSettingsEl.addEventListener('click', () => { if (!this.disabled) cb(); }); return this; }
 }
 

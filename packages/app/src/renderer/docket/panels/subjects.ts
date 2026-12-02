@@ -92,7 +92,10 @@ export function subjectsPanel(app: App, docket: Docket): DocketPanel {
 
 	const noteRow = (parent: HTMLElement, f: TFile, level: number, detail?: string) => {
 		const r = row(parent, docket, f.basename, (where) => {
-			if (where === 'insert') return;
+			if (where === 'insert') {
+				docket.insertText(`[[${app.metadataCache.fileToLinktext(f, app.workspace.getActiveFile()?.path ?? '')}]]`);
+				return;
+			}
 			docket.close();
 			void openFileIn(app, f, where);
 		}, { icon: app.isEncrypted(f) ? (app.isLocked(f) ? 'lock' : 'lock-open') : 'file-text', level, detail, actions: () => (app.isLocked(f) ? [] : noteActions(app, docket, f)) });

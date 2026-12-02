@@ -99,18 +99,18 @@ async function welcome() {
 		recentBox.createEl('h2', { text: 'Recent homebases' });
 		const list = recentBox.createDiv({ cls: 'welcome-recent' });
 		for (const r of recent) {
-			const item = list.createDiv({ cls: `welcome-recent-item${r.missing ? ' is-missing' : ''}`, attr: { role: 'button', tabindex: '0' } });
-			const text = item.createDiv({ cls: 'welcome-recent-text' });
+			const item = list.createDiv({ cls: `welcome-recent-item${r.missing ? ' is-missing' : ''}` });
+			const text = item.createDiv({ cls: 'welcome-recent-text', attr: { role: 'button', tabindex: '0' } });
 			text.createDiv({ cls: 'welcome-recent-name', text: r.name });
 			text.createDiv({ cls: 'welcome-recent-path', text: r.missing ? `Not found · ${r.path}` : r.path });
 			const open = async () => {
 				if (await host.app.openVault(r.path)) return;
 				status.setText(`The folder for “${r.name}” is not there any more. Remove it from the list with ×.`);
 			};
-			item.addEventListener('click', () => { void open(); });
-			item.addEventListener('keydown', (e) => { if (e.key === 'Enter') void open(); });
+			text.addEventListener('click', () => { void open(); });
+			text.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void open(); } });
 			if (host.app.forgetVault) {
-				const x = item.createEl('button', { cls: 'clickable-icon welcome-recent-remove', attr: { 'aria-label': `Remove ${r.name} from the list (the folder stays)`, title: 'Remove from the list (the folder stays)' } });
+				const x = item.createEl('button', { cls: 'clickable-icon welcome-recent-remove', attr: { type: 'button', 'aria-label': `Remove ${r.name} from the list (the folder stays)`, title: 'Remove from the list (the folder stays)' } });
 				setIcon(x, 'x');
 				x.addEventListener('click', (e) => { e.stopPropagation(); void host.app.forgetVault!(r.path).then(renderRecent); });
 			}
