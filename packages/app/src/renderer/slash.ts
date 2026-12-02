@@ -84,6 +84,22 @@ export const SLASH_ITEMS: SlashItem[] = [
 	{ id: 'irac', name: 'IRAC answer', icon: 'list-checks', aliases: ['problem question', 'issue rule', 'answer'], hint: 'Issue … Conclusion', kind: 'block', text: () => `## Issue\n\n${CURSOR}\n\n## Rule\n\n## Application\n\n## Conclusion\n` },
 ];
 
+/** Dynamic table sizing for queries like "/table 4x5" or "/table 4 3" (1–12 columns, 1–50 rows). */
+export function dynamicTableItems(query: string): SlashItem[] {
+	const m = /^(?:table|grid|t)\s+(\d{1,2})\s*(?:[x×]|\s)\s*(\d{1,2})$/i.exec(query.trim());
+	if (!m) return [];
+	const cols = Math.max(1, Math.min(12, Number(m[1])));
+	const rows = Math.max(1, Math.min(50, Number(m[2])));
+	return [{
+		id: 'table:custom',
+		name: `Table (${cols} × ${rows})`,
+		icon: 'table',
+		hint: `${cols} × ${rows}`,
+		kind: 'block',
+		text: () => table(cols, rows),
+	}];
+}
+
 /** The calculator's items for `query`: the answer, and the working with the answer. None unless it is arithmetic. */
 export function calculatorItems(query: string): SlashItem[] {
 	if (!looksLikeMath(query)) return [];
@@ -161,7 +177,7 @@ export class SlashSuggest extends EditorSuggest<SlashItem> {
 
 	getSuggestions(ctx: EditorSuggestContext): SlashItem[] {
 		const available = this.items().filter((i) => !i.when || i.when(this.app));
-		return [...calculatorItems(ctx.query), ...rankSlashItems(ctx.query, available)];
+		return [...dynamicTableItems(ctx.query), ...calculatorItems(ctx.query), ...rankSlashItems(ctx.query, available)];
 	}
 
 	renderSuggestion(item: SlashItem, el: HTMLElement): void {

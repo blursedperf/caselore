@@ -67,6 +67,15 @@ function getParser(): MarkdownItInstance {
 		parser.use(footnote);
 		parser.use(wikilinks);
 		parser.enable(['table', 'strikethrough']);
+		// Allow explicit <br> line breaks (e.g. inside Markdown table cells) without enabling arbitrary HTML.
+		parser.inline.ruler.before('text', 'br_tag', (state: StateInline, silent: boolean) => {
+			if (state.src.charCodeAt(state.pos) !== 0x3c /* < */) return false;
+			const m = /^<br\s*\/?>/i.exec(state.src.slice(state.pos));
+			if (!m) return false;
+			if (!silent) state.push('hardbreak', 'br', 0);
+			state.pos += m[0].length;
+			return true;
+		});
 		// Highlight ==text==.
 		parser.inline.ruler.before('emphasis', 'mark', (state: StateInline, silent: boolean) => {
 			const src = state.src;

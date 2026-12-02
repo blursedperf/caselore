@@ -47,29 +47,58 @@ function startsTable(lines: string[], i: number): boolean {
 	return splitRow(head).length === splitRow(delim).length;
 }
 
+/** Return a boolean array marking lines inside YAML frontmatter or fenced code blocks (not live tables). */
+function skippedLines(lines: string[]): boolean[] {
+	const skip = new Array<boolean>(lines.length).fill(false);
+	let i = 0;
+	if (lines[0]?.trim() === '---') {
+		for (let j = 1; j < lines.length; j++) {
+			if (/^(?:---|\.\.\.)\s*$/.test(lines[j]!)) {
+				for (let k = 0; k <= j; k++) skip[k] = true;
+				i = j + 1;
+				break;
+			}
+		}
+	}
+	let fence: string | null = null;
+	for (; i < lines.length; i++) {
+		const m = /^\s*(`{3,}|~{3,})/.exec(lines[i]!);
+		if (m) {
+			const mark = m[1]!;
+			if (!fence) { fence = mark; skip[i] = true; continue; }
+			if (mark[0] === fence[0] && mark.length >= fence.length) { fence = null; skip[i] = true; continue; }
+		}
+		if (fence) skip[i] = true;
+	}
+	return skip;
+}
+
 /** The table that line `n` (0-based) is part of: its first and last line, or null. */
 export function tableAt(lines: string[], n: number): { from: number; to: number } | null {
 	if (!isTableLine(lines[n] ?? '')) return null;
+	const skip = skippedLines(lines);
+	if (skip[n]) return null;
 	let from = n;
-	while (from > 0 && isTableLine(lines[from - 1]!)) from--;
+	while (from > 0 && !skip[from - 1] && isTableLine(lines[from - 1]!)) from--;
 	// The header is the line before the delimiter row.
 	for (let h = from; h <= n; h++) {
-		if (startsTable(lines, h)) {
+		if (!skip[h] && !skip[h + 1] && startsTable(lines, h)) {
 			let to = h + 1;
-			while (to + 1 < lines.length && isTableLine(lines[to + 1]!)) to++;
+			while (to + 1 < lines.length && !skip[to + 1] && isTableLine(lines[to + 1]!)) to++;
 			return n >= h ? { from: h, to } : null;
 		}
 	}
 	return null;
 }
 
-/** Every table in `lines`, top to bottom. */
+/** Every table in `lines`, top to bottom (skipping frontmatter and fenced code blocks). */
 export function allTables(lines: string[]): { from: number; to: number }[] {
 	const out: { from: number; to: number }[] = [];
+	const skip = skippedLines(lines);
 	for (let i = 0; i < lines.length - 1; i++) {
-		if (!startsTable(lines, i)) continue;
+		if (skip[i] || skip[i + 1] || !startsTable(lines, i)) continue;
 		let to = i + 1;
-		while (to + 1 < lines.length && isTableLine(lines[to + 1]!)) to++;
+		while (to + 1 < lines.length && !skip[to + 1] && isTableLine(lines[to + 1]!)) to++;
 		out.push({ from: i, to });
 		i = to;
 	}
@@ -141,6 +170,62 @@ export function deleteColumn(t: Table, col: number): Table {
 	if (t.header.length <= 1) return t;
 	const del = <T>(list: T[]) => list.filter((_, i) => i !== col);
 	return { header: del(t.header), aligns: del(t.aligns), rows: t.rows.map(del) };
+}
+
+/** Move body row `from` to index `to` (0-based). */
+export function moveRow(t: Table, from: number, to: number): Table {
+	if (from === to || from < 0 || from >= t.rows.length || to < 0 || to >= t.rows.length) return t;
+	const rows = t.rows.map((r) => [...r]);
+	const [item] = rows.splice(from, 1);
+	rows.splice(to, 0, item!);
+	return { ...t, rows };
+}
+
+/** Move column `from` to index `to` (0-based), keeping its header, alignment, and cells together. */
+export function moveColumn(t: Table, from: number, to: number): Table {
+	const cols = t.header.length;
+	if (from === to || from < 0 || from >= cols || to < 0 || to >= cols) return t;
+	const reorder = <T>(list: T[]) => {
+		const out = [...list];
+		const [item] = out.splice(from, 1);
+		out.splice(to, 0, item!);
+		return out;
+	};
+	return { header: reorder(t.header), aligns: reorder(t.aligns), rows: t.rows.map(reorder) };
+}
+
+/** Insert a copy of body row `row` directly below it. */
+export function duplicateRow(t: Table, row: number): Table {
+	if (row < 0 || row >= t.rows.length) return t;
+	const rows = t.rows.map((r) => [...r]);
+	rows.splice(row + 1, 0, [...t.rows[row]!]);
+	return { ...t, rows };
+}
+
+/** Strip inline Markdown marks for natural column sorting (`**Mabo**` sorts under M, not `*`). */
+function sortKey(cell: string): string {
+	return cell
+		.replace(/<br\s*\/?>/gi, ' ')
+		.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2')
+		.replace(/\[\[([^\]]+)\]\]/g, '$1')
+		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		.replace(/[*_~`==]/g, '')
+		.trim();
+}
+
+/** Sort body rows by column `col` (case-insensitive, numeric-aware; blank cells always go last). */
+export function sortByColumn(t: Table, col: number, dir: 'asc' | 'desc' = 'asc'): Table {
+	if (col < 0 || col >= t.header.length || t.rows.length < 2) return t;
+	const factor = dir === 'asc' ? 1 : -1;
+	const rows = t.rows.map((r) => [...r]).sort((a, b) => {
+		const ka = sortKey(a[col] ?? '');
+		const kb = sortKey(b[col] ?? '');
+		if (!ka && !kb) return 0;
+		if (!ka) return 1;
+		if (!kb) return -1;
+		return ka.localeCompare(kb, undefined, { numeric: true, sensitivity: 'base' }) * factor;
+	});
+	return { ...t, rows };
 }
 
 /** The column the character at `ch` in a table line is in (0-based). */

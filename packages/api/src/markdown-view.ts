@@ -235,12 +235,22 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 		menu.addSeparator();
 		menu.addItem((i) => i.setTitle('Add a row above').setIcon('arrow-up').setDisabled(cells.header).onClick(() => cells.addRow(false)));
 		menu.addItem((i) => i.setTitle('Add a row below').setIcon('arrow-down').onClick(() => cells.addRow(true)));
+		menu.addItem((i) => i.setTitle('Duplicate row').setIcon('copy').setDisabled(cells.header || cells.block).onClick(() => cells.duplicateRow()));
 		menu.addItem((i) => i.setTitle('Add a column to the left').setIcon('arrow-left').onClick(() => cells.addColumn(false)));
 		menu.addItem((i) => i.setTitle('Add a column to the right').setIcon('arrow-right').onClick(() => cells.addColumn(true)));
 		menu.addItem((i) => i.setTitle(some('Delete this row', `Delete these ${cells.rows} rows`, cells.rows)).setIcon('trash-2')
 			.setDisabled(cells.rows === 0).onClick(() => cells.deleteRows()));
 		menu.addItem((i) => i.setTitle(some('Delete this column', `Delete these ${cells.columns} columns`, cells.columns)).setIcon('trash-2')
 			.setDisabled(cells.allColumns).onClick(() => cells.deleteColumns()));
+		menu.addSeparator();
+		if (cells.canMoveRow(-1)) menu.addItem((i) => i.setTitle('Move row up').setIcon('chevron-up').onClick(() => cells.moveRow(-1)));
+		if (cells.canMoveRow(1)) menu.addItem((i) => i.setTitle('Move row down').setIcon('chevron-down').onClick(() => cells.moveRow(1)));
+		if (cells.canMoveColumn(-1)) menu.addItem((i) => i.setTitle('Move column left').setIcon('chevron-left').onClick(() => cells.moveColumn(-1)));
+		if (cells.canMoveColumn(1)) menu.addItem((i) => i.setTitle('Move column right').setIcon('chevron-right').onClick(() => cells.moveColumn(1)));
+		if (cells.canSort) {
+			menu.addItem((i) => i.setTitle('Sort column A→Z').setIcon('arrow-up-narrow-wide').onClick(() => cells.sort('asc')));
+			menu.addItem((i) => i.setTitle('Sort column Z→A').setIcon('arrow-down-wide-narrow').onClick(() => cells.sort('desc')));
+		}
 		menu.addSeparator();
 		for (const [title, align, icon] of [['Align left', 'left', 'align-left'], ['Centre', 'center', 'align-center'], ['Align right', 'right', 'align-right']] as const) {
 			menu.addItem((i) => { i.setTitle(title).setIcon(icon).onClick(() => cells.setAlign(cells.align === align ? null : align)); if (cells.align === align) i.setChecked(true); });

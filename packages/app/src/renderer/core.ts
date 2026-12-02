@@ -7,7 +7,7 @@ import type { EditorView } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
 import {
 	type App, type AppConfig, type Command, type CommandContext, fontStack, TAbstractFile, WorkspaceLeaf, FuzzySuggestModal, type FuzzyMatch, MarkdownView, Notice, type Palette, Setting, SettingTab,
-	TFile, TFolder, canShare, shareFile, formatHotkey, getIconPacks, defaultDocketKey, physicalKey, setIcon, type Hotkey, type Modifier, Platform, Modal, SPELL_LANGUAGES, type Menu, type TableOp, tableHere, tableOp, addProperty, HoverPreview,
+	TFile, TFolder, canShare, shareFile, formatHotkey, getIconPacks, defaultDocketKey, physicalKey, setIcon, type Hotkey, type Modifier, Platform, Modal, SPELL_LANGUAGES, type Menu, type TableOp, tableHere, tableOp, wrapActiveTableCell, addProperty, HoverPreview,
 } from '@obiterism/api';
 import { registerDocket } from './docket';
 import { WhatsNewModal } from './whats-new';
@@ -577,6 +577,7 @@ function wordCount(app: App) {
 // -------------------------------------------------------------------------------------------------
 
 function wrapSelection(app: App, before: string, after = before) {
+	if (wrapActiveTableCell(before, after)) return;
 	const view = app.workspace.getActiveViewOfType(MarkdownView);
 	if (!view) return;
 	const cm = view.editor.cm;
@@ -815,8 +816,15 @@ export function registerCore(app: App): { reveal(): void } {
 	});
 	tableCmd('editor:table-row-below', 'Table: add a row below', 'row-below', [{ modifiers: ['Alt'], key: 'Enter' }]);
 	tableCmd('editor:table-row-above', 'Table: add a row above', 'row-above');
+	tableCmd('editor:table-duplicate-row', 'Table: duplicate this row', 'duplicate-row');
 	tableCmd('editor:table-column-right', 'Table: add a column to the right', 'column-right', [{ modifiers: ['Alt', 'Shift'], key: 'Enter' }]);
 	tableCmd('editor:table-column-left', 'Table: add a column to the left', 'column-left');
+	tableCmd('editor:table-move-row-up', 'Table: move row up', 'move-row-up');
+	tableCmd('editor:table-move-row-down', 'Table: move row down', 'move-row-down');
+	tableCmd('editor:table-move-column-left', 'Table: move column left', 'move-column-left');
+	tableCmd('editor:table-move-column-right', 'Table: move column right', 'move-column-right');
+	tableCmd('editor:table-sort-asc', 'Table: sort column A→Z', 'sort-asc');
+	tableCmd('editor:table-sort-desc', 'Table: sort column Z→A', 'sort-desc');
 	tableCmd('editor:table-delete-row', 'Table: delete this row', 'delete-row');
 	tableCmd('editor:table-delete-column', 'Table: delete this column', 'delete-column');
 	tableCmd('editor:table-delete', 'Table: delete this table', 'delete-table');

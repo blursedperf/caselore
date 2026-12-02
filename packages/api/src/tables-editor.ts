@@ -14,10 +14,16 @@
 import { Annotation, type ChangeDesc, type ChangeSpec, type EditorState, type Text, type Extension, Prec, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, keymap } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
+import { setIcon } from './icons';
 import { renderInlineInto } from './markdown-render';
-import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeBounds, rangeCells, rangeText } from './tables';
+import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, duplicateRow, fillRange, formatTable, moveColumn, moveRow, parseCells, parseTable, rangeBounds, rangeCells, rangeText, sortByColumn } from './tables';
 
-export type TableOp = 'row-below' | 'row-above' | 'column-right' | 'column-left' | 'delete-row' | 'delete-column' | 'delete-table' | 'format' | 'next-cell' | 'previous-cell';
+export type TableOp =
+	| 'row-below' | 'row-above' | 'column-right' | 'column-left'
+	| 'delete-row' | 'delete-column' | 'delete-table' | 'format'
+	| 'move-row-up' | 'move-row-down' | 'move-column-left' | 'move-column-right'
+	| 'duplicate-row' | 'sort-asc' | 'sort-desc'
+	| 'next-cell' | 'previous-cell';
 
 interface Here { from: number; to: number; table: Table; row: number; col: number }
 
@@ -128,6 +134,13 @@ export function tableOp(view: EditorView, op: TableOp): boolean {
 		case 'delete-column': if (cols > 1) write(view, from, to, deleteColumn(t, col), row, Math.min(col, cols - 2)); break;
 		case 'delete-table': deleteTable(view, h); break;
 		case 'format': write(view, from, to, t, row, col); break;
+		case 'move-row-up': if (row > 0) write(view, from, to, moveRow(t, row, row - 1), row - 1, col); break;
+		case 'move-row-down': if (row >= 0 && row < t.rows.length - 1) write(view, from, to, moveRow(t, row, row + 1), row + 1, col); break;
+		case 'move-column-left': if (col > 0) write(view, from, to, moveColumn(t, col, col - 1), row, col - 1); break;
+		case 'move-column-right': if (col < cols - 1) write(view, from, to, moveColumn(t, col, col + 1), row, col + 1); break;
+		case 'duplicate-row': if (row >= 0) write(view, from, to, duplicateRow(t, row), row + 1, col); break;
+		case 'sort-asc': write(view, from, to, sortByColumn(t, col, 'asc'), row, col); break;
+		case 'sort-desc': write(view, from, to, sortByColumn(t, col, 'desc'), row, col); break;
 		case 'next-cell':
 			if (col < cols - 1) write(view, from, to, t, row, col + 1);
 			else if (row < t.rows.length - 1) write(view, from, to, t, row + 1, 0);
@@ -156,10 +169,13 @@ export function tableKeymap(): Extension {
 /** A change made from a cell (typing, or the selection following the cell): the cell keeps the keyboard. */
 const fromCell = Annotation.define<boolean>();
 
-/** A cell's Markdown as typed into it: one line, with | kept as text. */
-const toSource = (typed: string) => typed.replace(/\r?\n/g, ' ').replace(/(?<!\\)\|/g, '\\|');
-/** A cell's Markdown as shown while editing it (\| shows as |). */
-const toTyped = (raw: string) => raw.replace(/\\\|/g, '|');
+/** A cell's Markdown as typed into it: line breaks become <br>, with | kept as text. */
+const toSource = (typed: string) => typed.replace(/\r\n?/g, '\n').replace(/\n/g, '<br>').replace(/(?<!\\)\|/g, '\\|');
+/** A cell's Markdown as shown while editing it (<br> shows as a line break, \| shows as |). */
+const toTyped = (raw: string) => raw.replace(/<br\s*\/?>/gi, '\n').replace(/\\\|/g, '|');
+
+/** Tables whose current focus change should not overwrite CodeMirror's selection (e.g. /table selecting "Column 1"). */
+const preserveCmSelection = new WeakSet<HTMLElement>();
 
 /** The table the widget `wrap` draws, as it is in the note now. */
 function tableOf(view: EditorView, wrap: HTMLElement): { from: number; to: number; table: Table } | null {
@@ -177,7 +193,7 @@ const cellPos = (el: HTMLElement) => ({ row: Number(el.dataset.row), col: Number
 /** Tables being redrawn inside an editor update: their cells' focus must not dispatch until the update is over. */
 const redrawing = new WeakSet<HTMLElement>();
 
-function focusCell(wrap: HTMLElement, row: number, col: number, offset?: number): boolean {
+function focusCell(wrap: HTMLElement, row: number, col: number, offset?: number, selectEnd?: number): boolean {
 	const el = cellEl(wrap, row, col);
 	if (!el) return false;
 	el.focus({ preventScroll: true });
@@ -186,13 +202,151 @@ function focusCell(wrap: HTMLElement, row: number, col: number, offset?: number)
 	const sel = window.getSelection();
 	if (sel) {
 		const r = document.createRange();
-		if (text && text.nodeType === Node.TEXT_NODE) r.setStart(text, Math.min(offset ?? text.textContent!.length, text.textContent!.length));
-		else r.selectNodeContents(el);
-		r.collapse(offset === 0);
+		if (text && text.nodeType === Node.TEXT_NODE) {
+			const len = text.textContent!.length;
+			const start = Math.max(0, Math.min(offset ?? len, len));
+			r.setStart(text, start);
+			if (selectEnd !== undefined) r.setEnd(text, Math.max(start, Math.min(selectEnd, len)));
+			else r.collapse(true);
+		} else {
+			r.selectNodeContents(el);
+			if (selectEnd === undefined) r.collapse(offset === 0);
+		}
 		sel.removeAllRanges();
 		sel.addRange(r);
 	}
 	return true;
+}
+
+/** Set the text selection inside a plain-text cell element by character offsets. */
+function setCellSelection(el: HTMLElement, start: number, end = start): void {
+	const text = el.firstChild;
+	const sel = window.getSelection();
+	if (!sel) return;
+	const r = document.createRange();
+	if (text && text.nodeType === Node.TEXT_NODE) {
+		const len = text.textContent!.length;
+		r.setStart(text, Math.max(0, Math.min(start, len)));
+		r.setEnd(text, Math.max(0, Math.min(end, len)));
+	} else {
+		r.selectNodeContents(el);
+		r.collapse(start === 0);
+	}
+	sel.removeAllRanges();
+	sel.addRange(r);
+}
+
+/** Toggle inline Markdown markers (`**`, `*`, `==`, `` ` ``, `~~`, `[[`/`]]`) around the selection in a focused cell. */
+function wrapCellSelection(el: HTMLElement, before: string, after = before): void {
+	const text = el.textContent ?? '';
+	const a = caretOffset(el);
+	const b = focusOffset(el);
+	const from = Math.min(a, b);
+	const to = Math.max(a, b);
+	const bl = before.length;
+	const al = after.length;
+	const wrappedOutside = from >= bl && text.slice(from - bl, from) === before && text.slice(to, to + al) === after;
+	const wrappedInside = to - from >= bl + al && text.slice(from, from + bl) === before && text.slice(to - al, to) === after;
+	let next: string;
+	let selFrom: number;
+	let selTo: number;
+	if (wrappedOutside) {
+		next = text.slice(0, from - bl) + text.slice(from, to) + text.slice(to + al);
+		selFrom = from - bl;
+		selTo = to - bl;
+	} else if (wrappedInside) {
+		next = text.slice(0, from) + text.slice(from + bl, to - al) + text.slice(to);
+		selFrom = from;
+		selTo = to - bl - al;
+	} else {
+		next = text.slice(0, from) + before + text.slice(from, to) + after + text.slice(to);
+		selFrom = from + bl;
+		selTo = to + bl;
+	}
+	el.textContent = next;
+	setCellSelection(el, selFrom, selTo);
+	el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+}
+
+/**
+ * If focus is currently inside an editable Live Preview table cell, wrap or unwrap its text selection with
+ * `before`/`after` and return true; otherwise return false so the editor handles the command normally.
+ */
+export function wrapActiveTableCell(before: string, after = before): boolean {
+	const active = typeof document !== 'undefined' ? document.activeElement : null;
+	if (!(active instanceof HTMLElement) || active.dataset.row === undefined || !active.closest('.cm-table-widget')) return false;
+	wrapCellSelection(active, before, after);
+	return true;
+}
+
+/** Insert a literal newline (`\n` → `<br>` in Markdown) at the caret in a focused cell. */
+function insertCellBreak(el: HTMLElement): void {
+	const text = el.textContent ?? '';
+	const a = caretOffset(el);
+	const b = focusOffset(el);
+	const from = Math.min(a, b);
+	const to = Math.max(a, b);
+	el.textContent = `${text.slice(0, from)}\n${text.slice(to)}`;
+	setCellSelection(el, from + 1);
+	el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+}
+
+/** Whether the collapsed caret sits on the top or bottom visual line of a cell (handles wrapped & multi-line cells). */
+function atVerticalEdge(el: HTMLElement, edge: 'top' | 'bottom'): boolean {
+	const text = el.textContent ?? '';
+	if (!text) return true;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount || !sel.isCollapsed) return true;
+	const caretRange = sel.getRangeAt(0);
+	const caretRect = caretRange.getBoundingClientRect();
+	if (!caretRect.height) return true;
+	const full = document.createRange();
+	full.selectNodeContents(el);
+	const rects = Array.from(full.getClientRects()).filter((r) => r.height > 0);
+	if (rects.length <= 1) return true;
+	const tolerance = Math.max(3, caretRect.height * 0.4);
+	if (edge === 'top') {
+		const minTop = Math.min(...rects.map((r) => r.top));
+		return caretRect.top <= minTop + tolerance;
+	}
+	const maxBottom = Math.max(...rects.map((r) => r.bottom));
+	return caretRect.bottom >= maxBottom - tolerance;
+}
+
+/** Approximate plain-text character offset for a pointer click inside a rendered cell before raw Markdown replaces it. */
+function clickOffsetInCell(el: HTMLElement, x: number, y: number): number | null {
+	const raw = toTyped(el.dataset.raw ?? '');
+	if (!raw) return 0;
+	const visible = el.textContent ?? '';
+	if (!visible) return 0;
+	let node: Node | null = null;
+	let offset = 0;
+	const doc = document as Document & {
+		caretRangeFromPoint?: (px: number, py: number) => Range | null;
+		caretPositionFromPoint?: (px: number, py: number) => { offsetNode: Node; offset: number } | null;
+	};
+	if (doc.caretRangeFromPoint) {
+		const r = doc.caretRangeFromPoint(x, y);
+		if (r && el.contains(r.startContainer)) { node = r.startContainer; offset = r.startOffset; }
+	} else if (doc.caretPositionFromPoint) {
+		const pos = doc.caretPositionFromPoint(x, y);
+		if (pos && el.contains(pos.offsetNode)) { node = pos.offsetNode; offset = pos.offset; }
+	}
+	if (!node) return null;
+	const before = document.createRange();
+	before.selectNodeContents(el);
+	before.setEnd(node, offset);
+	const visOffset = before.toString().length;
+	if (raw === visible) return visOffset;
+	// Proportional mapping keeps the caret near where the user clicked even when Markdown marks expand the string.
+	return Math.round((visOffset / Math.max(1, visible.length)) * raw.length);
+}
+
+/** Highlight the active column's header while editing a cell so wide tables stay easy to scan. */
+function setActiveColumn(wrap: HTMLElement, col: number | null): void {
+	for (const th of wrap.querySelectorAll<HTMLElement>('thead th[data-col]')) {
+		th.classList.toggle('is-active-col', col !== null && Number(th.dataset.col) === col);
+	}
 }
 
 /** Where the moving end of the selection (the end Shift+arrow moves) is in a focused cell's text. */
@@ -227,6 +381,7 @@ function draw(wrap: HTMLElement, t: Table): void {
 		el.dataset.row = String(row);
 		el.dataset.col = String(col);
 		el.dataset.raw = raw;
+		el.dataset.align = t.aligns[col] ?? '';
 		if (t.aligns[col]) el.style.textAlign = t.aligns[col]!;
 		if (raw) renderInlineInto(el, raw);
 		el.setAttribute('aria-label', row < 0 ? `Column ${col + 1} heading` : `Row ${row + 1}, column ${col + 1}`);
@@ -242,6 +397,42 @@ function draw(wrap: HTMLElement, t: Table): void {
 
 /** The block of cells selected in each table, if any. */
 const ranges = new WeakMap<HTMLElement, CellRange>();
+/** The last focused cell in each table, so the floating toolbar always knows the active row/column. */
+const activeCoords = new WeakMap<HTMLElement, { row: number; col: number }>();
+
+/** Sync the floating table toolbar's active alignment and disabled states with the current table and selection. */
+function syncToolbar(wrap: HTMLElement, t: Table): void {
+	const bar = wrap.querySelector<HTMLElement>('.cm-table-toolbar');
+	if (!bar) return;
+	const r = ranges.get(wrap);
+	const b = r ? rangeBounds(r) : null;
+	const at = activeCoords.get(wrap);
+	const row = b ? b.top : (at?.row ?? -1);
+	const col = b ? b.left : (at?.col ?? 0);
+	const left = b ? b.left : col;
+	const right = b ? b.right : col;
+	const cols = t.header.length;
+	const aligns = new Set(t.aligns.slice(left, right + 1));
+	const commonAlign = aligns.size === 1 ? [...aligns][0] : undefined;
+	const setBtn = (action: string, disabled: boolean, active = false) => {
+		const btn = bar.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
+		if (!btn) return;
+		btn.disabled = disabled;
+		btn.classList.toggle('is-active', active);
+		btn.setAttribute('aria-pressed', String(active));
+	};
+	setBtn('align-left', false, commonAlign === 'left');
+	setBtn('align-center', false, commonAlign === 'center');
+	setBtn('align-right', false, commonAlign === 'right');
+	setBtn('move-row-up', !!b || row <= 0);
+	setBtn('move-row-down', !!b || row < 0 || row >= t.rows.length - 1);
+	setBtn('move-col-left', !!b || col <= 0);
+	setBtn('move-col-right', !!b || col >= cols - 1);
+	setBtn('sort-col', t.rows.length < 2);
+	setBtn('dup-row', !!b || row < 0);
+	setBtn('del-row', b ? b.bottom < 0 : row < 0);
+	setBtn('del-col', b ? (b.left === 0 && b.right === cols - 1) : cols <= 1);
+}
 
 /** The hidden field that has the keyboard while a block is selected: it takes the keys, copy, cut and paste. */
 const keysOf = (wrap: HTMLElement) => wrap.querySelector<HTMLTextAreaElement>('.cm-table-keys');
@@ -262,6 +453,7 @@ function paint(wrap: HTMLElement, t: Table): void {
 		el.classList.toggle('is-selected', !!b && row >= b.top && row <= b.bottom && col >= b.left && col <= b.right);
 	}
 	const keys = keysOf(wrap);
+	syncToolbar(wrap, t);
 	if (!keys || !r || !b) return;
 	keys.value = rangeText(t, r);
 	keys.setAttribute('aria-label', `${b.bottom - b.top + 1} by ${b.right - b.left + 1} cells selected`);
@@ -361,9 +553,10 @@ class TableWidget extends WidgetType {
 		const cells = [...wrap.querySelectorAll<HTMLElement>('[data-row]')];
 		const same = cells.length === t.header.length * (t.rows.length + 1) && cells.every((el) => {
 			const { row, col } = cellPos(el);
-			return (row < 0 ? t.header[col] : t.rows[row]?.[col]) === el.dataset.raw;
+			return (row < 0 ? t.header[col] : t.rows[row]?.[col]) === el.dataset.raw
+				&& (t.aligns[col] ?? '') === (el.dataset.align ?? '');
 		});
-		if (same) return true;
+		if (same) { syncToolbar(wrap, t); return true; }
 		const active = document.activeElement instanceof HTMLElement && wrap.contains(document.activeElement) ? document.activeElement : null;
 		const at = active?.dataset.row !== undefined ? { ...cellPos(active), offset: caretOffset(active) } : null;
 		draw(wrap, t);
@@ -373,19 +566,24 @@ class TableWidget extends WidgetType {
 			const col = Math.min(at.col, t.header.length - 1);
 			const el = cellEl(wrap, row, col);
 			if (el) {
+				el.dataset.editing = 'true';
 				el.textContent = toTyped(el.dataset.raw ?? '');
 				// Focusing runs focusin at once in WebKit, inside this update: follow() waits for it to end.
 				redrawing.add(wrap);
 				try { focusCell(wrap, row, col, at.offset); } finally { redrawing.delete(wrap); }
 			}
 		}
+		syncToolbar(wrap, t);
 		return true;
 	}
 
 	private wire(view: EditorView, wrap: HTMLElement): void {
 		const cellOf = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('[data-row]');
+		/** Approximate click offset captured before focusin swaps rendered Markdown for raw text. */
+		let pendingClick: { el: HTMLElement; offset: number } | null = null;
 		/** Keep the note's selection in the cell being edited, so the table commands (and Alt+Enter) act on it. */
 		const follow = (el: HTMLElement) => {
+			if (preserveCmSelection.has(wrap)) return;
 			const t = tableOf(view, wrap);
 			if (!t) return;
 			const { row, col } = cellPos(el);
@@ -397,14 +595,35 @@ class TableWidget extends WidgetType {
 			if (redrawing.has(wrap)) queueMicrotask(() => { if (el.isConnected) follow(el); });
 			else follow(el);
 		};
+		wrap.addEventListener('mousedown', (e) => {
+			if (e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey) { pendingClick = null; return; }
+			const el = cellOf(e);
+			if (!el || el.dataset.editing === 'true') { pendingClick = null; return; }
+			const offset = clickOffsetInCell(el, e.clientX, e.clientY);
+			pendingClick = offset !== null ? { el, offset } : null;
+		}, true);
 		wrap.addEventListener('focusin', (e) => {
 			const el = cellOf(e);
 			if (!el) return;
+			const pos = cellPos(el);
+			activeCoords.set(wrap, pos);
+			setActiveColumn(wrap, pos.col);
 			// Editing a cell lets a selected block go, however the cell was reached.
-			if (ranges.has(wrap)) { const t = tableOf(view, wrap); if (t) selectRange(wrap, t.table, null); }
+			const t = tableOf(view, wrap);
+			if (ranges.has(wrap) && t) selectRange(wrap, t.table, null);
 			wrap.classList.add('is-editing');
 			// The cell's Markdown while it has the cursor (**bold** rather than bold).
-			if (el.dataset.editing !== 'true') { el.dataset.editing = 'true'; el.textContent = toTyped(el.dataset.raw ?? ''); }
+			if (el.dataset.editing !== 'true') {
+				el.dataset.editing = 'true';
+				el.textContent = toTyped(el.dataset.raw ?? '');
+				if (pendingClick && pendingClick.el === el) {
+					const offset = pendingClick.offset;
+					pendingClick = null;
+					requestAnimationFrame(() => { if (document.activeElement === el) setCellSelection(el, offset); });
+				}
+			}
+			pendingClick = null;
+			if (t) syncToolbar(wrap, t.table);
 			followSoon(el);
 		});
 		wrap.addEventListener('focusout', (e) => {
@@ -413,7 +632,10 @@ class TableWidget extends WidgetType {
 			delete el.dataset.editing;
 			el.textContent = '';
 			if (el.dataset.raw) renderInlineInto(el, el.dataset.raw);
-			if (!wrap.contains(e.relatedTarget as Node | null)) wrap.classList.remove('is-editing');
+			if (!wrap.contains(e.relatedTarget as Node | null)) {
+				wrap.classList.remove('is-editing');
+				setActiveColumn(wrap, null);
+			}
 		});
 		wrap.addEventListener('input', (e) => {
 			const el = cellOf(e);
@@ -444,10 +666,49 @@ class TableWidget extends WidgetType {
 				return;
 			}
 			// ⌘A with the cell's text all selected already: every cell of the table.
-			if (mod && !e.altKey && !e.shiftKey && e.key === 'a' && (window.getSelection()?.toString().length ?? 0) === text.length) {
+			if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a' && (window.getSelection()?.toString().length ?? 0) === text.length) {
 				e.preventDefault();
 				selectRange(wrap, t.table, { a: { row: -1, col: 0 }, b: { row: last, col: cols - 1 } });
 				return;
+			}
+			// Inline Markdown formatting right inside the focused cell (Bold, Italics, Highlight, Code, Strikethrough).
+			if (mod && !e.altKey) {
+				const k = e.key.toLowerCase();
+				const mark = !e.shiftKey && k === 'b' ? '**'
+					: !e.shiftKey && k === 'i' ? '*'
+					: e.shiftKey && k === 'h' ? '=='
+					: e.shiftKey && k === 'x' ? '~~'
+					: !e.shiftKey && k === '`' ? '`'
+					: null;
+				if (mark) {
+					e.preventDefault();
+					e.stopPropagation();
+					wrapCellSelection(el, mark);
+					return;
+				}
+			}
+			// Alt+Arrows: reorder the current row up/down or column left/right, matching prose line movement.
+			if (e.altKey && !mod && !e.shiftKey) {
+				if (e.key === 'ArrowUp' && row > 0) {
+					e.preventDefault(); e.stopPropagation();
+					writeTable(view, t.from, t.to, moveRow(t.table, row, row - 1), row - 1, col, false);
+					return;
+				}
+				if (e.key === 'ArrowDown' && row >= 0 && row < last) {
+					e.preventDefault(); e.stopPropagation();
+					writeTable(view, t.from, t.to, moveRow(t.table, row, row + 1), row + 1, col, false);
+					return;
+				}
+				if (e.key === 'ArrowLeft' && col > 0) {
+					e.preventDefault(); e.stopPropagation();
+					writeTable(view, t.from, t.to, moveColumn(t.table, col, col - 1), row, col - 1, false);
+					return;
+				}
+				if (e.key === 'ArrowRight' && col < cols - 1) {
+					e.preventDefault(); e.stopPropagation();
+					writeTable(view, t.from, t.to, moveColumn(t.table, col, col + 1), row, col + 1, false);
+					return;
+				}
 			}
 			if (e.altKey || mod) return; // Alt+Enter and the like: the table commands, through the app's keys.
 			// Shift and an arrow from the cell's edge (up and down always): select this cell and the next.
@@ -471,15 +732,30 @@ class TableWidget extends WidgetType {
 					else { e.preventDefault(); writeTable(view, t.from, t.to, addRow(t.table, row), row + 1, 0, false); }
 					return;
 				case 'Enter':
-					if (e.shiftKey) { e.preventDefault(); return; }
+					if (e.shiftKey) {
+						e.preventDefault();
+						insertCellBreak(el);
+						return;
+					}
 					if (row < last) go(row + 1, col, 0);
-					else { e.preventDefault(); writeTable(view, t.from, t.to, addRow(t.table, Math.max(row, last)), Math.max(row, last) + 1, col, false); }
+					else if (row === last && t.table.rows.length > 1 && t.table.rows[row]!.every((c) => c === '')) {
+						// Pressing Enter on an empty trailing row cleans it up and exits smoothly below the table.
+						e.preventDefault();
+						const trimmed = deleteRow(t.table, row);
+						replaceTable(view, t, trimmed);
+						leave(view, { from: t.from, to: t.to - 1 }, 'after');
+					} else {
+						e.preventDefault();
+						writeTable(view, t.from, t.to, addRow(t.table, Math.max(row, last)), Math.max(row, last) + 1, col, false);
+					}
 					return;
 				case 'ArrowUp':
+					if (!atVerticalEdge(el, 'top')) return;
 					if (row > -1) go(row - 1, col, caret);
 					else { e.preventDefault(); leave(view, t, 'before'); }
 					return;
 				case 'ArrowDown':
+					if (!atVerticalEdge(el, 'bottom')) return;
 					if (row < last) go(row + 1, col, caret);
 					else { e.preventDefault(); leave(view, t, 'after'); }
 					return;
@@ -502,8 +778,9 @@ class TableWidget extends WidgetType {
 			}
 		});
 		this.wireRange(view, wrap, cellOf);
-		// The mouse's way to grow it: + at the right edge (a column) and at the foot (a row).
-		const grow = (cls: string, title: string, change: (t: Table) => Table) => {
+		this.wireToolbar(view, wrap);
+		// The mouse's way to grow it: + at the right edge (a column) and at the foot (a row), focusing the new cell.
+		const grow = (cls: string, title: string, run: (t: { from: number; to: number; table: Table }) => void) => {
 			const b = wrap.appendChild(document.createElement('button'));
 			b.className = `cm-table-add ${cls}`;
 			b.type = 'button';
@@ -515,11 +792,108 @@ class TableWidget extends WidgetType {
 				e.preventDefault();
 				e.stopPropagation();
 				const t = tableOf(view, wrap);
-				if (t) replaceTable(view, t, change(t.table));
+				if (t) run(t);
 			});
 		};
-		grow('cm-table-add-column', 'Add a column', (t) => addColumn(t, t.header.length - 1));
-		grow('cm-table-add-row', 'Add a row', (t) => addRow(t, t.rows.length - 1));
+		grow('cm-table-add-column', 'Add a column', (t) => {
+			const next = addColumn(t.table, t.table.header.length - 1);
+			writeTable(view, t.from, t.to, next, -1, next.header.length - 1, false);
+		});
+		grow('cm-table-add-row', 'Add a row', (t) => {
+			const next = addRow(t.table, t.table.rows.length - 1);
+			writeTable(view, t.from, t.to, next, next.rows.length - 1, 0, false);
+		});
+	}
+
+	/** Compact floating toolbar above the active table: alignment, reordering, sorting, duplicate and delete. */
+	private wireToolbar(view: EditorView, wrap: HTMLElement): void {
+		const bar = wrap.appendChild(document.createElement('div'));
+		bar.className = 'cm-table-toolbar';
+		bar.setAttribute('role', 'toolbar');
+		bar.setAttribute('aria-label', 'Table controls');
+
+		const sep = () => {
+			const s = bar.appendChild(document.createElement('span'));
+			s.className = 'cm-table-toolbar-sep';
+			s.setAttribute('aria-hidden', 'true');
+		};
+		const btn = (action: string, icon: string, label: string, run: (t: { from: number; to: number; table: Table }, row: number, col: number, b: ReturnType<typeof rangeBounds> | null) => void) => {
+			const el = bar.appendChild(document.createElement('button'));
+			el.type = 'button';
+			el.className = 'clickable-icon cm-table-toolbar-btn';
+			el.dataset.action = action;
+			el.title = label;
+			el.setAttribute('aria-label', label);
+			el.tabIndex = -1;
+			setIcon(el, icon);
+			el.addEventListener('mousedown', (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				if (el.disabled) return;
+				const t = tableOf(view, wrap);
+				if (!t) return;
+				const r = ranges.get(wrap);
+				const b = r ? rangeBounds(r) : null;
+				const at = activeCoords.get(wrap);
+				const row = b ? b.top : (at?.row ?? -1);
+				const col = b ? b.left : (at?.col ?? 0);
+				run(t, row, col, b);
+			});
+		};
+
+		const setAlign = (align: Align) => (t: { from: number; to: number; table: Table }, _row: number, col: number, b: ReturnType<typeof rangeBounds> | null) => {
+			const left = b ? b.left : col;
+			const right = b ? b.right : col;
+			const current = new Set(t.table.aligns.slice(left, right + 1));
+			const nextAlign: Align = current.size === 1 && current.has(align) ? null : align;
+			replaceTable(view, t, { ...t.table, aligns: t.table.aligns.map((a, i) => (i >= left && i <= right ? nextAlign : a)) });
+		};
+		btn('align-left', 'align-left', 'Align column left', setAlign('left'));
+		btn('align-center', 'align-center', 'Centre column', setAlign('center'));
+		btn('align-right', 'align-right', 'Align column right', setAlign('right'));
+		sep();
+		btn('move-row-up', 'chevron-up', 'Move row up (Alt+↑)', (t, row, col) => {
+			if (row > 0) writeTable(view, t.from, t.to, moveRow(t.table, row, row - 1), row - 1, col, false);
+		});
+		btn('move-row-down', 'chevron-down', 'Move row down (Alt+↓)', (t, row, col) => {
+			if (row >= 0 && row < t.table.rows.length - 1) writeTable(view, t.from, t.to, moveRow(t.table, row, row + 1), row + 1, col, false);
+		});
+		btn('move-col-left', 'chevron-left', 'Move column left (Alt+←)', (t, row, col) => {
+			if (col > 0) writeTable(view, t.from, t.to, moveColumn(t.table, col, col - 1), row, col - 1, false);
+		});
+		btn('move-col-right', 'chevron-right', 'Move column right (Alt+→)', (t, row, col) => {
+			if (col < t.table.header.length - 1) writeTable(view, t.from, t.to, moveColumn(t.table, col, col + 1), row, col + 1, false);
+		});
+		sep();
+		btn('sort-col', 'arrow-up-narrow-wide', 'Sort column (A→Z / Z→A)', (t, _row, col) => {
+			const asc = sortByColumn(t.table, col, 'asc');
+			const alreadyAsc = asc.rows.every((r, i) => r.every((c, j) => c === t.table.rows[i]?.[j]));
+			replaceTable(view, t, alreadyAsc ? sortByColumn(t.table, col, 'desc') : asc);
+		});
+		btn('dup-row', 'copy', 'Duplicate row', (t, row, col) => {
+			if (row >= 0) writeTable(view, t.from, t.to, duplicateRow(t.table, row), row + 1, col, false);
+		});
+		sep();
+		btn('del-row', 'minus', 'Delete row', (t, row, col, b) => {
+			if (b) {
+				ranges.delete(wrap);
+				replaceTable(view, t, { ...t.table, rows: t.table.rows.filter((_, i) => i < b.top || i > b.bottom) });
+			} else if (row >= 0) {
+				const next = deleteRow(t.table, row);
+				writeTable(view, t.from, t.to, next, Math.min(row, next.rows.length - 1), col, false);
+			}
+		});
+		btn('del-col', 'trash-2', 'Delete column', (t, row, col, b) => {
+			if (b) {
+				ranges.delete(wrap);
+				let next = t.table;
+				for (let c = b.right; c >= b.left; c--) next = deleteColumn(next, c);
+				replaceTable(view, t, next);
+			} else if (t.table.header.length > 1) {
+				const next = deleteColumn(t.table, col);
+				writeTable(view, t.from, t.to, next, row, Math.min(col, next.header.length - 1), false);
+			}
+		});
 	}
 
 	/** Blocks of cells: chosen with the mouse, then worked on from the keyboard and the clipboard. */
@@ -680,6 +1054,13 @@ export interface TableCells {
 	paste(text: string): void;
 	addRow(below: boolean): void;
 	addColumn(right: boolean): void;
+	duplicateRow(): void;
+	moveRow(delta: -1 | 1): void;
+	moveColumn(delta: -1 | 1): void;
+	canMoveRow(delta: -1 | 1): boolean;
+	canMoveColumn(delta: -1 | 1): boolean;
+	sort(dir: 'asc' | 'desc'): void;
+	canSort: boolean;
 	deleteRows(): void;
 	deleteColumns(): void;
 	setAlign(align: Align): void;
@@ -720,6 +1101,13 @@ export function tableCellsAt(view: EditorView, target: Element): TableCells | nu
 		paste: (text) => change((t) => fillRange(t, r, parseCells(text))),
 		addRow: (below) => change((t) => addRow(t, below ? b.bottom : Math.max(-1, b.top - 1)), false),
 		addColumn: (right) => change((t) => addColumn(t, right ? b.right : b.left - 1), false),
+		duplicateRow: () => change((t) => duplicateRow(t, b.bottom), false),
+		moveRow: (delta) => change((t) => moveRow(t, b.top, b.top + delta), false),
+		moveColumn: (delta) => change((t) => moveColumn(t, b.left, b.left + delta), false),
+		canMoveRow: (delta) => b.top === b.bottom && b.top >= 0 && b.top + delta >= 0 && b.top + delta < t0.table.rows.length,
+		canMoveColumn: (delta) => b.left === b.right && b.left + delta >= 0 && b.left + delta < cols,
+		sort: (dir) => change((t) => sortByColumn(t, b.left, dir), false),
+		canSort: t0.table.rows.length >= 2,
 		deleteRows: () => change((t) => ({ ...t, rows: t.rows.filter((_, i) => i < b.top || i > b.bottom) }), false),
 		deleteColumns: () => change((t) => { let n = t; for (let c = b.right; c >= b.left; c--) n = deleteColumn(n, c); return n; }, false),
 		setAlign: (align) => change((t) => ({ ...t, aligns: t.aligns.map((a, i) => (i >= b.left && i <= b.right ? align : a)) })),
@@ -781,12 +1169,32 @@ const followSelection = ViewPlugin.fromClass(class {
 		if (!u.selectionSet || u.transactions.some((tr) => tr.annotation(fromCell))) return;
 		if (!u.view.hasFocus && !u.transactions.some((tr) => tr.isUserEvent('input.table'))) return;
 		const sel = u.state.selection.main;
-		if (!sel.empty) return;
 		const here = tableHere(u.state);
 		if (!here) return;
+		let selectStart: number | undefined;
+		let selectEnd: number | undefined;
+		if (!sel.empty) {
+			// Single-cell selection (e.g. /table selecting "Column 1"): focus that cell and mirror its text selection.
+			const lineA = u.state.doc.lineAt(sel.from);
+			const lineB = u.state.doc.lineAt(sel.to);
+			if (lineA.number !== lineB.number) return;
+			if (columnAt(lineA.text, sel.from - lineA.from) !== here.col) return;
+			const cellFrom = cellStart(lineA.text, here.col);
+			selectStart = Math.max(0, sel.from - lineA.from - cellFrom);
+			selectEnd = Math.max(selectStart, sel.to - lineA.from - cellFrom);
+		}
 		const start = u.state.doc.line(here.from + 1).from;
 		const view = u.view;
-		requestAnimationFrame(() => { const w = widgetAt(view, start); if (w) focusCell(w, here.row, here.col); });
+		requestAnimationFrame(() => {
+			const w = widgetAt(view, start);
+			if (!w) return;
+			if (selectEnd !== undefined) {
+				preserveCmSelection.add(w);
+				try { focusCell(w, here.row, here.col, selectStart, selectEnd); } finally { preserveCmSelection.delete(w); }
+			} else {
+				focusCell(w, here.row, here.col);
+			}
+		});
 	}
 });
 
@@ -794,7 +1202,32 @@ const followSelection = ViewPlugin.fromClass(class {
 const enterKeys = Prec.high(keymap.of([
 	{ key: 'ArrowDown', run: (v) => enter(v, true) },
 	{ key: 'ArrowUp', run: (v) => enter(v, false) },
+	{ key: 'ArrowRight', run: (v) => enterEdge(v, true) },
+	{ key: 'ArrowLeft', run: (v) => enterEdge(v, false) },
 ]));
+
+function enterEdge(view: EditorView, right: boolean): boolean {
+	const sel = view.state.selection.main;
+	if (!sel.empty) return false;
+	const doc = view.state.doc;
+	const line = doc.lineAt(sel.head);
+	if (right ? sel.head !== line.to : sel.head !== line.from) return false;
+	const tables = cachedTables(doc);
+	for (const t of tables) {
+		if (right && line.number === t.from) {
+			const w = widgetAt(view, doc.line(t.from + 1).from);
+			return w ? focusCell(w, -1, 0, 0) : false;
+		}
+		if (!right && line.number === t.to + 2) {
+			const w = widgetAt(view, doc.line(t.from + 1).from);
+			if (!w) return false;
+			const rows = t.to - t.from - 1;
+			const cols = parseTable(docLines(doc, t.from, t.to)).header.length;
+			return focusCell(w, rows - 1, cols - 1);
+		}
+	}
+	return false;
+}
 
 function enter(view: EditorView, down: boolean): boolean {
 	const sel = view.state.selection.main;

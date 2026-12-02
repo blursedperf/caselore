@@ -989,6 +989,24 @@ export class Docket {
 				if (zone === 'panel' && /^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement as HTMLElement | null)?.tagName ?? '')) return;
 				if (zone === 'panel' && e.altKey) return; // panels use Alt+arrows (moving sections)
 				if (e.altKey && mod) return; // resize: a command
+				if (zone === 'tabs') {
+					handled();
+					if (step === -1) {
+						this.focusZone('input');
+					} else if (!this.resultsEl.hasAttribute('hidden')) {
+						this.focusZone('results');
+						this.select(Math.max(0, this.selected));
+					} else if (!this.panelEl.hasAttribute('hidden')) {
+						const first = this.panelEl.querySelector<HTMLElement>('[data-docket-item], [data-docket-form] input, [data-docket-form] select, [data-docket-form] textarea, [data-docket-form] button');
+						if (first) {
+							first.focus({ preventScroll: true });
+							if (first.dataset.docketItem !== undefined) revealInList(this.panelEl, first);
+						} else {
+							this.panelEl.focus();
+						}
+					}
+					return;
+				}
 				if (listy && !this.resultsEl.hasAttribute('hidden')) {
 					handled();
 					// Up from the first result goes back to the search input (no wrapping round to the bottom).

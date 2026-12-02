@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, fillRange, formatTable, parseCells, parseTable, rangeText, splitRow, tableAt } from '../src/tables';
+import { addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, duplicateRow, fillRange, formatTable, moveColumn, moveRow, parseCells, parseTable, rangeText, sortByColumn, splitRow, tableAt } from '../src/tables';
 
 const doc = ['Intro', '', '| Case | Year |', '| --- | ---: |', '| Mabo | 1992 |', '| Wik | 1996 |', '', 'After | not a table'];
 
@@ -62,5 +62,42 @@ describe('tables', () => {
 		expect(grown.header).toEqual(['Case', 'Year', '']);
 		expect(grown.rows).toEqual([['Mabo', '1992', ''], ['Wik', '1996', 'HCA'], ['', '2001', 'FCA']]);
 		expect(parseCells('a | b\tc')).toEqual([['a \\| b', 'c']]);
+	});
+	it('skips tables inside fenced code blocks and YAML frontmatter', () => {
+		const fenced = [
+			'---',
+			'| Fake | Frontmatter |',
+			'| --- | --- |',
+			'---',
+			'```markdown',
+			'| Code | Table |',
+			'| --- | --- |',
+			'| A | B |',
+			'```',
+			'| Real | Table |',
+			'| --- | --- |',
+			'| C | D |',
+		];
+		expect(allTables(fenced)).toEqual([{ from: 9, to: 11 }]);
+		expect(tableAt(fenced, 6)).toBeNull();
+		expect(tableAt(fenced, 10)).toEqual({ from: 9, to: 11 });
+	});
+	it('moves rows and columns, duplicates rows, and sorts naturally with blanks last', () => {
+		const t = parseTable([
+			'| Case | Year |',
+			'| --- | ---: |',
+			'| *Wik* | 1996 |',
+			'|  |  |',
+			'| **Mabo** | 1992 |',
+			'| Donoghue | 1932 |',
+		]);
+		expect(moveRow(t, 2, 0).rows.map((r) => r[0])).toEqual(['**Mabo**', '*Wik*', '', 'Donoghue']);
+		const movedCol = moveColumn(t, 1, 0);
+		expect(movedCol.header).toEqual(['Year', 'Case']);
+		expect(movedCol.aligns).toEqual(['right', null]);
+		expect(movedCol.rows[0]).toEqual(['1996', '*Wik*']);
+		expect(duplicateRow(t, 0).rows.slice(0, 2)).toEqual([['*Wik*', '1996'], ['*Wik*', '1996']]);
+		expect(sortByColumn(t, 0, 'asc').rows.map((r) => r[0])).toEqual(['Donoghue', '**Mabo**', '*Wik*', '']);
+		expect(sortByColumn(t, 1, 'desc').rows.map((r) => r[1])).toEqual(['1996', '1992', '1932', '']);
 	});
 });

@@ -2821,10 +2821,17 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		const moved = document.activeElement?.classList.contains('docket-outline-item');
 		press('Tab');
 		const inTabs = !!document.activeElement?.closest('.docket-tabs');
+		press('ArrowUp');
+		const upToInput = document.activeElement === input();
+		document.querySelector<HTMLElement>('.docket-tab.is-active')?.click();
+		await sleep(20);
+		press('ArrowDown');
+		const downToPanel = !!document.activeElement?.closest('.docket-panel');
+		press('Tab');
 		press('Tab');
 		const inInput = document.activeElement === input();
 		press('Escape');
-		return (outline && tabActive && inPanel && moved && inTabs && inInput) || `outline=${outline} tab=${tabActive} panel=${inPanel} moved=${moved} tabs=${inTabs} input=${inInput}`;
+		return (outline && tabActive && inPanel && moved && inTabs && upToInput && downToPanel && inInput) || `outline=${outline} tab=${tabActive} panel=${inPanel} moved=${moved} tabs=${inTabs} upToInput=${upToInput} downToPanel=${downToPanel} input=${inInput}`;
 	});
 
 	await check('docket: opens on Authorities for a case name, Cite in a footnote', async () => {
@@ -3396,6 +3403,28 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		if (view.editor.getLine(4) !== '| Mabo v Queensland [No 2] | 1992 |     |') problems.push(`typed cell: ${JSON.stringify(view.editor.getLine(4))}`);
 		if (!view.editor.getLine(2).startsWith('| Case                     |')) problems.push(`not lined up: ${JSON.stringify(view.editor.getLine(2))}`);
 		if (!widget() || document.activeElement !== cellAt(0, 0)) problems.push('typing lost the table or the cell');
+		// Floating toolbar: right-aligning column 0 updates alignment visibly in Live Preview right away.
+		widget()?.querySelector<HTMLElement>('.cm-table-toolbar-btn[data-action="align-right"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		await sleep(80);
+		if (cellAt(0, 0)?.style.textAlign !== 'right') problems.push(`toolbar align did not redraw: ${cellAt(0, 0)?.style.textAlign}`);
+		widget()?.querySelector<HTMLElement>('.cm-table-toolbar-btn[data-action="align-right"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		await sleep(60);
+		// Shift+Enter inserts <br> in Markdown; formatting shortcut wraps selection in cell.
+		focusIn(cellAt(0, 0)); await sleep(40);
+		const range = document.createRange();
+		const txtNode = cellAt(0, 0)?.firstChild;
+		if (txtNode) {
+			range.setStart(txtNode, 0);
+			range.setEnd(txtNode, 4);
+			const s = window.getSelection();
+			s?.removeAllRanges();
+			s?.addRange(range);
+		}
+		cellAt(0, 0)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', metaKey: Platform.isMacOS, ctrlKey: !Platform.isMacOS, bubbles: true, cancelable: true }));
+		await sleep(60);
+		if (!view.editor.getLine(4).includes('*Mabo* v Queensland [No 2]')) problems.push(`Mod+I in cell: ${JSON.stringify(view.editor.getLine(4))}`);
+		cellAt(0, 0)?.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', metaKey: Platform.isMacOS, ctrlKey: !Platform.isMacOS, bubbles: true, cancelable: true }));
+		await sleep(60);
 		// Tab to the next cell, and past the last one: a new row.
 		key('Tab'); await sleep(50);
 		const at = (document.activeElement as HTMLElement | null)?.dataset;

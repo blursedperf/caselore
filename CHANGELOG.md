@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.27.2
+
+- **Intuitive, smoother Markdown tables.**
+  - **Floating table toolbar:** Editing or selecting a table shows a compact bar above it with one-click controls to align columns, move rows up/down (`Alt+↑/↓`), move columns left/right (`Alt+←/→`), sort a column naturally (`A→Z` / `Z→A`), duplicate a row, or delete rows and columns (also added to the right-click menu and command palette).
+  - **Cell editing fixes:** Column alignment now updates visibly in Live Preview immediately; `/table` focuses and selects `Column 1` right inside the table; `⌘B`, `⌘I`, `⌘⇧H`, `⌘⇧X`, ``⌘` `` and mobile toolbar buttons format the selected text inside cells cleanly; `Shift+Enter` inserts `<br>` line breaks rendered in both Live Preview and Reading View; `↑`/`↓` navigate within wrapped/multi-line cells before crossing rows; clicking `+` focuses the new row or column automatically and stays visible on touch screens; pressing `Enter` on an empty trailing row cleans it up and exits below the table; and tables inside fenced code blocks or frontmatter are left untouched.
+  - **Custom table sizes:** Type `/table 4x5` or `/table 4 3` in the slash menu to insert any grid size on the fly.
+- **Docket panel-tab arrow navigation.** After clicking a panel tab with the mouse, `↑` now jumps up to the search input and `↓` moves down into the active panel or search results while `←`/`→` continue switching panels.
+
 ## v0.27.1
 
 - **Polished interface across all 18 palettes.** Floating overlays (Docket in peek mode, menus, suggestions, hover
