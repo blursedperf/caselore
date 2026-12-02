@@ -5,14 +5,14 @@ same API as any other, so they are complete examples of what a plugin can do.
 
 ## A plugin
 
-A plugin is a folder in `<homebase>/.quire/plugins/<id>/` with:
+A plugin is a folder in `<homebase>/.obiterism/plugins/<id>/` with:
 
 - `manifest.json`: its id, name, version and the oldest Obiterism it needs (`minAppVersion`);
 - `main.js`: an **ES module** whose default export extends `Plugin`;
 - `styles.css` (optional).
 
 ```ts
-import { Notice, Plugin } from '@quire/api';
+import { Notice, Plugin } from '@obiterism/api';
 
 export default class Hello extends Plugin {
 	async onload() {
@@ -21,7 +21,7 @@ export default class Hello extends Plugin {
 }
 ```
 
-Bundle it with esbuild (`format: 'esm'`), marking `@quire/api`, `@codemirror/*` and `@lezer/*` as external: Obiterism
+Bundle it with esbuild (`format: 'esm'`), marking `@obiterism/api`, `@codemirror/*` and `@lezer/*` as external: Obiterism
 supplies its own copies when the plugin runs. Turn it on under **Settings → Plugins**.
 
 ## What a plugin can do

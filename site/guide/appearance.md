@@ -52,8 +52,8 @@ A touch screen has a density of its own (Spacious unless you choose).
 Themes and CSS snippets are files in your homebase:
 
 ```
-<homebase>/.quire/themes/<name>/theme.css
-<homebase>/.quire/snippets/<name>.css
+<homebase>/.obiterism/themes/<name>/theme.css
+<homebase>/.obiterism/snippets/<name>.css
 ```
 
 **Create theme** writes a starter `theme.css` with every colour explained, and selects it; after editing, press

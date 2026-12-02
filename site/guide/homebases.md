@@ -3,7 +3,7 @@
 ## Homebases
 
 A **homebase** is a folder of notes: ordinary `.md` files and their attachments, which any other app can open. Keep
-one for everything, or one per year or subject. Obiterism keeps its own settings for a homebase in a hidden `.quire`
+one for everything, or one per year or subject. Obiterism keeps its own settings for a homebase in a hidden `.obiterism`
 folder inside it, so a homebase can be copied, backed up or synced (iCloud, Syncthing, a USB stick) as one folder.
 
 A folder of Markdown notes you already have opens as a homebase as it is.
@@ -56,7 +56,7 @@ What to expect:
   other version as a separate file beside the note.
 - **Locked notes stay locked.** They are encrypted before they are saved, so iCloud only ever stores the encrypted
   file. File and folder names are not encrypted.
-- **Settings travel with the homebase**: its panels, templates and themes live in its hidden `.quire` folder, which
+- **Settings travel with the homebase**: its panels, templates and themes live in its hidden `.obiterism` folder, which
   syncs with the notes. Each kind of device keeps its own arrangement of panes.
 
 Other sync services that keep a folder in step (Syncthing, Dropbox, OneDrive) work the same way on the Mac.
@@ -67,7 +67,7 @@ The **Subjects** panel lists the folders you mark as **subjects** and **topics**
 folders, attachments and scratch notes stay out of the way. Mark a folder with **→** on it, here or in Homebase ›
 Files. Marks follow a folder that is renamed or moved, and the folders themselves are not changed.
 
-![The Subjects panel: the Torts subject, its Negligence topic and their notes](/screenshots/37-units-locked-note.png){.shot}
+![The Subjects panel: the Torts subject, its Negligence topic and their notes](/screenshots/37-subjects-locked-note.png){.shot}
 
 In the panel:
 

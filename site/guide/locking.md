@@ -3,7 +3,7 @@
 Lock a note, or a whole subject or topic, and it is **encrypted on disk**. Anyone who opens the file in another app,
 or finds it in a backup or a synced folder, sees only *This note is encrypted by Obiterism*.
 
-![A locked note in Subjects](/screenshots/37-units-locked-note.png){.shot}
+![A locked note in Subjects](/screenshots/37-subjects-locked-note.png){.shot}
 
 ## Setting up
 
