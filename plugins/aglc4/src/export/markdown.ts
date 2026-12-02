@@ -255,6 +255,22 @@ function indentWidth(s: string): number {
 	return w;
 }
 
+/**
+ * A line with up to `width` columns of its indent taken off, tabs counted as four columns (as in indentWidth). A tab
+ * wider than what is left becomes the spaces left over, so the line's list marker or text is never cut into.
+ */
+function dedent(line: string, width: number): string {
+	let w = 0;
+	let i = 0;
+	while (i < line.length && w < width && (line[i] === ' ' || line[i] === '\t')) {
+		const step = line[i] === '\t' ? 4 : 1;
+		if (w + step > width) return ' '.repeat(w + step - width) + line.slice(i + 1);
+		w += step;
+		i++;
+	}
+	return line.slice(i);
+}
+
 /** Split a table row on unescaped pipes. */
 function splitCells(row: string): string[] {
 	const cells: string[] = [];
@@ -339,7 +355,7 @@ function parseBlocks(lines: string[]): Block[] {
 						i++;
 						continue;
 					}
-					itemLines.push(next.slice(Math.min(indentWidth(/^\s*/.exec(next)![0]), base + 2)));
+					itemLines.push(dedent(next, base + 2));
 					i++;
 				}
 				items.push(parseBlocks(itemLines));

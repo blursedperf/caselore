@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
 import { DEFAULT_EXPORT, exportDocx } from '../src/export/docx';
 import { exportHtml } from '../src/export/html';
-import { parseInline, plainText, smartenQuotes } from '../src/export/markdown';
+import { parseInline, parseMarkdown, plainText, smartenQuotes } from '../src/export/markdown';
 
 const NOTE = `---
 title: Test
@@ -36,6 +36,21 @@ describe('markdown inline parsing', () => {
 	it('smart quotes across italics and apostrophes', () => {
 		const nodes = smartenQuotes(parseInline('\'*Mabo*\' and Smith\'s \'title\''));
 		expect(plainText(nodes)).toBe('‘Mabo’ and Smith’s ‘title’');
+	});
+});
+
+describe('nested lists', () => {
+	/** Each list's items as [ordered, first text, nested lists] trees, to compare shapes. */
+	const shape = (blocks: ReturnType<typeof parseMarkdown>['blocks']): unknown[] => blocks.filter((b) => b.t === 'list').map((b) => b.t === 'list' && [b.ordered, b.items.map((item) => [item[0] && item[0].t === 'para' ? plainText(item[0].c) : null, ...shape(item.slice(1))])]);
+	it('keeps the markers of items nested with tabs or spaces', () => {
+		const tabs = parseMarkdown('- One\n\t- Two `code`\n\t\t- Three\n\n1. First\n2. Second\n\t1. Nested').blocks;
+		const spaces = parseMarkdown('- One\n  - Two `code`\n    - Three\n\n1. First\n2. Second\n   1. Nested').blocks;
+		const want = [
+			[false, [['One', [false, [['Two code', [false, [['Three']]]]]]]]],
+			[true, [['First'], ['Second', [true, [['Nested']]]]]],
+		];
+		expect(shape(tabs)).toEqual(want);
+		expect(shape(spaces)).toEqual(want);
 	});
 });
 

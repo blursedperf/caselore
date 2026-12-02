@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Nested lists indented with Tab export correctly.** In the AGLC4 page preview, Word and HTML exports, a list item
+  nested with a tab lost its bullet and became plain text, a nested number showed as ". text", and a third level
+  came out one level too shallow. They now keep their markers and levels, as items nested with spaces did.
+
 ## v0.26.13
 
 - **Tabs and panes move smoothly.** A closed tab's place closes up instead of the tabs after it jumping across, a new
