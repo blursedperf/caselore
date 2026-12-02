@@ -1,7 +1,7 @@
 import Foundation
 
 /**
- * What quire://app/ answers for a URL: which bundled file, with which headers, or an error status. Kept apart
+ * What obiterism://app/ answers for a URL: which bundled file, with which headers, or an error status. Kept apart
  * from WebKit so it can be tested. Mirrors registerProtocol() in packages/app/src/main/main.ts; the design is in
  * docs/mobile/decisions.md §3.
  */
@@ -99,7 +99,7 @@ struct AppFiles {
 
 	/** The answer for a request: `range` is its Range header, `method` GET or HEAD (homebase files honour both). */
 	func answer(for url: URL, method: String = "GET", range: String? = nil) -> Answer {
-		guard url.scheme?.lowercased() == "quire", url.host?.lowercased() == "app" else { return .error(404) }
+		guard url.scheme?.lowercased() == "obiterism", url.host?.lowercased() == "app" else { return .error(404) }
 		guard let parts = Self.parts(of: url) else { return .error(403) }
 
 		if parts.isEmpty || parts == ["index.html"] {

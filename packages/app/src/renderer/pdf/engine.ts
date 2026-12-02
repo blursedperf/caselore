@@ -1,5 +1,5 @@
 /**
- * The PDF engine: pdf.js, built into its own module (quire://app/pdf/engine.js) and loaded the first time
+ * The PDF engine: pdf.js, built into its own module (obiterism://app/pdf/engine.js) and loaded the first time
  * a PDF is opened, so it costs nothing at start-up.
  *
  * Offline and locked down:
@@ -76,9 +76,9 @@ export async function openPdf(container: HTMLElement, data: Uint8Array, opts: Pd
 		data,
 		BinaryDataFactory: AppBinaryData as never,
 		// Names only: the factory above reads them from the app. The wasm URL is where the JS decoders are.
-		cMapUrl: 'quire://app/pdf/cmaps/',
-		standardFontDataUrl: 'quire://app/pdf/standard_fonts/',
-		wasmUrl: 'quire://app/pdf/wasm/',
+		cMapUrl: 'obiterism://app/pdf/cmaps/',
+		standardFontDataUrl: 'obiterism://app/pdf/standard_fonts/',
+		wasmUrl: 'obiterism://app/pdf/wasm/',
 		useWasm: false,
 		useWorkerFetch: false,
 		enableXfa: false,

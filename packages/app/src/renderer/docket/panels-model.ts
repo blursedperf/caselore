@@ -1,5 +1,5 @@
 /**
- * Your own Docket panels, and how all the panels are arranged: kept in `.quire/panels.json`.
+ * Your own Docket panels, and how all the panels are arranged: kept in `.obiterism/panels.json`.
  *
  *   {
  *     "panels": [
@@ -11,7 +11,7 @@
  *           { "type": "section", "panel": "core:outline" }
  *         ] }
  *     ],
- *     "order": ["core:units", "custom:my-week", "core:outline"],
+ *     "order": ["core:subjects", "custom:my-week", "core:outline"],
  *     "hidden": ["core:cite"]
  *   }
  *
@@ -39,6 +39,7 @@ export interface PanelsConfig { panels: CustomPanel[]; order: string[]; hidden: 
 export const panelId = (p: { id: string }): string => `custom:${p.id}`;
 
 const str = (v: unknown): v is string => typeof v === 'string';
+const normPanelId = (id: string): string => (id === 'core:units' ? 'core:subjects' : id);
 
 function parseRule(v: unknown): NoteRule | null {
 	if (!v || typeof v !== 'object') return null;
@@ -66,7 +67,7 @@ function parseElement(v: unknown): PanelElement | null {
 			const limit = typeof e.limit === 'number' && e.limit > 0 ? Math.floor(e.limit) : undefined;
 			return { type: 'notes', ...title, rule, ...(limit ? { limit } : {}) };
 		}
-		case 'section': return str(e.panel) && !e.panel.startsWith('custom:') ? { type: 'section', ...title, panel: e.panel } : null;
+		case 'section': return str(e.panel) && !e.panel.startsWith('custom:') ? { type: 'section', ...title, panel: normPanelId(e.panel) } : null;
 		default: return null;
 	}
 }
@@ -89,8 +90,8 @@ export function parsePanelsConfig(json: string): PanelsConfig {
 			elements: (Array.isArray(q.elements) ? q.elements : []).map(parseElement).filter((e): e is PanelElement => !!e),
 		});
 	}
-	out.order = Array.isArray(d.order) ? [...new Set(d.order.filter(str))] : [];
-	out.hidden = Array.isArray(d.hidden) ? [...new Set(d.hidden.filter(str))] : [];
+	out.order = Array.isArray(d.order) ? [...new Set(d.order.filter(str).map(normPanelId))] : [];
+	out.hidden = Array.isArray(d.hidden) ? [...new Set(d.hidden.filter(str).map(normPanelId))] : [];
 	return out;
 }
 
@@ -155,7 +156,7 @@ export function genericPanels(): PanelsConfig {
 	return {
 		panels: [{ id: 'files-and-folders', title: 'Files and Folders', icon: 'folder-tree', elements: [{ type: 'files', folder: '' }] }],
 		order: ['custom:files-and-folders', 'core:homebase', 'core:layout'],
-		hidden: ['core:authorities', 'core:outline', 'core:units', 'core:cite'],
+		hidden: ['core:authorities', 'core:outline', 'core:subjects', 'core:cite'],
 	};
 }
 

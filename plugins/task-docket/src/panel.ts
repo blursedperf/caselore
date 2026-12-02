@@ -5,7 +5,7 @@
  * (check off, due today or tomorrow, a date, a priority). The row above the
  * tasks chooses what is shown (open, done, all), the sort and the grouping, or adds a task.
  */
-import type { DocketPanel, DocketPanelUI, OpenWhere } from "@quire/api";
+import type { DocketPanel, DocketPanelUI, OpenWhere } from "@obiterism/api";
 import type TaskDocketPlugin from "./main";
 import { type GroupMode, type SortMode, type StatusFilter, addDays, dueLabel, filterTasks, groupTasks, isoDate, sortTasks, whenBucket } from "./arrange";
 import { GROUP_OPTIONS, SORT_OPTIONS } from "./settings";

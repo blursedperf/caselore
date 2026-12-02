@@ -33,7 +33,7 @@ const frontmatter: MarkdownConfig = {
 };
 
 /** Markdown syntax as CSS classes, styled by the theme. */
-export const quireHighlight = HighlightStyle.define([
+export const obiterismHighlight = HighlightStyle.define([
 	{ tag: t.heading1, class: 'cm-header cm-header-1' },
 	{ tag: t.heading2, class: 'cm-header cm-header-2' },
 	{ tag: t.heading3, class: 'cm-header cm-header-3' },
@@ -62,6 +62,8 @@ export const quireHighlight = HighlightStyle.define([
 	{ tag: t.propertyName, class: 'cm-property' },
 	{ tag: t.operator, class: 'cm-operator' },
 ]);
+/** Backwards-compatible alias for `obiterismHighlight`. */
+export const quireHighlight = obiterismHighlight;
 
 const wikilinkMark = Decoration.mark({ class: 'cm-wikilink' });
 const footnoteRefMark = Decoration.mark({ class: 'cm-footnote-ref' });
@@ -269,7 +271,7 @@ export function baseExtensions(opts: SetupOptions): Extension[] {
 		highlightSelectionMatches(),
 		search({ top: true }),
 		markdown({ base: markdownLanguage, addKeymap: true, extensions: [frontmatter] }),
-		syntaxHighlighting(quireHighlight),
+		syntaxHighlighting(obiterismHighlight),
 		EditorView.lineWrapping,
 		// The browser's spellchecker stays off: it would download dictionaries. Obiterism's own checks offline.
 		EditorView.contentAttributes.of({ spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off' }),
@@ -293,7 +295,7 @@ export function baseExtensions(opts: SetupOptions): Extension[] {
 			},
 			drop(e, view) {
 				const pos = view.posAtCoords({ x: e.clientX, y: e.clientY }) ?? view.state.selection.main.head;
-				const path = e.dataTransfer?.getData('text/x-quire-path');
+				const path = e.dataTransfer?.getData('text/x-obiterism-path') || e.dataTransfer?.getData('text/x-quire-path');
 				if (path && opts.onDropPath) { e.preventDefault(); return opts.onDropPath(path, pos); }
 				const files = [...(e.dataTransfer?.files ?? [])];
 				if (files.length === 0 || !opts.onFiles) return false;

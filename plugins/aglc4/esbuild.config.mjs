@@ -56,6 +56,7 @@ const context = await esbuild.context({
 	plugins: [removeBase64],
 	// Shared with the app: resolved at run time to the app's own instances (see the app's import map).
 	external: [
+		'@obiterism/api',
 		'@quire/api',
 		'@codemirror/autocomplete',
 		'@codemirror/commands',

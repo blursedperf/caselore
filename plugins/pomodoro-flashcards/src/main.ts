@@ -10,7 +10,7 @@ import {
 	TFolder,
 	WorkspaceLeaf,
 	debounce,
-} from "@quire/api";
+} from "@obiterism/api";
 import {
 	DEFAULT_SETTINGS,
 	DEFAULT_STATS,

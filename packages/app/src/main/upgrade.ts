@@ -48,14 +48,14 @@ export async function checkLaunch(dir: string, config: Record<string, unknown>, 
 	return { kind: 'upgrade', from: last, backup, save: true };
 }
 
-/** Copy the settings file into Backups/ as "quire-<version>.json", then keep only the newest copies. */
+/** Copy the settings file into Backups/ as "obiterism-<version>.json", then keep only the newest copies. */
 async function backUpSettings(dir: string, version: string, note?: string): Promise<string | undefined> {
 	const from = path.join(dir, CONFIG_NAME);
 	if (!existsSync(from)) return undefined;
 	const backups = path.join(dir, BACKUPS_DIR);
 	await fsp.mkdir(backups, { recursive: true });
 	const safe = (s: string) => s.replace(/[^\w.-]+/g, '_');
-	let to = path.join(backups, `quire-${safe(version)}${note ? `-${safe(note)}` : ''}.json`);
+	let to = path.join(backups, `obiterism-${safe(version)}${note ? `-${safe(note)}` : ''}.json`);
 	for (let n = 2; existsSync(to); n++) to = to.replace(/(?: \(\d+\))?\.json$/, ` (${n}).json`);
 	await fsp.copyFile(from, to, fsp.constants.COPYFILE_EXCL);
 	// The copy's time is when it was made (macOS keeps the original's when it clones a file).
@@ -63,9 +63,10 @@ async function backUpSettings(dir: string, version: string, note?: string): Prom
 	await fsp.utimes(to, now, now);
 	const files = [];
 	for (const name of await fsp.readdir(backups)) {
-		if (!/^quire-.*\.json$/.test(name)) continue;
+		const m = /^(?:obiterism|quire)-(.*)\.json$/.exec(name);
+		if (!m) continue;
 		const p = path.join(backups, name);
-		files.push({ p, version: name.slice('quire-'.length, -'.json'.length), time: (await fsp.stat(p)).mtimeMs });
+		files.push({ p, version: m[1]!, time: (await fsp.stat(p)).mtimeMs });
 	}
 	// Newest first; copies made in the same moment go by version.
 	files.sort((a, b) => b.time - a.time || compareVersions(b.version, a.version));

@@ -2,7 +2,7 @@ import WebKit
 import XCTest
 @testable import Obiterism
 
-/** quire://app/: routes, path checks and headers (docs/mobile/decisions.md §3). */
+/** obiterism://app/: routes, path checks and headers (docs/mobile/decisions.md §3). */
 final class AppFilesTests: XCTestCase {
 	private var root: URL!
 	private var outside: URL!
@@ -41,7 +41,7 @@ final class AppFilesTests: XCTestCase {
 	}
 
 	func testIndexCarriesTheCSP() {
-		for url in ["quire://app/", "quire://app/index.html", "quire://app"] {
+		for url in ["obiterism://app/", "obiterism://app/index.html", "obiterism://app"] {
 			let a = answer(url)
 			XCTAssertEqual(a.status, 200, url)
 			XCTAssertEqual(a.headers["Content-Security-Policy"], "default-src 'none'", url)
@@ -60,31 +60,31 @@ final class AppFilesTests: XCTestCase {
 
 	func testIndexIsNotServedWithoutACSP() throws {
 		try "  \n".write(to: root.appendingPathComponent("renderer/csp.txt"), atomically: true, encoding: .utf8)
-		XCTAssertNil(answer("quire://app/index.html").file)
-		XCTAssertNotEqual(answer("quire://app/index.html").status, 200)
+		XCTAssertNil(answer("obiterism://app/index.html").file)
+		XCTAssertNotEqual(answer("obiterism://app/index.html").status, 200)
 	}
 
 	func testRendererFilesHaveTypesAndNoSniff() {
-		let a = answer("quire://app/renderer.js")
+		let a = answer("obiterism://app/renderer.js")
 		XCTAssertEqual(a.status, 200)
 		XCTAssertEqual(a.headers["Content-Type"], "text/javascript; charset=utf-8")
 		XCTAssertEqual(a.headers["X-Content-Type-Options"], "nosniff")
 		XCTAssertEqual(a.headers["Cache-Control"], "no-store")
-		XCTAssertEqual(answer("quire://app/fonts/a.woff2").headers["Content-Type"], "font/woff2")
-		XCTAssertEqual(answer("quire://app/missing.js").status, 404)
-		XCTAssertEqual(answer("quire://app/fonts").status, 404, "a folder is not a file")
+		XCTAssertEqual(answer("obiterism://app/fonts/a.woff2").headers["Content-Type"], "font/woff2")
+		XCTAssertEqual(answer("obiterism://app/missing.js").status, 404)
+		XCTAssertEqual(answer("obiterism://app/fonts").status, 404, "a folder is not a file")
 	}
 
 	func testOnlyTheAppHost() {
-		XCTAssertEqual(answer("quire://other/index.html").status, 404)
+		XCTAssertEqual(answer("obiterism://other/index.html").status, 404)
 		XCTAssertEqual(answer("https://app/index.html").status, 404)
 	}
 
 	func testUnsafePathsAreRefused() {
 		for url in [
-			"quire://app/../outside/secret.png", "quire://app/%2e%2e/outside/secret.png", "quire://app/fonts/%2E%2E/%2E%2E/x",
-			"quire://app/a%00.js", "quire://app/a%5Cb.js", "quire://app/a%2Fb.js", "quire://app//renderer.js",
-			"quire://app/./renderer.js", "quire://app/vault/../csp.txt", "quire://app/vault/pics/%2e%2e/%2e%2e/renderer/renderer.js",
+			"obiterism://app/../outside/secret.png", "obiterism://app/%2e%2e/outside/secret.png", "obiterism://app/fonts/%2E%2E/%2E%2E/x",
+			"obiterism://app/a%00.js", "obiterism://app/a%5Cb.js", "obiterism://app/a%2Fb.js", "obiterism://app//renderer.js",
+			"obiterism://app/./renderer.js", "obiterism://app/vault/../csp.txt", "obiterism://app/vault/pics/%2e%2e/%2e%2e/renderer/renderer.js",
 		] {
 			XCTAssertEqual(answer(url).status, 403, url)
 			XCTAssertNil(answer(url).file, url)
@@ -92,29 +92,29 @@ final class AppFilesTests: XCTestCase {
 	}
 
 	func testSymlinksOutOfTheRootAreRefused() {
-		XCTAssertEqual(answer("quire://app/escape/secret.png").status, 403)
-		XCTAssertEqual(answer("quire://app/vault/escape/secret.png").status, 403)
+		XCTAssertEqual(answer("obiterism://app/escape/secret.png").status, 403)
+		XCTAssertEqual(answer("obiterism://app/vault/escape/secret.png").status, 403)
 	}
 
 	func testPluginsOnlyServeTheirThreeFiles() {
-		XCTAssertEqual(answer("quire://app/plugins/task-docket/main.js").status, 200)
-		XCTAssertEqual(answer("quire://app/plugins/task-docket/styles.css").status, 404)
-		XCTAssertEqual(answer("quire://app/plugins/task-docket/notes.txt").status, 403)
-		XCTAssertEqual(answer("quire://app/plugins/-bad/main.js").status, 403)
-		XCTAssertEqual(answer("quire://app/plugins/task-docket").status, 404)
+		XCTAssertEqual(answer("obiterism://app/plugins/task-docket/main.js").status, 200)
+		XCTAssertEqual(answer("obiterism://app/plugins/task-docket/styles.css").status, 404)
+		XCTAssertEqual(answer("obiterism://app/plugins/task-docket/notes.txt").status, 403)
+		XCTAssertEqual(answer("obiterism://app/plugins/-bad/main.js").status, 403)
+		XCTAssertEqual(answer("obiterism://app/plugins/task-docket").status, 404)
 	}
 
 	func testVaultServesOnlyMediaTypes() {
-		let a = answer("quire://app/vault/pics/cat.png")
+		let a = answer("obiterism://app/vault/pics/cat.png")
 		XCTAssertEqual(a.status, 200)
 		XCTAssertEqual(a.headers["Content-Type"], "image/png")
 		XCTAssertEqual(a.file?.lastPathComponent, "cat.png")
-		XCTAssertEqual(answer("quire://app/vault/Welcome.md").status, 403)
-		XCTAssertEqual(answer("quire://app/vault/").status, 403)
-		XCTAssertEqual(answer("quire://app/vault/pics/dog.png").status, 404)
-		XCTAssertEqual(AppFiles(root: root).answer(for: URL(string: "quire://app/vault/pics/cat.png")!).status, 404, "no homebase open")
+		XCTAssertEqual(answer("obiterism://app/vault/Welcome.md").status, 403)
+		XCTAssertEqual(answer("obiterism://app/vault/").status, 403)
+		XCTAssertEqual(answer("obiterism://app/vault/pics/dog.png").status, 404)
+		XCTAssertEqual(AppFiles(root: root).answer(for: URL(string: "obiterism://app/vault/pics/cat.png")!).status, 404, "no homebase open")
 		try? "plist".write(to: root.appendingPathComponent("example-homebase/pics/.lecture.mp4.icloud"), atomically: true, encoding: .utf8)
-		XCTAssertEqual(answer("quire://app/vault/pics/lecture.mp4").status, 404, "not downloaded yet")
+		XCTAssertEqual(answer("obiterism://app/vault/pics/lecture.mp4").status, 404, "not downloaded yet")
 	}
 
 	// MARK: Byte ranges (the cases of packages/app/test/vault-files.test.ts)
@@ -156,7 +156,7 @@ final class AppFilesTests: XCTestCase {
 
 	func testHomebaseMediaIsServedWholeOrByRange() throws {
 		try media()
-		let whole = homebaseAnswer("quire://app/vault/pics/Week%203.mp4")
+		let whole = homebaseAnswer("obiterism://app/vault/pics/Week%203.mp4")
 		XCTAssertEqual(whole.status, 200)
 		XCTAssertEqual(whole.headers["Content-Type"], "video/mp4")
 		XCTAssertEqual(whole.headers["Accept-Ranges"], "bytes")
@@ -165,18 +165,18 @@ final class AppFilesTests: XCTestCase {
 		XCTAssertTrue(whole.fromHomebase)
 		XCTAssertTrue(whole.headers["Content-Security-Policy"]?.contains("sandbox") == true, "never a page that can run anything")
 
-		let part = homebaseAnswer("quire://app/vault/pics/Week%203.mp4", range: "bytes=16-31")
+		let part = homebaseAnswer("obiterism://app/vault/pics/Week%203.mp4", range: "bytes=16-31")
 		XCTAssertEqual(part.status, 206)
 		XCTAssertEqual(part.headers["Content-Range"], "bytes 16-31/256")
 		XCTAssertEqual(part.headers["Content-Length"], "16")
 		XCTAssertEqual(part.bytes, 16..<32)
 
-		let past = homebaseAnswer("quire://app/vault/pics/Week%203.mp4", range: "bytes=256-")
+		let past = homebaseAnswer("obiterism://app/vault/pics/Week%203.mp4", range: "bytes=256-")
 		XCTAssertEqual(past.status, 416)
 		XCTAssertEqual(past.headers["Content-Range"], "bytes */256")
 		XCTAssertNil(past.file)
 
-		let head = homebaseAnswer("quire://app/vault/pics/Week%203.mp4", method: "HEAD")
+		let head = homebaseAnswer("obiterism://app/vault/pics/Week%203.mp4", method: "HEAD")
 		XCTAssertEqual(head.status, 200)
 		XCTAssertEqual(head.headers["Content-Length"], "256")
 		XCTAssertEqual(head.bytes?.isEmpty, true, "headers only")
@@ -185,12 +185,12 @@ final class AppFilesTests: XCTestCase {
 	func testTheHandlerStreamsTheRangeInPieces() throws {
 		try media()
 		let homebase = try HomebaseFS(root: root.appendingPathComponent("example-homebase"))
-		let handler = QuireSchemeHandler(files: AppFiles(root: root, vault: { homebase }))
-		let saved = QuireSchemeHandler.chunk
-		QuireSchemeHandler.chunk = 10
-		defer { QuireSchemeHandler.chunk = saved }
+		let handler = ObiterismSchemeHandler(files: AppFiles(root: root, vault: { homebase }))
+		let saved = ObiterismSchemeHandler.chunk
+		ObiterismSchemeHandler.chunk = 10
+		defer { ObiterismSchemeHandler.chunk = saved }
 
-		var request = URLRequest(url: URL(string: "quire://app/vault/pics/Week%203.mp4")!)
+		var request = URLRequest(url: URL(string: "obiterism://app/vault/pics/Week%203.mp4")!)
 		request.setValue("bytes=16-79", forHTTPHeaderField: "Range")
 		let task = FakeTask(request)
 		handler.webView(WKWebView(), start: task)
@@ -201,7 +201,7 @@ final class AppFilesTests: XCTestCase {
 		XCTAssertTrue(task.finished)
 
 		// A stopped task is not answered any more.
-		let stopped = FakeTask(URLRequest(url: URL(string: "quire://app/vault/pics/Week%203.mp4")!))
+		let stopped = FakeTask(URLRequest(url: URL(string: "obiterism://app/vault/pics/Week%203.mp4")!))
 		let view = WKWebView()
 		handler.webView(view, start: stopped)
 		handler.webView(view, stop: stopped)
@@ -210,8 +210,8 @@ final class AppFilesTests: XCTestCase {
 	}
 
 	func testPartsAreDecodedOnce() {
-		XCTAssertEqual(AppFiles.parts(of: URL(string: "quire://app/vault/My%20Notes/a%2520b.png")!), ["vault", "My Notes", "a%20b.png"])
-		XCTAssertEqual(AppFiles.parts(of: URL(string: "quire://app/")!), [])
+		XCTAssertEqual(AppFiles.parts(of: URL(string: "obiterism://app/vault/My%20Notes/a%2520b.png")!), ["vault", "My Notes", "a%20b.png"])
+		XCTAssertEqual(AppFiles.parts(of: URL(string: "obiterism://app/")!), [])
 	}
 }
 
@@ -229,7 +229,7 @@ final class ChannelsTests: XCTestCase {
 			("dictionaries/en-AU/index.aff", "aff"), ("dictionaries/en-AU/index.dic", "dic"),
 			("plugins/task-docket/manifest.json", #"{"id":"task-docket","name":"Tasks"}"#), ("plugins/task-docket/main.js", ""),
 			("plugins/broken/manifest.json", "{"), ("plugins/broken/main.js", ""),
-			("example-homebase/Welcome.md", "# Hi"), ("example-homebase/.quire/example.json", "{}"),
+			("example-homebase/Welcome.md", "# Hi"), ("example-homebase/.obiterism/example.json", "{}"),
 		] {
 			let url = root.appendingPathComponent(rel)
 			try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -336,7 +336,7 @@ final class ChannelsTests: XCTestCase {
 		XCTAssertEqual((try c.answer("fs:writeBinary", ["b.bin", "AQID"]) as? [String: Any])?["size"] as? Int, 3)
 		XCTAssertEqual(try c.answer("fs:readBinary", ["b.bin"]) as? String, "AQID")
 		XCTAssertEqual((try c.answer("fs:tree", [""]) as? [[String: Any]])?.compactMap { $0["path"] as? String }, ["Notes", "Notes/New.md", "Welcome.md", "b.bin"])
-		XCTAssertEqual((try c.answer("fs:list", [""]) as? [String: [String]])?["folders"], [".quire", "Notes"])
+		XCTAssertEqual((try c.answer("fs:list", [""]) as? [String: [String]])?["folders"], [".obiterism", "Notes"])
 		XCTAssertTrue(try c.answer("fs:stat", ["Missing.md"]) is NSNull)
 		XCTAssertEqual(try c.answer("fs:exists", ["Notes/New.md"]) as? Bool, true)
 		_ = try c.answer("fs:rename", ["Notes/New.md", "Notes/Renamed.md"])
@@ -361,14 +361,14 @@ final class ChannelsTests: XCTestCase {
 		var result: Result<Any, Error>?
 		c.answerLater("app:chooseVault", [true, "generic", panels]) { result = $0 }
 		XCTAssertEqual(try result?.get() as? Bool, true)
-		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".quire/panels.json"), encoding: .utf8), panels)
+		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".obiterism/panels.json"), encoding: .utf8), panels)
 		let recent = try c.answer("app:recent", []) as? [[String: Any]]
 		XCTAssertEqual(recent?.first?["name"] as? String, "Law")
 		XCTAssertEqual(recent?.first?["current"] as? Bool, true)
 
 		// An existing panels file is left as it is; a cancelled picker answers false; bad panels are refused.
 		c.answerLater("app:chooseVault", [true, "generic", #"[{"id":"other"}]"#]) { result = $0 }
-		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".quire/panels.json"), encoding: .utf8), panels)
+		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".obiterism/panels.json"), encoding: .utf8), panels)
 		c.chooseFolder = { done in done(nil) }
 		c.answerLater("app:chooseVault", [false, "legal", NSNull()]) { result = $0 }
 		XCTAssertEqual(try result?.get() as? Bool, false)
@@ -383,14 +383,14 @@ final class ChannelsTests: XCTestCase {
 		c.chooseFolder = { done in done(folder) }
 		let panels = #"{"panels":[],"order":[],"hidden":["core:cite"]}"#
 		var result: Result<Any, Error>?
-		c.answerLater("app:chooseVault", [true, "template", panels, ["Torts/Cases", "Contracts", "../Outside", "/abs", ".quire/x", "a/./b"]]) { result = $0 }
+		c.answerLater("app:chooseVault", [true, "template", panels, ["Torts/Cases", "Contracts", "../Outside", "/abs", ".obiterism/x", "a/./b"]]) { result = $0 }
 		XCTAssertEqual(try result?.get() as? Bool, true)
-		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".quire/panels.json"), encoding: .utf8), panels)
+		XCTAssertEqual(try String(contentsOf: folder.appendingPathComponent(".obiterism/panels.json"), encoding: .utf8), panels)
 		var isDir: ObjCBool = false
 		XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Torts/Cases").path, isDirectory: &isDir) && isDir.boolValue)
 		XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("Contracts").path))
 		XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Picked/Outside").path))
-		XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".quire/x").path))
+		XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent(".obiterism/x").path))
 		XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("a").path))
 		XCTAssertEqual(Channels.safeFolders(["Torts", "Torts/", "a\\b", "C:x", " "]), ["Torts"])
 	}
@@ -407,9 +407,9 @@ final class ChannelsTests: XCTestCase {
 
 	func testSharingHandsOverACopyOfAHomebaseFileAndRefusesTheRest() throws {
 		let folder = root.appendingPathComponent("Picked/Share")
-		try FileManager.default.createDirectory(at: folder.appendingPathComponent(".quire"), withIntermediateDirectories: true)
+		try FileManager.default.createDirectory(at: folder.appendingPathComponent(".obiterism"), withIntermediateDirectories: true)
 		try Data("# Essay".utf8).write(to: folder.appendingPathComponent("Essay.md"))
-		try Data("{}".utf8).write(to: folder.appendingPathComponent(".quire/panels.json"))
+		try Data("{}".utf8).write(to: folder.appendingPathComponent(".obiterism/panels.json"))
 		try FileManager.default.createDirectory(at: folder.appendingPathComponent("Torts"), withIntermediateDirectories: true)
 		let c = channels()
 		c.chooseFolder = { done in done(folder) }
@@ -427,7 +427,7 @@ final class ChannelsTests: XCTestCase {
 		XCTAssertFalse(shared!.url.path.hasPrefix(folder.path), "the homebase file itself was handed over")
 		XCTAssertFalse(FileManager.default.fileExists(atPath: shared!.url.path), "the copy stays after the sheet closed")
 		// Not Obiterism's own files, not a folder, nothing outside the homebase.
-		for path in [".quire/panels.json", "Torts", "../../escape.md", "Missing.md"] {
+		for path in [".obiterism/panels.json", "Torts", "../../escape.md", "Missing.md"] {
 			result = nil
 			c.answerLater("app:shareFile", [path]) { result = $0 }
 			XCTAssertThrowsError(try result?.get(), path)
@@ -449,10 +449,10 @@ final class HomebasesTests: XCTestCase {
 
 	override func setUpWithError() throws {
 		root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-		for dir in ["example/.quire", "Law", "Medicine", "Documents"] {
+		for dir in ["example/.obiterism", "Law", "Medicine", "Documents"] {
 			try FileManager.default.createDirectory(at: root.appendingPathComponent(dir), withIntermediateDirectories: true)
 		}
-		try "{}".write(to: root.appendingPathComponent("example/.quire/example.json"), atomically: true, encoding: .utf8)
+		try "{}".write(to: root.appendingPathComponent("example/.obiterism/example.json"), atomically: true, encoding: .utf8)
 		suite = "obiterism-homebases-\(UUID().uuidString)"
 		defaults = UserDefaults(suiteName: suite)
 	}

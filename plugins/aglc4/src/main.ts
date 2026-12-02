@@ -1,4 +1,4 @@
-import { type App, type Editor, MarkdownView, exportedNotice, type Menu, Modal, Notice, Platform, Plugin, Setting, SuggestModal, type TAbstractFile, TFile, type WorkspaceLeaf, normalizePath, setIcon } from '@quire/api';
+import { type App, type Editor, MarkdownView, exportedNotice, type Menu, Modal, Notice, Platform, Plugin, Setting, SuggestModal, type TAbstractFile, TFile, type WorkspaceLeaf, normalizePath, setIcon } from '@obiterism/api';
 import type { EditorView } from '@codemirror/view';
 import { type DocumentAnalysis, analyseDocument, applyFixes } from './aglc/document';
 import { suggestNext } from './aglc/citation';

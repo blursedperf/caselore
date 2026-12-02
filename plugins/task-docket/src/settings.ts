@@ -1,4 +1,4 @@
-import { type App, PluginSettingTab, Setting } from "@quire/api";
+import { type App, PluginSettingTab, Setting } from "@obiterism/api";
 import type TaskDocketPlugin from "./main";
 import type { GroupMode, SortMode } from "./arrange";
 import type { MetadataFormat } from "./task";

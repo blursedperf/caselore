@@ -7,7 +7,7 @@ import {
 	EditorSuggestTriggerInfo,
 	TFile,
 	setIcon,
-} from "@quire/api";
+} from "@obiterism/api";
 import type TaskDocketPlugin from "./main";
 import { InlineChoice, findTrigger, inlineChoices, normaliseTrigger, removeTrigger } from "./inline";
 import { isoDate } from "./arrange";

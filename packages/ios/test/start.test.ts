@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { HostBridge } from '@quire/api';
-import { RENDERER, start } from '../web/start';
+import type { HostBridge } from '@obiterism/api';
+import { RENDERER, start } from '../src/start';
 
 describe('start', () => {
-	it('installs window.quire, with the homebase native opened, before it loads the renderer', async () => {
+	it('installs window.obiterism (and window.quire alias), with the homebase native opened, before it loads the renderer', async () => {
 		const scope: Record<string, unknown> = {};
 		const order: string[] = [];
 		const native = async (channel: string) => {
@@ -12,16 +12,17 @@ describe('start', () => {
 			if (channel === 'fs:read') return '# Start';
 			throw new Error(`Unknown channel: ${channel}`);
 		};
-		let quireWhenLoaded: HostBridge | undefined;
+		let hostWhenLoaded: HostBridge | undefined;
 		await start(native, async (url) => {
 			order.push(url);
-			quireWhenLoaded = scope.quire as HostBridge;
+			hostWhenLoaded = scope.obiterism as HostBridge;
 		}, scope);
 		expect(order).toEqual(['host:info', RENDERER]);
-		expect(quireWhenLoaded?.platform).toBe('ios');
-		expect(quireWhenLoaded?.vault).toEqual({ path: 'iCloud Drive/Law', name: 'Law' });
-		expect(await quireWhenLoaded!.fs.read('Start here.md')).toBe('# Start');
-		expect(typeof (scope.__quireNative as { emit: unknown }).emit).toBe('function');
+		expect(hostWhenLoaded?.platform).toBe('ios');
+		expect(scope.quire).toBe(hostWhenLoaded);
+		expect(hostWhenLoaded?.vault).toEqual({ path: 'iCloud Drive/Law', name: 'Law' });
+		expect(await hostWhenLoaded!.fs.read('Start here.md')).toBe('# Start');
+		expect(typeof (scope.__obiterismNative as { emit: unknown }).emit).toBe('function');
 	});
 
 	it('does not load the renderer when native cannot answer', async () => {

@@ -12,7 +12,7 @@
  */
 import { type EditorState, type Extension, StateEffect, StateField, type Transaction } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, WidgetType } from '@codemirror/view';
-import { editorInfoField } from '@quire/api';
+import { editorInfoField } from '@obiterism/api';
 import { type Guide, guideAt, resolvePosition } from '../prompts/engine';
 import type { Prompt } from '../prompts/sets';
 import type { AglcHost } from './extension';

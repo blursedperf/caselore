@@ -2,7 +2,7 @@
  * Icon sets bundled with the app. Phosphor (MIT, phosphoricons.com) is the default; its SVGs are read
  * at build time (see build.mjs) into one path per icon and weight.
  */
-import { registerIconPack } from '@quire/api';
+import { registerIconPack } from '@obiterism/api';
 import phosphor from 'virtual:phosphor-icons';
 
 /** Lucide names (what plugins ask for) to Phosphor names, where they differ. */

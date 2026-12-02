@@ -1,4 +1,4 @@
-import { type App, PluginSettingTab, Setting } from "@quire/api";
+import { type App, PluginSettingTab, Setting } from "@obiterism/api";
 import type WholeTreeSearchPlugin from "./main";
 
 export interface WholeTreeSearchSettings {

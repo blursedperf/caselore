@@ -7,8 +7,8 @@ import type { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import {
 	type App, type DocketPanel, type DocketPanelUI, type OpenWhere, type SearchResult,
-	MarkdownView, Menu, Notice, Platform, TFile, clampHeight, contextPanel, formatHotkey, groupResults, isPluginPrefix, mergeResults, parsePrefix, setIcon, topModal,
-} from '@quire/api';
+	MarkdownView, Menu, Notice, Platform, TFile, canonicalPanelId, clampHeight, contextPanel, formatHotkey, groupResults, isPluginPrefix, mergeResults, parsePrefix, setIcon, topModal,
+} from '@obiterism/api';
 
 import { noteActions } from './actions';
 import { empty, row, section } from './panels/common';
@@ -106,7 +106,7 @@ export class Docket {
 		container.prepend(this.handleEl, this.el);
 		if (!app.config.docketHintSeen) this.showHint();
 		container.addClass('has-docket');
-		this.panelId = String(app.config.docketPanel || 'core:outline');
+		this.panelId = canonicalPanelId(String(app.config.docketPanel || 'core:outline'));
 		this.applyMode();
 		this.applyHeight();
 
@@ -201,6 +201,7 @@ export class Docket {
 			if (ctx?.panel === 'cite') panel = 'core:cite';
 			else if (ctx?.panel === 'authorities') { panel = 'core:authorities'; this.panelFocus = ctx.focus; }
 		}
+		if (panel) panel = canonicalPanelId(panel);
 		if (panel && this.app.docket.panels.has(panel)) this.panelId = panel;
 		if (!this.app.docket.panels.has(this.panelId)) this.panelId = this.app.docket.orderedPanels()[0]?.id ?? '';
 		this.opened = true;
@@ -383,6 +384,7 @@ export class Docket {
 	}
 
 	showPanel(id: string, focus?: string): void {
+		id = canonicalPanelId(id);
 		if (!this.opened) { this.open({ panel: id }); return; }
 		this.panelId = id;
 		this.panelFocus = focus;
@@ -431,7 +433,7 @@ export class Docket {
 		el.addClass('is-reorderable');
 		el.addEventListener('dragstart', (e) => {
 			this.dragged = r;
-			e.dataTransfer?.setData('text/x-quire-reorder', `${ro.group}:${ro.index}`);
+			e.dataTransfer?.setData('text/x-obiterism-reorder', `${ro.group}:${ro.index}`);
 			if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
 			el.addClass('is-dragging');
 		});
@@ -468,17 +470,17 @@ export class Docket {
 			tab.addEventListener('click', () => { this.showPanel(p.id); this.focusZone('tabs'); });
 			// Drag a tab onto another to put it there (saved with the panels' arrangement).
 			tab.draggable = true;
-			tab.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/x-quire-panel', p.id); tab.addClass('is-dragging'); });
+			tab.addEventListener('dragstart', (e) => { e.dataTransfer?.setData('text/x-obiterism-panel', p.id); tab.addClass('is-dragging'); });
 			tab.addEventListener('dragend', () => tab.removeClass('is-dragging'));
 			tab.addEventListener('dragover', (e) => {
-				if (!e.dataTransfer?.types.includes('text/x-quire-panel')) return;
+				if (!e.dataTransfer?.types.includes('text/x-obiterism-panel')) return;
 				e.preventDefault();
 				tab.addClass('is-drop-target');
 			});
 			tab.addEventListener('dragleave', () => tab.removeClass('is-drop-target'));
 			tab.addEventListener('drop', (e) => {
 				tab.removeClass('is-drop-target');
-				const id = e.dataTransfer?.getData('text/x-quire-panel');
+				const id = e.dataTransfer?.getData('text/x-obiterism-panel');
 				if (!id || id === p.id) return;
 				e.preventDefault();
 				this.app.workspace.trigger('docket-move-panel', id, p.id);
@@ -632,7 +634,7 @@ export class Docket {
 			for (const r of g.items) {
 				const el = this.renderOption(group, i++, r.title, r.tree ? undefined : r.detail, r.icon, r.hint, r.detailRanges);
 				if (r.tree) this.renderTree(el, r.tree);
-				if (r.id.startsWith('docket:more:')) el.addClass('mod-more');
+				if (r.id.startsWith('docket:more:')) el.addClass('is-more');
 				if (r.reorder) this.reorderable(el, r);
 			}
 		}

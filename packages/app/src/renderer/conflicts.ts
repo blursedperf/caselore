@@ -4,7 +4,7 @@
  * Homebase panel, compared side by side, and settled by keeping this device's version, the other one, or both.
  * Nothing is removed until you choose.
  */
-import { type App, type HostConflict, Events, Modal, Notice, conflictCopyPath, debounce } from '@quire/api';
+import { type App, type HostConflict, Events, Modal, Notice, conflictCopyPath, debounce } from '@obiterism/api';
 
 /** "27 Nov, 9:05 am": when the other version was saved. */
 export function savedWhen(ms: number): string {

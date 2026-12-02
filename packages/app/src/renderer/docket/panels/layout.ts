@@ -2,7 +2,7 @@
  * Layout (Mod+6): presets and saved layouts (Enter applies), the panes and tabs open now (Enter moves to
  * one; → splits, closes or moves it), and the tiling commands with their shortcuts.
  */
-import { type App, type DocketPanel, PRESETS, type Preset, type WorkspaceLeaf, formatHotkey } from '@quire/api';
+import { type App, type DocketPanel, PRESETS, type Preset, type WorkspaceLeaf, formatHotkey } from '@obiterism/api';
 import type { Docket } from '../docket';
 import { row, section } from './common';
 

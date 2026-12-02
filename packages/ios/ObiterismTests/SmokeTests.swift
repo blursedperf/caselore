@@ -6,7 +6,7 @@ import XCTest
  * The page's smoke checks (packages/app/src/renderer/smoke.ts) in WebKit, on the iOS host: a throwaway homebase
  * and settings (SmokeRun), in an iPad-sized window and in an iPhone-sized one (the compact layout, which leaves
  * out what needs a wide window: those checks say they are skipped). Every check must pass, the page must log no errors and no note
- * text, and the lockdown must refuse no navigation. Needs the built page (npm run build -w @quire/ios).
+ * text, and the lockdown must refuse no navigation. Needs the built page (npm run build -w @obiterism/ios).
  */
 final class SmokeTests: XCTestCase {
 	func testTheSmokeChecksPassInWebKit() throws {
@@ -20,7 +20,7 @@ final class SmokeTests: XCTestCase {
 
 	/**
 	 * The iPhone's screenshots (runShots in smoke.ts), written to the folder OBITERISM_SHOTS names; skipped without
-	 * it. `npm run shots:ios -w @quire/ios` runs this alone and compares them with test/visual/ios/.
+	 * it. `npm run shots:ios -w @obiterism/ios` runs this alone and compares them with test/visual/ios/.
 	 */
 	func testPhoneScreenshots() throws {
 		guard let out = ProcessInfo.processInfo.environment["OBITERISM_SHOTS"], !out.isEmpty else { throw XCTSkip("Screenshots run only with OBITERISM_SHOTS (npm run shots:ios)") }

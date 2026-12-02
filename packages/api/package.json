@@ -1,5 +1,5 @@
 {
-  "name": "@quire/api",
+  "name": "@obiterism/api",
   "version": "0.26.14",
   "type": "module",
   "main": "src/index.ts",

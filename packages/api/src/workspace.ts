@@ -459,7 +459,7 @@ export class WorkspaceLeaf extends Events {
 		this.tabHeaderEl.addEventListener('dragstart', (e) => {
 			if (!e.dataTransfer) return;
 			e.dataTransfer.effectAllowed = 'move';
-			e.dataTransfer.setData('application/x-quire-tab', this.getDisplayText());
+			e.dataTransfer.setData('application/x-obiterism-tab', this.getDisplayText());
 			this.workspace.startTabDrag(this);
 		});
 		this.tabHeaderEl.addEventListener('dragend', () => this.workspace.endTabDrag());

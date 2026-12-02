@@ -14,19 +14,23 @@ export const EXAMPLE_NAME = 'Obiterism example';
 /** The example's folder under the app's earlier names, newest first. */
 export const LEGACY_EXAMPLE_NAMES = ['Caselore example', 'Docketeer example', 'Quire example'];
 /** The file that marks a folder as Obiterism's example homebase. */
-export const EXAMPLE_MARKER = path.join('.quire', 'example.json');
+export const EXAMPLE_MARKER = path.join('.obiterism', 'example.json');
+/** Earlier marker path, kept so existing example copies are recognised. */
+export const LEGACY_EXAMPLE_MARKER = path.join('.quire', 'example.json');
+
+const hasMarker = (dir: string) => existsSync(path.join(dir, EXAMPLE_MARKER)) || existsSync(path.join(dir, LEGACY_EXAMPLE_MARKER));
 
 /** Copy the example from `source` into `parent` (unless a copy is there already); returns its folder. */
 export async function installExample(source: string, parent: string): Promise<string> {
-	if (!existsSync(path.join(source, EXAMPLE_MARKER))) throw new Error('The example homebase is missing from this installation');
-	if (!existsSync(path.join(parent, EXAMPLE_NAME, EXAMPLE_MARKER))) {
-		const legacy = LEGACY_EXAMPLE_NAMES.map((n) => path.join(parent, n)).find((d) => existsSync(path.join(d, EXAMPLE_MARKER)));
+	if (!hasMarker(source)) throw new Error('The example homebase is missing from this installation');
+	if (!hasMarker(path.join(parent, EXAMPLE_NAME))) {
+		const legacy = LEGACY_EXAMPLE_NAMES.map((n) => path.join(parent, n)).find((d) => hasMarker(d));
 		if (legacy) return legacy;
 	}
 	for (let n = 1; n <= 99; n++) {
 		const dest = path.join(parent, n === 1 ? EXAMPLE_NAME : `${EXAMPLE_NAME} ${n}`);
 		if (existsSync(dest)) {
-			if (existsSync(path.join(dest, EXAMPLE_MARKER))) return dest;
+			if (hasMarker(dest)) return dest;
 			continue;
 		}
 		await fsp.mkdir(parent, { recursive: true });

@@ -1,12 +1,12 @@
 /**
- * The iOS host bridge: window.quire over the native shell's message handler. Channel names are the desktop's IPC
+ * The iOS host bridge: window.obiterism over the native shell's message handler. Channel names are the desktop's IPC
  * channels (packages/app/src/main/preload.ts is the reference for each call). JavaScript asks native with
- * `webkit.messageHandlers.quire.postMessage({ channel, args })`, which answers with a promise; native tells
- * JavaScript of events by calling `window.__quireNative.emit(name, payload)`.
+ * `webkit.messageHandlers.obiterism.postMessage({ channel, args })`, which answers with a promise; native tells
+ * JavaScript of events by calling `window.__obiterismNative.emit(name, payload)`.
  *
- * Bytes cross the bridge as base64. Large media never does: the page loads it from quire://app/vault/.
+ * Bytes cross the bridge as base64. Large media never does: the page loads it from obiterism://app/vault/.
  */
-import type { HostBridge, HostConflict, HostFs, HostFsEvent, HostPluginInfo, HostStat } from '@quire/api';
+import type { HostBridge, HostConflict, HostFs, HostFsEvent, HostPluginInfo, HostStat } from '@obiterism/api';
 import { genericPanels, parsePanelsConfig, safeFolders } from '../../app/src/renderer/docket/panels-model';
 
 /** Ask the native shell: resolves with its answer, rejects with its error. */
@@ -28,7 +28,8 @@ interface WebkitHandler { postMessage(message: unknown): Promise<unknown> }
 
 /** The native side, through WKScriptMessageHandlerWithReply. */
 export function webkitNative(): Native {
-	const handler = (globalThis as { webkit?: { messageHandlers?: { quire?: WebkitHandler } } }).webkit?.messageHandlers?.quire;
+	const handlers = (globalThis as { webkit?: { messageHandlers?: { obiterism?: WebkitHandler; quire?: WebkitHandler } } }).webkit?.messageHandlers;
+	const handler = handlers?.obiterism ?? handlers?.quire;
 	if (!handler) throw new Error('The native bridge is not available');
 	return (channel, ...args) => handler.postMessage({ channel, args });
 }

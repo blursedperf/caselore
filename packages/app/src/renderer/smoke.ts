@@ -5,9 +5,9 @@
  */
 import { EditorView, runScopeHandlers } from '@codemirror/view';
 import { Vim, getCM } from '@replit/codemirror-vim';
-import { type App, type HostBridge, type HostConflict, type HostFs, MarkdownView, Menu, Platform, canShare, defaultDocketKey, formatHotkey, paneRects, type TFile, type WorkspaceLeaf, saveAttachment, topModal } from '@quire/api';
+import { type App, type HostBridge, type HostConflict, type HostFs, MarkdownView, Menu, Platform, canShare, defaultDocketKey, formatHotkey, paneRects, type TFile, type WorkspaceLeaf, saveAttachment, topModal } from '@obiterism/api';
 import { docketKeyProblem, setDocketKey } from './core';
-import { unitsStore } from './units-store';
+import { subjectsStore } from './subjects-store';
 import { conflictsStore } from './conflicts';
 import { applyKeyboard } from './layout-mode';
 import { TabsModal } from './compact';
@@ -17,7 +17,7 @@ import { createFromTemplate, createHomebase, loadTemplates, removeTemplate, save
 import { openFileIn } from './docket/providers';
 
 const splitCells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|');
-import { revealInUnits } from './docket/panels/units';
+import { revealInSubjects } from './docket/panels/subjects';
 
 /** A check's result; `ms` is how long it took, so a slow or stuck one can be found. */
 interface Check { name: string; ok: boolean; detail?: string; skipped?: string; ms?: number }
@@ -112,7 +112,7 @@ function tinyPdf(pages: string[], firstLabel: number): ArrayBuffer {
 export async function runSmoke(app: App): Promise<void> {
 	const checks: Check[] = [];
 	const notices: string[] = [];
-	(globalThis as { __quireNotices?: string[] }).__quireNotices = notices;
+	(globalThis as { __obiterismNotices?: string[] }).__obiterismNotices = notices;
 	const check = async (name: string, fn: () => Promise<CheckResult> | CheckResult) => {
 		// On a narrow window (an iPhone) what needs a wide one is not offered: those checks say so and are skipped.
 		const wide = document.body.classList.contains('is-compact') ? WIDE_ONLY.find(([prefix]) => name.startsWith(prefix)) : undefined;
@@ -261,7 +261,7 @@ export async function runSmoke(app: App): Promise<void> {
 		a.load();
 		// A note never loads as media. The answer itself (403) is checked natively (AppFilesTests on iOS); WebKit
 		// does not always pass that failure to an audio element in time, so not loading at all counts as refused.
-		const note = await media(`quire://app/vault/${encodeURIComponent('Welcome.md')}`);
+		const note = await media(`obiterism://app/vault/${encodeURIComponent('Welcome.md')}`);
 		const refused = typeof note === 'string';
 		await vault.delete(file);
 		return (duration === seconds && seekable === seconds && seeked && at === 25 && refused)
@@ -452,7 +452,7 @@ export async function runSmoke(app: App): Promise<void> {
 	});
 	await check("homebase templates: this homebase's panels saved by name, offered when creating one, with the folders they show", async () => {
 		const problems: string[] = [];
-		const file = '.quire/panels.json';
+		const file = '.obiterism/panels.json';
 		const before = (await vault.adapter.exists(file)) ? await vault.adapter.read(file) : null;
 		const settingBefore = (await app.host.app.getConfig()).homebaseTemplates;
 		try {
@@ -641,7 +641,7 @@ export async function runSmoke(app: App): Promise<void> {
 		if (trail() !== 'Props smoke') problems.push(`header says "${trail()}"`);
 		leaf.view.containerEl.querySelector<HTMLElement>('.view-header-crumb')?.click();
 		await sleep(150);
-		const unitsShown = app.docketOpen && document.querySelector('.docket-tab[aria-selected="true"]')?.getAttribute('data-panel') === 'core:units';
+		const unitsShown = app.docketOpen && document.querySelector('.docket-tab[aria-selected="true"]')?.getAttribute('data-panel') === 'core:subjects';
 		if (!unitsShown) problems.push('the header did not show the folder in Units');
 		(app as unknown as { docketUI?: { close(hide?: boolean): void } }).docketUI?.close(true);
 		// Broken YAML stays as written, so it can be fixed.
@@ -759,7 +759,7 @@ export async function runSmoke(app: App): Promise<void> {
 		[...document.querySelectorAll<HTMLElement>('.menu .menu-item')].find((i) => i.textContent?.startsWith('Add "mispelled"'))?.click();
 		await sleep(150);
 		const gone = ![...document.querySelectorAll('.cm-misspelled')].some((e) => e.textContent === 'mispelled');
-		const saved = (await vault.adapter.read('.quire/dictionary.txt').catch(() => '')).includes('mispelled');
+		const saved = (await vault.adapter.read('.obiterism/dictionary.txt').catch(() => '')).includes('mispelled');
 		const notices = await app.host.app.notices();
 		const licences = notices.includes('SCOWL') && notices.includes('nspell');
 		return (fixed && gone && saved && licences) || `menu=${items.map((i) => i.textContent).join('|')} fixed=${fixed} gone=${gone} saved=${saved} licences=${licences}`;
@@ -1147,7 +1147,7 @@ export async function runSmoke(app: App): Promise<void> {
 		const toggled = app.config.livePreview !== before;
 		if (toggled) await app.setConfig('livePreview', before);
 		const clash = cmds.conflicts(defaultDocketKey(Platform)).map((c) => c.id).includes('app:docket');
-		const saved = (await vault.adapter.read('.quire/hotkeys.json')).includes('app:toggle-live-preview');
+		const saved = (await vault.adapter.read('.obiterism/hotkeys.json')).includes('app:toggle-live-preview');
 		await cmds.setHotkeys('app:toggle-live-preview', null);
 		const reset = !cmds.isCustomised('app:toggle-live-preview');
 		app.setting.openTabById('hotkeys');
@@ -1683,7 +1683,7 @@ export async function runSmoke(app: App): Promise<void> {
 		if (app.customCss.getPalettes().length !== 18) return `${app.customCss.getPalettes().length} palettes`;
 		await app.setConfig('theme', 'dark');
 		await app.setConfig('darkPalette', 'dracula');
-		const bg = cssVar('--doom-bg');
+		const bg = cssVar('--ob-bg');
 		const primary = cssVar('--background-primary');
 		await app.setConfig('darkPalette', 'crisp-dark');
 		return (bg === '#282a36' && primary === '#282a36') || `${bg} ${primary}`;
@@ -1691,16 +1691,16 @@ export async function runSmoke(app: App): Promise<void> {
 	await check('light mode uses the light palette', async () => {
 		await app.setConfig('theme', 'light');
 		await app.setConfig('lightPalette', 'solarized-light');
-		const ok = document.body.hasClass('theme-light') && cssVar('--doom-bg') === '#fdf6e3';
+		const ok = document.body.hasClass('theme-light') && cssVar('--ob-bg') === '#fdf6e3' && cssVar('--doom-bg') === '#fdf6e3';
 		await app.setConfig('lightPalette', 'crisp-light');
 		await app.setConfig('theme', 'dark');
-		return ok || cssVar('--doom-bg');
+		return ok || cssVar('--ob-bg');
 	});
 	await check('accent colour override', async () => {
 		await app.setConfig('accentColor', '#ff8800');
-		const ok = cssVar('--doom-blue') === '#ff8800' && cssVar('--interactive-accent') === '#ff8800';
+		const ok = cssVar('--ob-blue') === '#ff8800' && cssVar('--doom-blue') === '#ff8800' && cssVar('--interactive-accent') === '#ff8800';
 		await app.setConfig('accentColor', '');
-		return ok || `${cssVar('--doom-blue')} ${cssVar('--interactive-accent')}`;
+		return ok || `${cssVar('--ob-blue')} ${cssVar('--interactive-accent')}`;
 	});
 	await check('CSS snippet applies; one that loads from the web is refused', async () => {
 		const css = app.customCss;
@@ -1722,14 +1722,14 @@ export async function runSmoke(app: App): Promise<void> {
 		await vault.adapter.write(`${css.themesFolder}/${name}/theme.css`, 'body.theme-dark { --doom-bg: #010203; }');
 		await css.load();
 		await css.setTheme(name);
-		const ok = cssVar('--doom-bg') === '#010203';
+		const ok = cssVar('--ob-bg') === '#010203' && cssVar('--doom-bg') === '#010203';
 		await css.setTheme('');
-		return ok || cssVar('--doom-bg');
+		return ok || cssVar('--ob-bg');
 	});
 	await check('headings: the default palettes colour each level; Coloured headings off puts them in the text colour', async () => {
 		const was = app.config.colouredHeadings;
 		const h = (n: number) => cssVar(`--h${n}-color`);
-		const fg = cssVar('--doom-fg');
+		const fg = cssVar('--ob-fg');
 		const problems: string[] = [];
 		await app.setConfig('colouredHeadings', true);
 		const on = [1, 2, 3, 4, 5, 6].map(h);
@@ -2337,13 +2337,13 @@ export async function runShots(app: App): Promise<void> {
 	await app.vault.create('Torts/Negligence/Week 2 duty.md', '').catch(() => undefined);
 	await app.vault.create('Torts/Negligence/Week 10 breach.md', '').catch(() => undefined);
 	(app.workspace as unknown as { getActiveFile(): unknown });
-	dp.showPanel('core:units');
+	dp.showPanel('core:subjects');
 	await sleep(150);
 	[...document.querySelectorAll<HTMLElement>('.docket-panel .docket-item')].find((r) => r.textContent?.startsWith('Torts'))?.click();
 	await sleep(100);
 	[...document.querySelectorAll<HTMLElement>('.docket-panel .docket-item')].find((r) => r.textContent?.startsWith('Negligence'))?.click();
 	await sleep(150);
-	await shot('31-docket-units');
+	await shot('31-docket-subjects');
 	dp.showPanel('core:homebase');
 	await sleep(150);
 	await shot('32-docket-homebase');
@@ -2443,13 +2443,13 @@ export async function runShots(app: App): Promise<void> {
 	await app.lock.lockNote(matter);
 	await app.lock.lock();
 	// Units lists marked folders: mark the subject and topic the locked note is in.
-	await unitsStore(app).replace({ Torts: 'subject', 'Torts/Negligence': 'topic' });
-	revealInUnits('Torts/Negligence');
+	await subjectsStore(app).replace({ Torts: 'subject', 'Torts/Negligence': 'topic' });
+	revealInSubjects('Torts/Negligence');
 	document.querySelectorAll('.notice').forEach((n) => n.detach());
-	docket.open({ panel: 'core:units' });
+	docket.open({ panel: 'core:subjects' });
 	await sleep(150);
 	[...document.querySelectorAll<HTMLElement>('.docket-panel .docket-item')].find((r) => r.textContent?.startsWith('Client matter'))?.scrollIntoView({ block: 'center' });
-	await shot('37-units-locked-note');
+	await shot('37-subjects-locked-note');
 	docket.close(true);
 	void app.lock.requestUnlock();
 	await sleep(150);
@@ -2910,7 +2910,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 	await check('search: "show all" lists a whole group; Esc comes back', async () => {
 		pressDocketKey();
 		await type('e');
-		const more = [...document.querySelectorAll('.docket-option.mod-more')];
+		const more = [...document.querySelectorAll('.docket-option.is-more')];
 		const target = more[0];
 		if (!target) { press('Escape'); press('Escape'); return 'no "show all" row'; }
 		const before = document.querySelectorAll('.docket-option').length;
@@ -3080,7 +3080,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 
 	await check('units: only marked folders; existing ones marked in one go; Homebase › Files lists everything and marks', async () => {
 		const problems: string[] = [];
-		const store = unitsStore(app);
+		const store = subjectsStore(app);
 		await until(() => store.loaded, 3000);
 		pressDocketKey();
 		press('3', { mod: true });
@@ -3092,7 +3092,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		if (store.kind('Folder') !== 'subject') problems.push(`Folder is ${store.kind('Folder')}`);
 		if (store.kind('attachments')) problems.push('the attachments folder was marked');
 		if (!rowsText().includes('Folder')) problems.push('Folder not in Units after marking');
-		const saved = await vault.adapter.read('.quire/units.json').catch(() => '');
+		const saved = await vault.adapter.read('.obiterism/subjects.json').catch(() => '');
 		if (!saved.includes('"Folder": "subject"')) problems.push(`units.json: ${saved}`);
 		// Homebase › Files: everything, attachments and other files too; a folder marked there joins Units.
 		press('5', { mod: true });
@@ -3213,7 +3213,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		for (const h of ['Commands', 'Folder', 'Recent notes', 'Outline']) if (!headings.includes(h)) problems.push(`no "${h}" heading: ${headings.join(' | ')}`);
 		if (!rowsText().includes('Inside')) problems.push('the file tree does not show Folder\'s note');
 		if (!rowsText().includes('Customise this panel…')) problems.push('no way to customise it');
-		const saved = await vault.adapter.read('.quire/panels.json').catch(() => '');
+		const saved = await vault.adapter.read('.obiterism/panels.json').catch(() => '');
 		if (!saved.includes('"id": "my-week"') || !saved.includes('"type": "files"') || !saved.includes('"kind": "recent"')) problems.push(`panels.json: ${saved.slice(0, 200)}`);
 		// Hide Cite: it leaves the tabs (and Mod+number), but can still be opened.
 		commands.executeCommandById('app:arrange-panels');
@@ -3266,7 +3266,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 			const top = rowEl('New note');
 			const src = createDiv();
 			src.draggable = true;
-			src.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/x-quire-path', 'Folder/Drag me.md'));
+			src.addEventListener('dragstart', (e) => e.dataTransfer?.setData('text/x-obiterism-path', 'Folder/Drag me.md'));
 			document.body.appendChild(src);
 			await drag(src, top);
 			src.remove();
@@ -3295,11 +3295,11 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		// The Arrange list: Homebase dragged onto Units.
 		commands.executeCommandById('app:arrange-panels');
 		await sleep(150);
-		const unitsAt = app.docket.allPanels().findIndex((p) => p.id === 'core:units');
+		const unitsAt = app.docket.allPanels().findIndex((p) => p.id === 'core:subjects');
 		await drag(optEl('Homebase'), optEl('Subjects'));
 		if (app.docket.allPanels().findIndex((p) => p.id === 'core:homebase') !== unitsAt) problems.push(`arranged: ${app.docket.allPanels().map((p) => p.id).join(',')}`);
 		// A panel's elements: the second dragged onto the first.
-		await vault.adapter.write('.quire/panels.json', JSON.stringify({ panels: [{ id: 'drag-test', title: 'Drag test', elements: [{ type: 'commands', commands: [] }, { type: 'files', folder: '' }] }] }));
+		await vault.adapter.write('.obiterism/panels.json', JSON.stringify({ panels: [{ id: 'drag-test', title: 'Drag test', elements: [{ type: 'commands', commands: [] }, { type: 'files', folder: '' }] }] }));
 		await app.setConfig('docket', false);
 		await app.setConfig('docket', true);
 		await until(() => app.docket.panels.has('custom:drag-test'), 2000);
@@ -3308,10 +3308,10 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		rowEl('Customise this panel…')?.click();
 		await sleep(250);
 		await drag(optEl('File tree: the whole homebase'), optEl('Commands: 0 commands'));
-		const saved = await vault.adapter.read('.quire/panels.json');
+		const saved = await vault.adapter.read('.obiterism/panels.json');
 		if (!(saved.indexOf('"files"') >= 0 && saved.indexOf('"files"') < saved.indexOf('"commands"'))) problems.push(`elements: ${saved.slice(0, 160)}`);
 		// The Generic layout: Files and Folders, Homebase, Layout.
-		await vault.adapter.write('.quire/panels.json', JSON.stringify(genericPanels()));
+		await vault.adapter.write('.obiterism/panels.json', JSON.stringify(genericPanels()));
 		await app.setConfig('docket', false);
 		await app.setConfig('docket', true);
 		await until(() => app.docket.panels.has('custom:files-and-folders'), 2000);
@@ -3323,7 +3323,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		await sleep(150);
 		if (!rowEl('Folder')) problems.push('Files and Folders shows no tree');
 		// Back as it was.
-		await vault.adapter.remove('.quire/panels.json');
+		await vault.adapter.remove('.obiterism/panels.json');
 		await app.setConfig('docket', false);
 		await app.setConfig('docket', true);
 		await sleep(150);
@@ -3854,7 +3854,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 	await check('subjects: N and T on a row, "+ New note" in opened folders and "+ New topic" in subjects, A–Z with numbers in order', async () => {
 		await vault.create('Torts/Week 10.md', '');
 		await vault.create('Torts/Week 2.md', '');
-		await unitsStore(app).set('Torts', 'subject');
+		await subjectsStore(app).set('Torts', 'subject');
 		pressDocketKey();
 		press('3', { mod: true });
 		await sleep(100);
@@ -3892,7 +3892,7 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		const ci = document.querySelector<HTMLInputElement>('.modal input');
 		if (ci) { ci.value = 'Causation'; ci.dispatchEvent(new Event('input')); ci.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
 		await sleep(200);
-		const madeTopic = !!vault.getFolderByPath('Torts/Causation') && unitsStore(app).kind('Torts/Causation') === 'topic';
+		const madeTopic = !!vault.getFolderByPath('Torts/Causation') && subjectsStore(app).kind('Torts/Causation') === 'topic';
 		const title = document.querySelector('.docket-tab.is-active')?.textContent ?? '';
 		if (app.docketOpen) (app as unknown as { docketUI?: { close(hide?: boolean): void } }).docketUI?.close(true);
 		await sleep(50);
@@ -4071,8 +4071,8 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		await vault.createFolder('Old subject/Old topic').catch(() => undefined);
 		await vault.create('Old subject/Old topic/Old note.md', 'x').catch(() => undefined);
 		await vault.create('Old subject/Rename me.md', 'y').catch(() => undefined);
-		await unitsStore(app).set('Old subject', 'subject');
-		await unitsStore(app).set('Old subject/Old topic', 'topic');
+		await subjectsStore(app).set('Old subject', 'subject');
+		await subjectsStore(app).set('Old subject/Old topic', 'topic');
 		press('3', { mod: true });
 		await sleep(150);
 		const appeared = rowsText().includes('Old subject');
@@ -4146,8 +4146,8 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 
 	await check('security: a search that is typed is never logged', async () => {
 		pressDocketKey();
-		await type('QUIRE-QUERY-5521');
-		await type('>QUIRE-QUERY-5521');
+		await type('OBITERISM-QUERY-5521');
+		await type('>OBITERISM-QUERY-5521');
 		press('Escape'); press('Escape');
 		return true; // the main process checks every console message at the end (logsClean)
 	});
@@ -4659,7 +4659,7 @@ async function lockingChecks(app: App, check: CheckFn): Promise<void> {
 		await sleep(30);
 		done?.click();
 		await sleep(60);
-		const lockJson = await raw('.quire/lock.json');
+		const lockJson = await raw('.obiterism/lock.json');
 		return (/^([A-Z2-9]{5}-){7}[A-Z2-9]{5}$/.test(recoveryKey) && disabledFirst && !topModal() && app.lock.isSetUp && app.lock.isUnlocked && !lockJson.includes(PASS) && !lockJson.includes(recoveryKey))
 			|| `key=${recoveryKey} disabledFirst=${disabledFirst} modal=${!!topModal()} setUp=${app.lock.isSetUp}`;
 	});
@@ -4669,7 +4669,7 @@ async function lockingChecks(app: App, check: CheckFn): Promise<void> {
 		await workspace.getLeaf(false).openFile(note);
 		await sleep(100);
 		commands.executeCommandById('app:lock-note', { file: note });
-		await until(async () => (await raw(note.path)).includes('quire-encrypted'), 8000);
+		await until(async () => (await raw(note.path)).includes('obiterism-encrypted'), 8000);
 		const disk = await raw(note.path);
 		const readable = (await vault.read(note)).includes(SECRET);
 		const view = workspace.getActiveViewOfType(MarkdownView)!;
@@ -4681,8 +4681,8 @@ async function lockingChecks(app: App, check: CheckFn): Promise<void> {
 		await sleep(300);
 		const plugin = app.plugins.getPlugin('aglc-citations') as unknown as { history?: { versions(p: string): Promise<unknown[]> } } | null;
 		const versions = plugin?.history ? (await plugin.history.versions(note.path)).length : -1;
-		return (disk.includes('This note is encrypted by Obiterism') && !disk.includes(SECRET) && readable && after.includes('quire-encrypted') && !after.includes('Added while unlocked') && versions === 0)
-			|| `sealed=${disk.includes('quire-encrypted')} plainOnDisk=${disk.includes(SECRET)} readable=${readable} afterSealed=${after.includes('quire-encrypted')} historyVersions=${versions}`;
+		return (disk.includes('This note is encrypted by Obiterism') && !disk.includes(SECRET) && readable && after.includes('obiterism-encrypted') && !after.includes('Added while unlocked') && versions === 0)
+			|| `sealed=${disk.includes('obiterism-encrypted')} plainOnDisk=${disk.includes(SECRET)} readable=${readable} afterSealed=${after.includes('obiterism-encrypted')} historyVersions=${versions}`;
 	});
 
 	await check('locking: Lock now closes it and hides it everywhere; opening asks for the passphrase; a wrong one is refused', async () => {
@@ -4996,7 +4996,7 @@ async function runPhoneShots(app: App): Promise<void> {
 	await sleep(250);
 	(document.activeElement as HTMLElement | null)?.blur();
 	await shot('02-phone-docket');
-	docket.open({ panel: 'core:units' });
+	docket.open({ panel: 'core:subjects' });
 	await sleep(250);
 	(document.activeElement as HTMLElement | null)?.blur();
 	await shot('03-phone-docket-subjects');
@@ -5050,7 +5050,7 @@ async function runStoreShots(app: App): Promise<void> {
 
 	// A subject, a topic, a case brief and an outline with flashcards.
 	for (const f of ['Torts', 'Torts/Negligence']) if (!vault.getFolderByPath(f)) await vault.createFolder(f);
-	await unitsStore(app).replace({ Torts: 'subject', 'Torts/Negligence': 'topic' });
+	await subjectsStore(app).replace({ Torts: 'subject', 'Torts/Negligence': 'topic' });
 	const brief = await vault.create('Torts/Negligence/Donoghue v Stevenson.md', [
 		'---', 'type: case-brief', 'court: House of Lords', 'year: 1932', 'tags:', '  - negligence', '  - duty-of-care', '---',
 		'## Facts', '', 'Mrs Donoghue drank ginger beer, bought for her by a friend, from an opaque bottle. The decomposed remains of a snail were in it, and she fell ill.', '',
@@ -5081,7 +5081,7 @@ async function runStoreShots(app: App): Promise<void> {
 	blur();
 	await shot('01-store-case-brief');
 	// 2. The Docket: subjects and topics, and their notes.
-	docket.open({ panel: 'core:units' });
+	docket.open({ panel: 'core:subjects' });
 	await sleep(400);
 	blur();
 	await shot('02-store-subjects');

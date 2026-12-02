@@ -1,7 +1,7 @@
 /**
  * Next-element suggestions: a popup while typing in a footnote, and a picker opened by command.
  */
-import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, SuggestModal, type TFile } from '@quire/api';
+import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, SuggestModal, type TFile } from '@obiterism/api';
 import { type Suggestion, suggestNext } from '../aglc/citation';
 import { MATERIALS, type Material } from '../aglc/materials';
 import type { Aglc4Settings } from '../settings';

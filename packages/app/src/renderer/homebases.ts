@@ -6,7 +6,7 @@
  * Templates: "Save this homebase's panels as a template…" keeps its Docket panels (`.quire/panels.json`) by name in the
  * app's settings; creating a homebase then offers them after Legal and Generic.
  */
-import { type App, type HostBridge, Notice, type SearchResult, formatHotkey, setIcon } from '@quire/api';
+import { type App, type HostBridge, Notice, type SearchResult, formatHotkey, setIcon } from '@obiterism/api';
 import type { Docket } from './docket/docket';
 import { ConfirmModal, NameModal } from './dialogs';
 import { type HomebaseTemplate, MAX_TEMPLATES, describeTemplate, parsePanelsConfig, parseTemplates, templateFolders, withTemplate } from './docket/panels-model';

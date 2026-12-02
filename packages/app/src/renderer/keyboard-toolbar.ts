@@ -4,7 +4,7 @@
  * button that puts the keyboard away. Each runs a command. The buttons never take the keyboard from the note.
  * Shown only while an on-screen keyboard is up (body.has-keyboard, layout-mode.ts): never on desktop.
  */
-import { type App, setIcon } from '@quire/api';
+import { type App, setIcon } from '@obiterism/api';
 
 interface ToolbarButton {
 	/** For screen readers and the tooltip. */

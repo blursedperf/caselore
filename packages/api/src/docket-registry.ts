@@ -134,12 +134,19 @@ export interface DocketPanel {
 	source?: string;
 }
 
-/** How the user arranged the Docket's tabs (saved by the app in .quire/panels.json). */
+/** How the user arranged the Docket's tabs (saved by the app in .obiterism/panels.json). */
 export interface PanelArrangement { order: string[]; hidden: string[] }
+
+const PANEL_ID_ALIASES: Record<string, string> = { 'core:units': 'core:subjects' };
+
+/** Canonical panel id, mapping earlier ids (e.g. `core:units`) to their current name. */
+export function canonicalPanelId(id: string): string {
+	return PANEL_ID_ALIASES[id] ?? id;
+}
 
 /** `panels` (in their default order) with those named in `order` first, in that order; the rest keep theirs. */
 export function arrangePanels<T extends { id: string }>(panels: T[], order: string[]): T[] {
-	const at = new Map(order.map((id, i) => [id, i]));
+	const at = new Map(order.map((id, i) => [canonicalPanelId(id), i]));
 	return panels.map((p, i) => ({ p, key: at.has(p.id) ? at.get(p.id)! : order.length + i })).sort((a, b) => a.key - b.key).map((x) => x.p);
 }
 
@@ -161,13 +168,13 @@ export class DocketRegistry extends Events {
 	addPanel(p: DocketPanel): () => void { return this.add(this.panels, p); }
 
 	/** Open the Docket on the panel `id` (a plugin's full id: "plugin-id:panel"). */
-	showPanel(id: string): void { this.trigger('show-panel', id); }
+	showPanel(id: string): void { this.trigger('show-panel', canonicalPanelId(id)); }
 
 	/** Open the Docket with `text` in its search ("~" for a plugin's own prefix, ready to type after). */
 	search(text: string): void { this.trigger('search', text); }
 
 	/** Draw the panel `id` again if it is the one shown (its data changed). */
-	refreshPanel(id: string): void { this.trigger('refresh-panel', id); }
+	refreshPanel(id: string): void { this.trigger('refresh-panel', canonicalPanelId(id)); }
 	addSearchProvider(p: SearchProvider): () => void { return this.add(this.providers, p); }
 	addResultAction(a: ResultAction): () => void { return this.add(this.actions, a); }
 
@@ -176,7 +183,10 @@ export class DocketRegistry extends Events {
 	arrangement: PanelArrangement = { order: [], hidden: [] };
 
 	setArrangement(a: PanelArrangement): void {
-		this.arrangement = { order: [...a.order], hidden: [...a.hidden] };
+		this.arrangement = {
+			order: [...new Set(a.order.map(canonicalPanelId))],
+			hidden: [...new Set(a.hidden.map(canonicalPanelId))],
+		};
 		this.trigger('changed');
 	}
 

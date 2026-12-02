@@ -2,7 +2,7 @@
  * Keeps the version history of the vault's notes: snapshots while you write (at most one per interval,
  * with the latest text), when a note is opened or left, and before anything the plugin rewrites.
  */
-import { type App, Notice, type Plugin, TFile, type TAbstractFile, normalizePath } from '@quire/api';
+import { type App, Notice, type Plugin, TFile, type TAbstractFile, normalizePath } from '@obiterism/api';
 import { type Entry, HistoryStore, type SnapshotOptions, type Version } from './store';
 
 export interface HistorySettings {

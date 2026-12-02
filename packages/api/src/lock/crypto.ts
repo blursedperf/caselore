@@ -126,36 +126,48 @@ export async function changePassphrase(lock: LockFile, oldPassphrase: string, ne
 // -------------------------------------------------------------------------------------------------
 // Sealed notes
 
-const ENVELOPE_START = '<!-- quire-encrypted v1\n';
+const ENVELOPE_START_V2 = '<!-- obiterism-encrypted v2\n';
+const ENVELOPE_START_V1 = '<!-- quire-encrypted v1\n';
 const ENVELOPE_END = '\n-->';
-const HEADER = '---\nquire-locked: 1\n---\nThis note is encrypted by Obiterism. Open it in Obiterism to read it.\n\n';
+const HEADER_V2 = '---\nobiterism-locked: 1\n---\nThis note is encrypted by Obiterism. Open it in Obiterism to read it.\n\n';
+const HEADER_V1_PREFIX = '---\nquire-locked: 1\n---\n';
+const AAD_V2 = enc.encode('obiterism-note-v2');
+const AAD_V1 = enc.encode('quire-note-v1');
 
-/** Whether a note's text on disk is sealed (cheap: looks at the start). */
+/** Whether a note's text on disk is sealed (v2 Obiterism or legacy v1 Quire format). */
 export function isSealed(text: string): boolean {
-	return text.startsWith('---\nquire-locked: 1\n---\n') && text.includes(ENVELOPE_START);
+	return (text.startsWith('---\nobiterism-locked: 1\n---\n') && text.includes(ENVELOPE_START_V2))
+		|| (text.startsWith(HEADER_V1_PREFIX) && text.includes(ENVELOPE_START_V1));
 }
 
-/** Seal a note's text: the readable header, then the IV and ciphertext. */
+/** Seal a note's text in v2 format: the readable header, then the IV and ciphertext. */
 export async function seal(key: CryptoKey, plain: string): Promise<string> {
 	const iv = random(12);
-	const data = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('quire-note-v1') }, key, enc.encode(plain)));
+	const data = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv, additionalData: AAD_V2 }, key, enc.encode(plain)));
 	const both: Bytes = new Uint8Array(iv.length + data.length);
 	both.set(iv);
 	both.set(data, iv.length);
 	const b64 = toBase64(both).match(/.{1,76}/g)!.join('\n');
-	return `${HEADER}${ENVELOPE_START}${b64}${ENVELOPE_END}\n`;
+	return `${HEADER_V2}${ENVELOPE_START_V2}${b64}${ENVELOPE_END}\n`;
 }
 
 export class SealError extends Error {}
 
-/** The note's text, or a SealError when the key is not this homebase's or the file was altered. */
+/** The note's text (decrypting v2 and legacy v1 envelopes), or a SealError when the key is wrong or the file was altered. */
 export async function open(key: CryptoKey, sealed: string): Promise<string> {
-	const start = sealed.indexOf(ENVELOPE_START);
+	let marker = ENVELOPE_START_V2;
+	let aad = AAD_V2;
+	let start = sealed.indexOf(ENVELOPE_START_V2);
+	if (start < 0) {
+		marker = ENVELOPE_START_V1;
+		aad = AAD_V1;
+		start = sealed.indexOf(ENVELOPE_START_V1);
+	}
 	const end = sealed.indexOf(ENVELOPE_END, start);
 	if (start < 0 || end < 0) throw new SealError('Not a sealed note');
-	const both = fromBase64(sealed.slice(start + ENVELOPE_START.length, end));
+	const both = fromBase64(sealed.slice(start + marker.length, end));
 	try {
-		const plain = await subtle().decrypt({ name: 'AES-GCM', iv: both.slice(0, 12), additionalData: enc.encode('quire-note-v1') }, key, both.slice(12));
+		const plain = await subtle().decrypt({ name: 'AES-GCM', iv: both.slice(0, 12), additionalData: aad }, key, both.slice(12));
 		return dec.decode(plain);
 	} catch {
 		throw new SealError('This locked note cannot be opened with this homebase\'s key, or it was changed outside Obiterism.');

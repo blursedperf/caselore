@@ -3,7 +3,7 @@
  * many cards are due, and today's streak. Enter on a deck opens the study view on its due cards (all of them when
  * none are due); → offers due cards, cram (every card) or the deck's notes. Rows move like the Docket's own.
  */
-import type { DocketAction, DocketPanel, DocketPanelUI } from "@quire/api";
+import type { DocketAction, DocketPanel, DocketPanelUI } from "@obiterism/api";
 import type PomodoroFlashcardsPlugin from "./main";
 import { isCardDue } from "./srs";
 import { PomodoroTimer } from "./pomodoro";

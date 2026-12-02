@@ -12,12 +12,12 @@ final class HomebaseFSTests: XCTestCase {
 		base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 		root = base.appendingPathComponent("Homebase")
 		outside = base.appendingPathComponent("Outside")
-		for dir in [root!, outside!, root.appendingPathComponent("Torts/Negligence"), root.appendingPathComponent(".quire")] {
+		for dir in [root!, outside!, root.appendingPathComponent("Torts/Negligence"), root.appendingPathComponent(".obiterism")] {
 			try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 		}
 		try "# Welcome".write(to: root.appendingPathComponent("Welcome.md"), atomically: true, encoding: .utf8)
 		try "duty".write(to: root.appendingPathComponent("Torts/Negligence/Duty of care.md"), atomically: true, encoding: .utf8)
-		try "{}".write(to: root.appendingPathComponent(".quire/units.json"), atomically: true, encoding: .utf8)
+		try "{}".write(to: root.appendingPathComponent(".obiterism/subjects.json"), atomically: true, encoding: .utf8)
 		try "secret".write(to: outside.appendingPathComponent("secret.md"), atomically: true, encoding: .utf8)
 		try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Escape"), withDestinationURL: outside)
 		try FileManager.default.createSymbolicLink(at: root.appendingPathComponent("Dangling.md"), withDestinationURL: outside.appendingPathComponent("not-yet.md"))
@@ -75,14 +75,14 @@ final class HomebaseFSTests: XCTestCase {
 
 	func testListIncludesHiddenNames() throws {
 		let l = try fs.list("")
-		XCTAssertEqual(l.folders, [".quire", "Torts"])
+		XCTAssertEqual(l.folders, [".obiterism", "Torts"])
 		XCTAssertEqual(l.files, ["Dangling.md", "Escape", "Welcome.md"], "symlinks are listed, not followed")
 	}
 
 	func testStatAndExists() throws {
 		XCTAssertEqual(try fs.stat("Torts")?.type, "folder")
 		XCTAssertNil(try fs.stat("Missing.md"))
-		XCTAssertTrue(try fs.exists(".quire/units.json"))
+		XCTAssertTrue(try fs.exists(".obiterism/subjects.json"))
 		XCTAssertFalse(try fs.exists("Missing.md"))
 	}
 
@@ -176,11 +176,11 @@ final class HomebaseFSTests: XCTestCase {
 		XCTAssertEqual(try text("Torts/Negligence/Duty of care.md"), "never read here", "a file Obiterism never read is written as on desktop")
 	}
 
-	func testSettingsInQuireStayLastWriteWins() throws {
-		_ = try fs.read(".quire/units.json")
-		try changeOnDisk(".quire/units.json", "{\"other\":1}")
-		try fs.write(".quire/units.json", Data("{}".utf8))
-		XCTAssertEqual(try text(".quire/units.json"), "{}")
+	func testSettingsInObiterismStayLastWriteWins() throws {
+		_ = try fs.read(".obiterism/subjects.json")
+		try changeOnDisk(".obiterism/subjects.json", "{\"other\":1}")
+		try fs.write(".obiterism/subjects.json", Data("{}".utf8))
+		XCTAssertEqual(try text(".obiterism/subjects.json"), "{}")
 	}
 
 	func testTheGuardFollowsRenamesAndForgetsRemovals() throws {

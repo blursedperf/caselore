@@ -1,6 +1,6 @@
 /**
  * The layout a new homebase starts with. Legal: nothing to write (the panels as they come). Generic: its panels
- * (see genericPanels) in `.quire/panels.json`. A template: its panels there, and the folders its panels show. A folder
+ * (see genericPanels) in `.obiterism/panels.json`. A template: its panels there, and the folders its panels show. A folder
  * that already has a panels file keeps it, and then nothing is written or made.
  *
  * Kept free of Electron so it can be tested with plain Node.
@@ -15,8 +15,8 @@ export interface TemplateLayout { panels: unknown; folders?: unknown }
 
 export async function applyHomebaseLayout(dir: string, layout: HomebaseLayout | TemplateLayout): Promise<boolean> {
 	if (layout !== 'generic' && (!layout || typeof layout !== 'object')) return false;
-	const file = path.join(dir, '.quire', 'panels.json');
-	if (existsSync(file)) return false;
+	const file = path.join(dir, '.obiterism', 'panels.json');
+	if (existsSync(file) || existsSync(path.join(dir, '.quire', 'panels.json'))) return false;
 	const template = typeof layout === 'object' ? layout : null;
 	// The page's panels are read again here, so only what Obiterism understands is written.
 	const panels = template ? parsePanelsConfig(typeof template.panels === 'string' ? template.panels : '') : genericPanels();

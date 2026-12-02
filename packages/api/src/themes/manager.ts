@@ -56,22 +56,42 @@ export function accentVars(hex: string): Record<string, string> | null {
 	const onAccent = luminance(rgb) > 0.45 ? '#0b1018' : '#ffffff';
 	const c = `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 	return {
-		'doom-blue': c, 'doom-blue-rgb': rgb.join(', '), 'doom-blue-text': c, 'doom-blue-fill': c,
-		'doom-accent-h': h.toFixed(1), 'doom-accent-s': `${s.toFixed(1)}%`, 'doom-accent-l': `${l.toFixed(1)}%`,
-		'doom-on-accent': onAccent, 'doom-modeline-bar': c, 'doom-modeline-badge-bg': c, 'doom-modeline-badge-fg': onAccent,
-		'doom-table-header-text': c,
+		'ob-blue': c, 'ob-blue-rgb': rgb.join(', '), 'ob-blue-text': c, 'ob-blue-fill': c,
+		'ob-accent-h': h.toFixed(1), 'ob-accent-s': `${s.toFixed(1)}%`, 'ob-accent-l': `${l.toFixed(1)}%`,
+		'ob-on-accent': onAccent, 'ob-modeline-bar': c, 'ob-modeline-badge-bg': c, 'ob-modeline-badge-fg': onAccent,
+		'ob-table-header-text': c,
 	};
 }
 
+/** Normalise legacy `doom-*` palette keys and `var(--doom-*)` values to canonical `ob-*`. */
+function normalisePaletteVars(vars: Record<string, string>): Record<string, string> {
+	const out: Record<string, string> = {};
+	for (const [k, v] of Object.entries(vars)) {
+		const nk = k.startsWith('doom-') ? `ob-${k.slice(5)}` : k;
+		out[nk] = v.replace(/var\(--doom-/g, 'var(--ob-');
+	}
+	return out;
+}
+
+/** Mirror legacy `--doom-*` declarations in user CSS themes/snippets onto `--ob-*` so older themes keep working. */
+function withLegacyTokenAliases(css: string): string {
+	return css.replace(/--doom-([a-z0-9-]+)\s*:\s*([^;{}]+);/gi, (m, name: string, val: string) => `${m} --ob-${name}: ${val};`);
+}
+
 function block(selector: string, vars: Record<string, string>): string {
-	const body = Object.entries(vars).map(([k, v]) => `\t--${k}: ${v};`).join('\n');
-	return `${selector} {\n${body}\n}\n`;
+	const lines: string[] = [];
+	for (const [k, v] of Object.entries(vars)) {
+		lines.push(`\t--${k}: ${v};`);
+		// Backwards-compatible --doom-* alias for plugins/themes reading var(--doom-*).
+		if (k.startsWith('ob-')) lines.push(`\t--doom-${k.slice(3)}: var(--${k});`);
+	}
+	return `${selector} {\n${lines.join('\n')}\n}\n`;
 }
 
 /**
  * The app's appearance: light or dark, the palette for each, accent colour, fonts, icon set, an
  * installed CSS theme and CSS snippets. Settings are kept in the homebase's app.json; themes and
- * snippets are files in `.quire/themes/<name>/theme.css` and `.quire/snippets/<name>.css`.
+ * snippets are files in `.obiterism/themes/<name>/theme.css` and `.obiterism/snippets/<name>.css`.
  */
 /** CSS generic families, used as they are ("system-ui" is the system's font, not a font named so). */
 const GENERIC_FONTS = new Set(['system-ui', 'ui-sans-serif', 'ui-serif', 'ui-monospace', 'sans-serif', 'serif', 'monospace']);
@@ -140,9 +160,9 @@ export class CustomCss extends Events {
 		const lightP = this.getPalette(String(c.lightPalette)) ?? this.getPalette('crisp-light')!;
 		const accent = c.accentColor ? accentVars(String(c.accentColor)) : null;
 		// Each mode's tokens, with the accent, then nudged where a pairing would fall short of WCAG AA.
-		const finish = (vars: Record<string, string>) => { const v = { ...vars, ...(accent ?? {}) }; return { ...v, ...contrastFixes(v) }; };
+		const finish = (vars: Record<string, string>) => { const v = { ...normalisePaletteVars(vars), ...(accent ?? {}) }; return { ...v, ...contrastFixes(v) }; };
 		const css = block('body.theme-dark', finish(darkP.vars)) + block('body.theme-light', finish(lightP.vars));
-		if (!this.paletteEl) this.paletteEl = document.head.createEl('style', { attr: { id: 'quire-palette' } });
+		if (!this.paletteEl) this.paletteEl = document.head.createEl('style', { attr: { id: 'obiterism-palette' } });
 		this.paletteEl.textContent = css;
 		body.dataset.paletteDark = darkP.id;
 		body.dataset.paletteLight = lightP.id;
@@ -227,7 +247,7 @@ export class CustomCss extends Events {
 		const css = await this.readChecked('theme', name, `${this.themesFolder}/${name}/theme.css`);
 		if (css === null) return;
 		this.themeEl = document.head.createEl('style', { attr: { 'data-theme': name } });
-		this.themeEl.textContent = css;
+		this.themeEl.textContent = withLegacyTokenAliases(css);
 		document.body.toggleClass('has-css-theme', true);
 	}
 
@@ -239,7 +259,7 @@ export class CustomCss extends Events {
 			const css = await this.readChecked('snippet', name, `${this.snippetsFolder}/${name}.css`);
 			if (css === null) continue;
 			const el = document.head.createEl('style', { attr: { 'data-snippet': name } });
-			el.textContent = css;
+			el.textContent = withLegacyTokenAliases(css);
 			this.snippetEls.set(name, el);
 		}
 	}
@@ -282,25 +302,25 @@ export class CustomCss extends Events {
 }
 
 const THEME_TEMPLATE = `/*
- * A Obiterism theme. It is loaded after the app's stylesheet, so anything here wins.
+ * An Obiterism theme. It is loaded after the app's stylesheet, so anything here wins.
  *
  * Quickest change: override the palette tokens for dark and/or light mode. Every colour in the app
  * comes from these (see packages/api/src/themes/palettes.ts for the full list):
- *   --doom-bg, --doom-bg-alt, --doom-base0 … --doom-base8   surfaces, darkest to lightest (dark mode)
- *   --doom-fg, --doom-text-muted, --doom-text-faint          text
- *   --doom-blue (accent), --doom-red, --doom-orange, --doom-yellow, --doom-green,
- *   --doom-teal, --doom-cyan, --doom-violet, --doom-magenta  and their *-rgb and *-text forms
- *   --doom-hairline, --doom-border-subtle, --doom-border-strong
+ *   --ob-bg, --ob-bg-alt, --ob-base0 … --ob-base8            surfaces, darkest to lightest (dark mode)
+ *   --ob-fg, --ob-text-muted, --ob-text-faint                text
+ *   --ob-blue (accent), --ob-red, --ob-orange, --ob-yellow, --ob-green,
+ *   --ob-teal, --ob-cyan, --ob-violet, --ob-magenta          and their *-rgb and *-text forms
+ *   --ob-hairline, --ob-border-subtle, --ob-border-strong
  *   --h1-color … --h6-color                                  heading colours
  *
  * Themes cannot load anything from outside the app: @import and url() other than data: are refused.
  */
 
 body.theme-dark {
-	/* --doom-bg: #101010; */
+	/* --ob-bg: #101010; */
 }
 
 body.theme-light {
-	/* --doom-bg: #fffdf7; */
+	/* --ob-bg: #fffdf7; */
 }
 `;

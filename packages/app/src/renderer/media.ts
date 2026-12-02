@@ -3,7 +3,7 @@
  * into the note, all without leaving the editor. They act on the player in use (`app.media.current()`):
  * the one last played or clicked, embedded in a note or open in its own tab.
  */
-import { type App, MarkdownView, Notice, formatTimestamp, nextSpeed, timestampLink } from '@quire/api';
+import { type App, MarkdownView, Notice, formatTimestamp, nextSpeed, timestampLink } from '@obiterism/api';
 
 /** Seconds skipped back or forward. */
 export const SKIP = 5;

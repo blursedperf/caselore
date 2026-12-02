@@ -1,4 +1,4 @@
-import { App, CachedMetadata, Component, TAbstractFile, TFile, debounce } from "@quire/api";
+import { App, CachedMetadata, Component, TAbstractFile, TFile, debounce } from "@obiterism/api";
 import { parseTasks, Task } from "./task";
 
 /** True when a path is inside one of the excluded folders (or their subfolders). */

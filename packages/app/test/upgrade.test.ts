@@ -47,7 +47,7 @@ describe('checkLaunch', () => {
 		const dir = userData('upgrade', config);
 		const r = await checkLaunch(dir, config, '0.26.0', true);
 		expect(r).toMatchObject({ kind: 'upgrade', from: '0.25.4', save: true });
-		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'quire-0.25.4.json'));
+		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'obiterism-0.25.4.json'));
 		expect(JSON.parse(readFileSync(r.backup!, 'utf8'))).toEqual({ lastRunVersion: '0.25.4', last: '/notes' });
 		expect(config.lastRunVersion).toBe('0.26.0');
 	});
@@ -58,7 +58,7 @@ describe('checkLaunch', () => {
 		const r = await checkLaunch(dir, config, '0.26.0', true);
 		expect(r).toMatchObject({ kind: 'upgrade', save: true });
 		expect(r.from).toBeUndefined();
-		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'quire-earlier.json'));
+		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'obiterism-earlier.json'));
 	});
 
 	it('keeps the newer version recorded when an older copy opens', async () => {
@@ -66,7 +66,7 @@ describe('checkLaunch', () => {
 		const dir = userData('downgrade', config);
 		const r = await checkLaunch(dir, config, '0.26.0', true);
 		expect(r).toMatchObject({ kind: 'downgrade', from: '0.27.0', save: false });
-		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'quire-0.27.0-opened-in-0.26.0.json'));
+		expect(r.backup).toBe(join(dir, BACKUPS_DIR, 'obiterism-0.27.0-opened-in-0.26.0.json'));
 		expect(config.lastRunVersion).toBe('0.27.0');
 	});
 

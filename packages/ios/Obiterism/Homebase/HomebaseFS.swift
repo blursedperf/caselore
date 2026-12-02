@@ -155,11 +155,11 @@ final class HomebaseFS {
 	// MARK: The conflict guard
 
 	/**
-	 * Files the guard covers: everything but the settings in .quire/, which stay last-write-wins as on desktop
+	 * Files the guard covers: everything but the settings in .obiterism/ (and legacy .quire/), which stay last-write-wins as on desktop
 	 * (decisions.md §5).
 	 */
 	static func guarded(_ rel: String) -> Bool {
-		!(rel == ".quire" || rel.hasPrefix(".quire/"))
+		!(rel == ".obiterism" || rel.hasPrefix(".obiterism/") || rel == ".quire" || rel.hasPrefix(".quire/"))
 	}
 
 	private func remember(_ rel: String, _ mtime: Int?) {
@@ -285,7 +285,7 @@ final class HomebaseFS {
 		return try writing(url) { u in
 			try check(path, u)
 			try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true)
-			let tmp = u.deletingLastPathComponent().appendingPathComponent(".\(u.lastPathComponent).\(UUID().uuidString).quire-tmp")
+			let tmp = u.deletingLastPathComponent().appendingPathComponent(".\(u.lastPathComponent).\(UUID().uuidString).obiterism-tmp")
 			do {
 				try data.write(to: tmp)
 				guard Darwin.rename(tmp.path, u.path) == 0 else { throw HomebaseError("Could not save \(relative(u)): \(String(cString: strerror(errno)))") }

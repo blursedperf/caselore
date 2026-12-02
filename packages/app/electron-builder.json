@@ -4,7 +4,7 @@
   "electronVersion": "45.4.1",
   "directories": {
     "output": "release",
-    "buildResources": "build"
+    "buildResources": "packaging"
   },
   "files": [
     "dist/**/*",
@@ -22,7 +22,7 @@
     ],
     "category": "Office",
     "executableName": "obiterism",
-    "icon": "build/icon.png",
+    "icon": "packaging/icon.png",
     "synopsis": "Offline Markdown notes with plugins",
     "maintainer": "blursedperf",
     "desktop": {
@@ -50,21 +50,21 @@
       }
     ],
     "category": "public.app-category.productivity",
-    "icon": "build/icon.png",
+    "icon": "packaging/icon.png",
     "hardenedRuntime": true,
     "gatekeeperAssess": false,
-    "entitlements": "build/entitlements.mac.plist",
-    "entitlementsInherit": "build/entitlements.mac.plist"
+    "entitlements": "packaging/entitlements.mac.plist",
+    "entitlementsInherit": "packaging/entitlements.mac.plist"
   },
   "mas": {
-    "entitlements": "build/entitlements.mas.plist",
-    "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+    "entitlements": "packaging/entitlements.mas.plist",
+    "entitlementsInherit": "packaging/entitlements.mas.inherit.plist",
     "hardenedRuntime": false,
     "category": "public.app-category.productivity"
   },
   "masDev": {
-    "entitlements": "build/entitlements.mas.plist",
-    "entitlementsInherit": "build/entitlements.mas.inherit.plist",
+    "entitlements": "packaging/entitlements.mas.plist",
+    "entitlementsInherit": "packaging/entitlements.mas.inherit.plist",
     "hardenedRuntime": false
   },
   "dmg": {

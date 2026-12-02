@@ -26,7 +26,7 @@ export class Notice {
 		this.setMessage(message);
 		this.noticeEl.addEventListener('click', () => this.hide());
 		if (duration > 0) this._timer = window.setTimeout(() => this.hide(), duration);
-		(globalThis as { __quireNotices?: string[] }).__quireNotices?.push(typeof message === 'string' ? message : message.textContent ?? '');
+		(globalThis as { __obiterismNotices?: string[] }).__obiterismNotices?.push(typeof message === 'string' ? message : message.textContent ?? '');
 	}
 
 	setMessage(message: string | DocumentFragment): this {

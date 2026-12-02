@@ -30,11 +30,11 @@ final class SmokeRun {
 	var refusedNavigations: () -> Int = { 0 }
 
 	/** A private phrase in a test note: the run fails if it ever reaches a log (as on desktop). */
-	static let privateMarker = "QUIRE-PRIVATE-7731"
+	static let privateMarker = "OBITERISM-PRIVATE-7731"
 
 	init(formFactor: String = "tablet") throws {
 		self.formFactor = formFactor
-		folder = FileManager.default.temporaryDirectory.appendingPathComponent("quire-smoke-\(UUID().uuidString)", isDirectory: true)
+		folder = FileManager.default.temporaryDirectory.appendingPathComponent("obiterism-smoke-\(UUID().uuidString)", isDirectory: true)
 		homebase = folder.appendingPathComponent("Obiterism demo", isDirectory: true)
 		suite = "obiterism-smoke-\(UUID().uuidString)"
 		guard let d = UserDefaults(suiteName: suite) else { throw HomebaseError("No settings for the smoke run") }

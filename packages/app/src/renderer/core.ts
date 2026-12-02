@@ -8,7 +8,7 @@ import { Vim } from '@replit/codemirror-vim';
 import {
 	type App, type AppConfig, type Command, type CommandContext, fontStack, TAbstractFile, WorkspaceLeaf, FuzzySuggestModal, type FuzzyMatch, MarkdownView, Notice, type Palette, Setting, SettingTab,
 	SuggestModal, TFile, TFolder, canShare, shareFile, formatHotkey, fuzzyScore, getIconPacks, defaultDocketKey, physicalKey, setIcon, type Hotkey, type Modifier, Platform, Modal, SPELL_LANGUAGES, type Menu, type TableOp, tableHere, tableOp, addProperty, HoverPreview,
-} from '@quire/api';
+} from '@obiterism/api';
 import { registerDocket } from './docket';
 import { WhatsNewModal } from './whats-new';
 import { isCompact, registerCompact } from './compact';
@@ -21,7 +21,7 @@ import { registerHomebases } from './homebases';
 import { SLASH_ITEMS, SlashSuggest } from './slash';
 import { registerTemplates, templateSlashItems } from './templates';
 import { registerExportPdf } from './export-pdf';
-import { unitsStore } from './units-store';
+import { subjectsStore } from './subjects-store';
 import { registerLocking } from './locking';
 import { NameModal, NewNoteModal, createNote, freePath, notePlaces, promptRename } from './dialogs';
 import { LinkSuggest } from './link-suggest';
@@ -77,7 +77,7 @@ class EditorTab extends SettingTab {
 		new Setting(el).setName('Check footnotes').setDesc('Also check footnotes. Off by default: citations (case names, report series, abbreviations) would be marked throughout.')
 			.addToggle((t) => t.setValue(c.spellcheckFootnotes).onChange((v) => { void this.app.setConfig('spellcheckFootnotes', v); }));
 		const words = this.app.spellchecker.personalWords();
-		new Setting(el).setName('Your dictionary').setDesc(`Words you added, one per line (${words.length}). Saved in this homebase (.quire/dictionary.txt).`)
+		new Setting(el).setName('Your dictionary').setDesc(`Words you added, one per line (${words.length}). Saved in this homebase (.obiterism/dictionary.txt).`)
 			.addTextArea((t) => {
 				t.setValue(words.join('\n'));
 				t.inputEl.rows = 5;
@@ -114,7 +114,7 @@ class FilesTab extends SettingTab {
 function swatch(parent: HTMLElement, palette: Palette | null) {
 	const row = parent.createDiv({ cls: 'palette-swatch' });
 	if (!palette) return;
-	for (const k of ['doom-bg', 'doom-base2', 'doom-fg', 'doom-blue', 'doom-magenta', 'doom-violet', 'doom-orange', 'doom-green', 'doom-teal', 'doom-red', 'doom-yellow']) {
+	for (const k of ['ob-bg', 'ob-base2', 'ob-fg', 'ob-blue', 'ob-magenta', 'ob-violet', 'ob-orange', 'ob-green', 'ob-teal', 'ob-red', 'ob-yellow']) {
 		const chip = row.createSpan({ cls: 'palette-chip', attr: { title: `--${k}` } });
 		chip.setCssStyles({ background: palette.vars[k] ?? 'transparent' });
 	}
@@ -159,7 +159,7 @@ class AppearanceTab extends SettingTab {
 		}
 		const accent = new Setting(el).setName('Accent colour')
 			.setDesc(c.accentColor ? `Custom: ${c.accentColor}. Links, the active tab, selections and buttons use it.` : 'The palette\'s own. Pick a colour to use your own everywhere the accent shows.')
-			.addColorPicker((p) => p.setValue(c.accentColor || (css.getPalette(String(css.isDark() ? c.darkPalette : c.lightPalette))?.vars['doom-blue'] ?? '#ff6a3d'))
+			.addColorPicker((p) => p.setValue(c.accentColor || (css.getPalette(String(css.isDark() ? c.darkPalette : c.lightPalette))?.vars['ob-blue'] ?? '#ff6a3d'))
 				.onChange((v) => set('accentColor', v)));
 		if (c.accentColor) accent.addExtraButton((b) => b.setIcon('rotate-ccw').setTooltip('Use the palette\'s accent').onClick(() => set('accentColor', '', true)));
 		new Setting(el).setName('Coloured headings')
@@ -383,7 +383,7 @@ class HotkeysTab extends SettingTab {
 		el.empty();
 		new Setting(el).setName('Hotkeys').setHeading();
 		this.renderDocketKey(el.createDiv());
-		new Setting(el).setName('Find a command').setDesc('Click + and press the keys to add a hotkey; × removes one; the arrow goes back to the default. Saved in this homebase (.quire/hotkeys.json).')
+		new Setting(el).setName('Find a command').setDesc('Click + and press the keys to add a hotkey; × removes one; the arrow goes back to the default. Saved in this homebase (.obiterism/hotkeys.json).')
 			.addSearch((s) => {
 				s.setPlaceholder('Filter commands…').setValue(this.filter).onChange((v) => { this.filter = v; this.renderList(list); });
 				window.setTimeout(() => s.inputEl.focus(), 0);
@@ -825,7 +825,7 @@ export function registerCore(app: App): { reveal(): void } {
 	registerMedia(app);
 	registerPdf(app);
 	registerHomebases(app);
-	unitsStore(app);
+	subjectsStore(app);
 	(app as unknown as { tiling: typeof tiling }).tiling = tiling;
 	const docket = registerDocket(app);
 	// Last: it narrows the tiling commands registered above while the window is compact.

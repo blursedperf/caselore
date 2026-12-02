@@ -1,7 +1,7 @@
 /**
  * The core Docket panels, Mod+1 to Mod+6, and the "@" search over the open note's authorities.
  */
-import { type App, findAuthorities, nextOccurrence } from '@quire/api';
+import { type App, findAuthorities, nextOccurrence } from '@obiterism/api';
 import type { Docket } from './docket';
 import { AuthorityStore } from './authority-store';
 import { registerMentionAction } from './actions';
@@ -11,7 +11,7 @@ import { currentNote, jumpTo } from './panels/common';
 import { homebasePanel } from './panels/homebase';
 import { layoutPanel } from './panels/layout';
 import { outlinePanel } from './panels/outline';
-import { unitsPanel } from './panels/units';
+import { subjectsPanel } from './panels/subjects';
 
 export function registerCorePanels(app: App, docket: Docket): () => void {
 	const store = new AuthorityStore(app);
@@ -20,7 +20,7 @@ export function registerCorePanels(app: App, docket: Docket): () => void {
 		registerMentionAction(app, docket),
 		app.docket.addPanel(authoritiesPanel(app, docket, store, (s) => cite.prefill(s))),
 		app.docket.addPanel(outlinePanel(app, docket)),
-		app.docket.addPanel(unitsPanel(app, docket)),
+		app.docket.addPanel(subjectsPanel(app, docket)),
 		app.docket.addPanel(cite),
 		app.docket.addPanel(homebasePanel(app, docket)),
 		app.docket.addPanel(layoutPanel(app, docket)),

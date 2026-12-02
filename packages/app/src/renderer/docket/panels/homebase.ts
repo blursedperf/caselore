@@ -2,13 +2,13 @@
  * Homebase (Mod+5): the homebase itself: what is in it, its lock status (locking comes in its own phase),
  * exporting a note with a confirmation step and redaction, and the homebase-wide tools.
  */
-import { type App, type DocketPanel, MarkdownRenderer, Component, Modal, Notice, Platform, Setting, TFile, TFolder, formatHotkey, isMedia, exportedNotice } from '@quire/api';
+import { type App, type DocketPanel, MarkdownRenderer, Component, Modal, Notice, Platform, Setting, TFile, TFolder, formatHotkey, isMedia, exportedNotice } from '@obiterism/api';
 import type { ActionItem, Docket } from '../docket';
 import { archiveRoot, noteActions, pluginFileActions } from '../actions';
 import { NameModal, NewNoteModal, notePlaces, placeName } from '../../dialogs';
 import { openFileIn } from '../providers';
-import { unitsStore } from '../../units-store';
-import { byName, unitTagActions } from './units';
+import { subjectsStore } from '../../subjects-store';
+import { byName, subjectTagActions } from './subjects';
 import { row, section } from './common';
 import { draggablePath, dropIntoFolder } from '../drag';
 import { CompareModal, conflictsStore, savedWhen } from '../../conflicts';
@@ -100,7 +100,7 @@ function countFiles(folder: TFolder): number {
  * row's folder, beside a file); each opened folder, and the top, end with "+ New note" and "+ New folder".
  */
 export function filesTree(app: App, docket: Docket, parent: HTMLElement, open: Set<string>, root: TFolder = app.vault.getRoot(), showKeys = true): void {
-	const store = unitsStore(app);
+	const store = subjectsStore(app);
 	/** New note in `folder`: the name first (the same dialog as Ctrl+N, with the place chosen). */
 	const newNote = (folder: TFolder) => {
 		docket.close();
@@ -166,7 +166,7 @@ export function filesTree(app: App, docket: Docket, parent: HTMLElement, open: S
 				actions: () => [
 					{ title: 'New note here (N)', icon: 'square-pen', run: () => newNote(f) },
 					{ title: 'New folder here (F)', icon: 'folder-plus', run: () => newFolder(f) },
-					...unitTagActions(app, f), ...common(f),
+					...subjectTagActions(app, f), ...common(f),
 				],
 			});
 			r.setAttribute('aria-expanded', String(expanded));

@@ -7,7 +7,7 @@
  * format given: {{date:D MMMM YYYY}}, {{time:HH:mm}}), and {{cursor}} marks where the cursor goes. A template's
  * properties go into the note's own properties (those it lacks) when it is inserted into a note.
  */
-import { type App, type Command, type Editor, FuzzySuggestModal, type FuzzyMatch, Notice, TFile, TFolder, editFrontmatter, parseYaml, splitFrontMatter } from '@quire/api';
+import { type App, type Command, type Editor, FuzzySuggestModal, type FuzzyMatch, Notice, TFile, TFolder, editFrontmatter, parseYaml, splitFrontMatter } from '@obiterism/api';
 import { NameModal, NewNoteModal, notePlaces } from './dialogs';
 import { CURSOR, type SlashItem, insertTemplate } from './slash';
 

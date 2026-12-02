@@ -8,4 +8,4 @@ packages/ios/Obiterism/Resources/app/
 packages/ios/Obiterism/build/
 packages/ios/Obiterism/Obiterism.xcodeproj/xcuserdata/
 packages/ios/Obiterism/Obiterism.xcodeproj/project.xcworkspace/xcuserdata/
-packages/app/build/embedded.provisionprofile*
+packages/app/packaging/embedded.provisionprofile*

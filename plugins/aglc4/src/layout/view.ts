@@ -1,4 +1,4 @@
-import { ItemView, MarkdownView, type TFile, type WorkspaceLeaf, debounce, setIcon } from '@quire/api';
+import { ItemView, MarkdownView, type TFile, type WorkspaceLeaf, debounce, setIcon } from '@obiterism/api';
 import type { ExportOptions } from '../export/docx';
 import { PAGE } from './metrics';
 import { NotLaidOutError, layoutNote, renderPages } from './preview';

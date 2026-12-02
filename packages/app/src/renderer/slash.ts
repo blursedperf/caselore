@@ -6,7 +6,7 @@
  */
 import { syntaxTree } from '@codemirror/language';
 import { evaluate, formatNumber, looksLikeMath, prettyExpression } from './calc';
-import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, fuzzyScore, setIcon } from '@quire/api';
+import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, fuzzyScore, setIcon } from '@obiterism/api';
 
 /** Where the cursor goes in a template, and (optionally) where a selection from there ends. */
 export const CURSOR = '\u2038';

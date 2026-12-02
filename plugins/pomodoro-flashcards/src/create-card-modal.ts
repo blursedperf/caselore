@@ -1,4 +1,4 @@
-import { App, MarkdownView, Modal, Notice, Platform, Setting, TFile, setIcon } from "@quire/api";
+import { App, MarkdownView, Modal, Notice, Platform, Setting, TFile, setIcon } from "@obiterism/api";
 import PomodoroFlashcardsPlugin from "./main";
 import { formatFlashcardMarkdown } from "./parser";
 import { PomodoroTimer } from "./pomodoro";

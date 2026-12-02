@@ -5,7 +5,7 @@
  */
 import { type Extension, Prec, StateEffect, type Text } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, closeHoverTooltips, hoverTooltip, keymap } from '@codemirror/view';
-import { editorInfoField } from '@quire/api';
+import { editorInfoField } from '@obiterism/api';
 import { nextRequired } from '../aglc/citation';
 import { type DocumentAnalysis, analyseDocument } from '../aglc/document';
 import type { Issue } from '../aglc/types';

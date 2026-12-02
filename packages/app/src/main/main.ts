@@ -8,11 +8,11 @@ import { existsSync, watch, type FSWatcher } from 'node:fs';
 import * as fsp from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { serveVaultFile, vaultType } from './vault-files';
+import { serveVaultFile, vaultType } from './homebase-files';
 import { type Bookmarks, IN_SANDBOX, forgetBookmark, regainAccess, rememberBookmark } from './sandbox';
 import { installExample } from './example';
 import { cloudHomebases, cloudHomebasesFolder } from './icloud';
-import { LEGACY_APP_NAMES, migrateUserData } from './user-data';
+import { CONFIG_NAME, LEGACY_APP_NAMES, migrateUserData } from './user-data';
 import { checkLaunch, type LaunchCheck } from './upgrade';
 import { applyHomebaseLayout } from './homebase-layout';
 import { fontsOnce } from './fonts';
@@ -30,7 +30,7 @@ const SMOKE = process.argv.includes('--smoke') || SHOTS || BENCH;
  */
 const FROM_SOURCE = !app.isPackaged;
 if (FROM_SOURCE) app.setPath('userData', path.join(app.getPath('appData'), `${app.getName()} Dev`));
-const ALLOWED_SCHEMES = ['quire:', 'devtools:', 'data:', 'blob:', 'chrome-extension:'];
+const ALLOWED_SCHEMES = ['obiterism:', 'devtools:', 'data:', 'blob:', 'chrome-extension:'];
 
 // -------------------------------------------------------------------------------------------------
 // Offline: switch off Chromium's background traffic before anything starts.
@@ -46,7 +46,7 @@ app.commandLine.appendSwitch('no-proxy-server');
 if (SMOKE) app.commandLine.appendSwitch('ozone-platform', 'headless');
 
 protocol.registerSchemesAsPrivileged([
-	{ scheme: 'quire', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false, stream: true, codeCache: true } },
+	{ scheme: 'obiterism', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false, stream: true, codeCache: true } },
 ]);
 
 // -------------------------------------------------------------------------------------------------
@@ -58,7 +58,7 @@ interface MainConfig { recent: Recent[]; last: string | null; bookmarks?: Bookma
 /** Height of the top bar when the title bar is hidden: room for the window buttons. */
 const TITLE_BAR_HEIGHT = 32;
 
-const configFile = () => path.join(app.getPath('userData'), 'quire.json');
+const configFile = () => path.join(app.getPath('userData'), CONFIG_NAME);
 let config: MainConfig = { recent: [], last: null };
 /** The settings file as it was when a test run started: the run must leave it as it was. */
 let configAtStart: string | null = null;
@@ -138,7 +138,7 @@ async function atomicWrite(abs: string, data: string | Buffer, append = false) {
 	} else {
 		// A temporary name of its own per write: two saves of the same file at once (two settings changed
 		// together) must not share one, or the second rename finds it gone. The last write wins, whole.
-		const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${++writeCount}.quire-tmp`);
+		const tmp = path.join(path.dirname(abs), `.${path.basename(abs)}.${process.pid}.${++writeCount}.obiterism-tmp`);
 		try {
 			await fsp.writeFile(tmp, data);
 			await fsp.rename(tmp, abs);
@@ -179,6 +179,19 @@ function startWatching() {
 	}
 }
 
+async function migrateHomebaseConfig(root: string): Promise<void> {
+	const oldDir = path.join(root, '.quire');
+	const newDir = path.join(root, '.obiterism');
+	if (!existsSync(newDir) && existsSync(oldDir)) {
+		await fsp.rename(oldDir, newDir).catch(() => undefined);
+	}
+	const oldSubjects = path.join(newDir, 'units.json');
+	const newSubjects = path.join(newDir, 'subjects.json');
+	if (!existsSync(newSubjects) && existsSync(oldSubjects)) {
+		await fsp.rename(oldSubjects, newSubjects).catch(() => undefined);
+	}
+}
+
 async function setVault(p: string | null) {
 	// The Mac App Store build reaches a homebase only through its bookmark.
 	if (p && !regainAccess(config.bookmarks ??= {}, path.resolve(p))) p = null;
@@ -186,6 +199,7 @@ async function setVault(p: string | null) {
 	vaultRoot = p ? path.resolve(p) : null;
 	vaultReal = vaultRoot ? await fsp.realpath(vaultRoot) : null;
 	if (vaultRoot) {
+		await migrateHomebaseConfig(vaultRoot);
 		config.last = vaultRoot;
 		config.recent = [{ path: vaultRoot, name: path.basename(vaultRoot), time: Date.now() }, ...config.recent.filter((r) => r.path !== vaultRoot)].slice(0, 12);
 		if (!SMOKE) await saveConfig();
@@ -281,7 +295,10 @@ function registerIpc() {
 			}
 		};
 		await scan(BUILTIN_PLUGINS, 'builtin');
-		if (vaultRoot) await scan(path.join(vaultRoot, '.quire', 'plugins'), 'vault');
+		if (vaultRoot) {
+			await scan(path.join(vaultRoot, '.obiterism', 'plugins'), 'vault');
+			await scan(path.join(vaultRoot, '.quire', 'plugins'), 'vault');
+		}
 		return out;
 	});
 
@@ -348,7 +365,7 @@ function registerIpc() {
 	// The fonts installed on this computer (read from the font folders once), for the font settings.
 	handle('app:fonts', () => fontsOnce());
 	// Export to PDF: the renderer gives a whole HTML page (the note drawn for print); a hidden window that runs no
-	// scripts lays it out and prints it. Its pictures and fonts come from quire:// like the app's; nothing else loads.
+	// scripts lays it out and prints it. Its pictures and fonts come from obiterism:// like the app's; nothing else loads.
 	handle('app:printToPdf', async (html: string, options?: { landscape?: boolean; pageSize?: string }) => {
 		if (typeof html !== 'string' || html.length > 50_000_000) throw new Error('Nothing to print');
 		const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
@@ -360,7 +377,7 @@ function registerIpc() {
 		try {
 			page.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
 			page.webContents.on('will-navigate', (e) => e.preventDefault());
-			await page.loadURL(`quire://app/print/${id}.html`);
+			await page.loadURL(`obiterism://app/print/${id}.html`);
 			const size = ['A4', 'Letter', 'Legal', 'A3', 'A5'].includes(String(options?.pageSize)) ? String(options!.pageSize) : 'A4';
 			const pdf = await page.webContents.printToPDF({
 				pageSize: size as 'A4', landscape: !!options?.landscape, printBackground: true, preferCSSPageSize: true,
@@ -379,7 +396,7 @@ function registerIpc() {
 	// Screenshot mode: the renderer asks for a capture of the window as it is now.
 	ipcMain.handle('smoke:capture', async (_e, name: string) => {
 		if (!SMOKE || !win || !/^[a-z0-9-]+$/.test(name)) return null;
-		const dir = process.env.QUIRE_SMOKE_OUT ?? os.tmpdir();
+		const dir = process.env.OBITERISM_SMOKE_OUT ?? process.env.QUIRE_SMOKE_OUT ?? os.tmpdir();
 		await fsp.mkdir(dir, { recursive: true });
 		const file = path.join(dir, `${name}.png`);
 		await fsp.writeFile(file, (await captureFrame()).toPNG());
@@ -394,7 +411,7 @@ async function openVaultAndReload(p: string) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Serving the app, plugins and homebase files (pictures, PDFs, media: see vault-files.ts) over quire://app/
+// Serving the app, plugins and homebase files (pictures, PDFs, media: see homebase-files.ts) over obiterism://app/
 
 const MIME: Record<string, string> = {
 	'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -420,7 +437,7 @@ async function serve(abs: string, extraHeaders: Record<string, string> = {}): Pr
 }
 
 function registerProtocol() {
-	protocol.handle('quire', async (req) => {
+	protocol.handle('obiterism', async (req) => {
 		const url = new URL(req.url);
 		if (url.host !== 'app') return new Response('Not found', { status: 404 });
 		const parts = url.pathname.split('/').filter(Boolean).map((s) => decodeURIComponent(s));
@@ -433,7 +450,7 @@ function registerProtocol() {
 			if (html === undefined) return new Response('Not found', { status: 404 });
 			return new Response(html, { headers: {
 				'content-type': 'text/html; charset=utf-8',
-				'content-security-policy': "default-src 'none'; img-src quire: data: blob:; style-src 'unsafe-inline' quire:; font-src quire: data:; script-src 'none'; form-action 'none'; base-uri 'none'",
+				'content-security-policy': "default-src 'none'; img-src obiterism: data: blob:; style-src 'unsafe-inline' obiterism:; font-src obiterism: data:; script-src 'none'; form-action 'none'; base-uri 'none'",
 			} });
 		}
 		if (parts[0] === 'plugins' && parts.length === 3) {
@@ -442,8 +459,10 @@ function registerProtocol() {
 			const builtin = path.join(BUILTIN_PLUGINS, id, file);
 			if (existsSync(builtin)) return serve(builtin);
 			if (vaultRoot) {
-				const abs = await resolvePath(`.quire/plugins/${id}/${file}`).catch(() => null);
-				if (abs) return serve(abs);
+				const abs = await resolvePath(`.obiterism/plugins/${id}/${file}`).catch(() => null);
+				if (abs && existsSync(abs)) return serve(abs);
+				const legacy = await resolvePath(`.quire/plugins/${id}/${file}`).catch(() => null);
+				if (legacy) return serve(legacy);
 			}
 			return new Response('Not found', { status: 404 });
 		}
@@ -481,13 +500,13 @@ function lockDown() {
 	ses.setPermissionCheckHandler(() => false);
 	// Electron downloads spelling dictionaries from the web; turn spellcheck off rather than go online.
 	ses.setSpellCheckerEnabled(false);
-	ses.setSpellCheckerDictionaryDownloadURL('quire://app/no-dictionaries/');
+	ses.setSpellCheckerDictionaryDownloadURL('obiterism://app/no-dictionaries/');
 	ses.on('will-download', (e) => e.preventDefault());
 
 	app.on('web-contents-created', (_e, contents) => {
 		contents.setWindowOpenHandler(() => ({ action: 'deny' }));
-		contents.on('will-navigate', (e, url) => { if (!url.startsWith('quire://app/')) e.preventDefault(); });
-		contents.on('will-redirect', (e, url) => { if (!url.startsWith('quire://app/')) e.preventDefault(); });
+		contents.on('will-navigate', (e, url) => { if (!url.startsWith('obiterism://app/')) e.preventDefault(); });
+		contents.on('will-redirect', (e, url) => { if (!url.startsWith('obiterism://app/')) e.preventDefault(); });
 		contents.on('will-attach-webview', (e) => e.preventDefault());
 	});
 }
@@ -578,7 +597,7 @@ function createWindow() {
 			smokeConsole.push({ level, message });
 		});
 	}
-	void win.loadURL('quire://app/index.html');
+	void win.loadURL('obiterism://app/index.html');
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -586,8 +605,8 @@ function createWindow() {
 
 const smokeConsole: { level: string; message: string }[] = [];
 /** Text that must never be logged: in a test note, and typed as a search by the smoke test. */
-const PRIVATE_MARKER = 'QUIRE-PRIVATE-7731';
-const PRIVATE_QUERY = 'QUIRE-QUERY-5521';
+const PRIVATE_MARKER = 'OBITERISM-PRIVATE-7731';
+const PRIVATE_QUERY = 'OBITERISM-QUERY-5521';
 
 async function finishSmoke(report: Record<string, unknown>) {
 	let exitCode = report.ok ? 0 : 1;
@@ -596,7 +615,7 @@ async function finishSmoke(report: Record<string, unknown>) {
 		let mainFetchBlocked = false;
 		try { await session.defaultSession.fetch('https://example.com/'); } catch { mainFetchBlocked = true; }
 		// The screenshot is for review, not a check: a capture that fails (some CI GPUs) is reported only.
-		let shot: string | null = path.join(process.env.QUIRE_SMOKE_OUT ?? os.tmpdir(), 'quire-smoke.png');
+		let shot: string | null = path.join(process.env.OBITERISM_SMOKE_OUT ?? process.env.QUIRE_SMOKE_OUT ?? os.tmpdir(), 'obiterism-smoke.png');
 		let screenshotError: string | null = null;
 		try {
 			if (win) await fsp.writeFile(shot, (await captureFrame()).toPNG());
@@ -617,7 +636,7 @@ async function finishSmoke(report: Record<string, unknown>) {
 		if (!settingsUntouched) exitCode = 1;
 		const out = { ...report, mainFetchBlocked, mediaRanges, settingsUntouched, logsClean, logLeaks: leaks.length, blockedRequests: blocked, consoleErrors: errors.map((m) => m.message), screenshot: shot, screenshotError };
 		if (!mainFetchBlocked) exitCode = 1;
-		console.log(`QUIRE_SMOKE ${JSON.stringify(out, null, 2)}`);
+		console.log(`OBITERISM_SMOKE ${JSON.stringify(out, null, 2)}`);
 	} catch (e) {
 		console.error(e);
 		exitCode = 1;
@@ -651,7 +670,7 @@ async function captureFrame(): Promise<Electron.NativeImage> {
 
 async function smokeVault(): Promise<string> {
 	// A fixed homebase name, so screenshots are the same from run to run.
-	const dir = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'quire-smoke-')), 'Obiterism demo');
+	const dir = path.join(await fsp.mkdtemp(path.join(os.tmpdir(), 'obiterism-smoke-')), 'Obiterism demo');
 	await fsp.mkdir(dir);
 	await fsp.writeFile(path.join(dir, 'Welcome.md'), '# Welcome\n\nA note with a [[Second note]] link.[^1]\n\n[^1]: A footnote.\n');
 	await fsp.writeFile(path.join(dir, 'Second note.md'), '---\ntags: [test]\n---\n\n# Second\n\nBack to [[Welcome]].\n');

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import * as obsidian from './quire-stub';
+import * as obsidian from './obiterism-stub';
 
 // The manager uses window timers, as in Obsidian.
 (globalThis as { window?: unknown }).window ??= globalThis;

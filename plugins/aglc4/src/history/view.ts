@@ -3,7 +3,7 @@
  * and restoring a version (into the note, undoably, or as a copy). Also the earlier copies of the note's
  * exported Word and HTML files.
  */
-import { ItemView, MarkdownView, Modal, Notice, Setting, TFile, type WorkspaceLeaf, debounce, setIcon } from '@quire/api';
+import { ItemView, MarkdownView, Modal, Notice, Setting, TFile, type WorkspaceLeaf, debounce, setIcon } from '@obiterism/api';
 import { type DiffLine, diffLines, diffStats } from './diff';
 import type { HistoryManager } from './manager';
 import type { Version } from './store';

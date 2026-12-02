@@ -6,7 +6,7 @@
  * Only notes the app's search index says contain every word are read, so a search touches a handful of notes
  * rather than the whole homebase. Locked notes are never read (and the Docket drops any result in one).
  */
-import { type OpenWhere, Plugin, type SearchResult, type TFile } from "@quire/api";
+import { type OpenWhere, Plugin, type SearchResult, type TFile } from "@obiterism/api";
 import { DEFAULT_SETTINGS, type WholeTreeSearchSettings, WholeTreeSearchSettingTab, excludedFolders, isPathExcluded, readSettings } from "./settings";
 import { queryWords, searchTree } from "./tree";
 

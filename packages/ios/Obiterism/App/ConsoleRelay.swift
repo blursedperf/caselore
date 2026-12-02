@@ -8,7 +8,7 @@ import WebKit
  * simulator can be checked without Web Inspector.
  */
 final class ConsoleRelay: NSObject, WKScriptMessageHandler {
-	static let name = "quireConsole"
+	static let name = "obiterismConsole"
 
 	/** Also given every message relayed (a smoke run: errors, and leaks of note text into any log). */
 	private let sink: ((String, String) -> Void)?

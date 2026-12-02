@@ -2,7 +2,7 @@
  * Tiling from the keyboard: split, move between panes, move tabs between panes, resize, equalise, zoom,
  * reopen a closed tab; layout presets and saved layouts. All are commands, so they are in the Docket.
  */
-import { type App, type Direction, type Hotkey, Notice, PRESETS, Platform, type Preset, TFile, type WorkspaceLeaf } from '@quire/api';
+import { type App, type Direction, type Hotkey, Notice, PRESETS, Platform, type Preset, TFile, type WorkspaceLeaf } from '@obiterism/api';
 import { NameModal } from './dialogs';
 
 const ARROW: Record<Direction, string> = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' };

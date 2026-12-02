@@ -19,7 +19,7 @@ ipcRenderer.on('app:before-quit', (_e, token: string) => {
 	quitHandler().then(done, (e: unknown) => { console.error(e); done(); });
 });
 
-contextBridge.exposeInMainWorld('quire', {
+const bridge = {
 	platform: info.platform,
 	appVersion: info.appVersion,
 	vault: info.vault,
@@ -77,4 +77,8 @@ contextBridge.exposeInMainWorld('quire', {
 		writeText: (text: string) => { void call('clipboard:writeText', text); },
 		readText: () => call('clipboard:readText'),
 	},
-});
+};
+
+contextBridge.exposeInMainWorld('obiterism', bridge);
+// Backwards-compatible alias for plugins or scripts reading window.quire.
+contextBridge.exposeInMainWorld('quire', bridge);

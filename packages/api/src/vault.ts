@@ -75,7 +75,7 @@ export class Vault extends Events {
 	private cache = new Map<string, string>();
 	/** mtimes of our own writes, so the watcher's echo of them is ignored. */
 	private written = new Map<string, number>();
-	configDir = '.quire';
+	configDir = '.obiterism';
 	private config: Record<string, unknown> = {};
 
 	constructor(private host: HostBridge) {
@@ -88,8 +88,18 @@ export class Vault extends Events {
 
 	getName(): string { return this.host.vault?.name ?? ''; }
 
-	/** Read the whole tree from disk. */
+	/** Read the whole tree from disk, migrating a legacy `.quire/` config folder if needed. */
 	async load(): Promise<void> {
+		try {
+			if (!(await this.host.fs.exists(this.configDir)) && (await this.host.fs.exists('.quire'))) {
+				await this.host.fs.rename('.quire', this.configDir);
+			}
+			const oldSubjects = `${this.configDir}/units.json`;
+			const newSubjects = `${this.configDir}/subjects.json`;
+			if (!(await this.host.fs.exists(newSubjects)) && (await this.host.fs.exists(oldSubjects))) {
+				await this.host.fs.rename(oldSubjects, newSubjects);
+			}
+		} catch { /* mock or read-only host */ }
 		const entries = await this.host.fs.tree('');
 		entries.sort((a, b) => a.path.split('/').length - b.path.split('/').length);
 		for (const e of entries) this.addEntry(e, false);
@@ -156,7 +166,7 @@ export class Vault extends Events {
 	readBinary(file: TFile): Promise<ArrayBuffer> { return this.host.fs.readBinary(file.path); }
 
 	getResourcePath(file: TFile): string {
-		return `quire://app/vault/${file.path.split('/').map(encodeURIComponent).join('/')}?${file.stat.mtime}`;
+		return `obiterism://app/vault/${file.path.split('/').map(encodeURIComponent).join('/')}?${file.stat.mtime}`;
 	}
 
 	// ---------------------------------------------------------------------------------------------

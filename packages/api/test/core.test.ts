@@ -114,9 +114,9 @@ describe('themes', () => {
 		expect(cssProblems('a::after { content: "https://x.y" }')).toEqual(['a web address']);
 	});
 	it('derives accent tokens with readable text on the accent', () => {
-		expect(accentVars('#ffffff')?.['doom-on-accent']).toBe('#0b1018');
-		expect(accentVars('#1b55d6')?.['doom-on-accent']).toBe('#ffffff');
-		expect(accentVars('#f80')?.['doom-blue-rgb']).toBe('255, 136, 0');
+		expect(accentVars('#ffffff')?.['ob-on-accent']).toBe('#0b1018');
+		expect(accentVars('#1b55d6')?.['ob-on-accent']).toBe('#ffffff');
+		expect(accentVars('#f80')?.['ob-blue-rgb']).toBe('255, 136, 0');
 		expect(accentVars('not a colour')).toBeNull();
 	});
 	it('has complete palettes', () => {
@@ -134,9 +134,9 @@ describe('themes', () => {
 		for (const p of BUILTIN_PALETTES) {
 			const own = Object.entries(p.vars).filter(([k]) => /^h[1-6]-color$/.test(k)).map(([, v]) => v);
 			if (!own.length) continue;
-			const bg = parseHex(p.vars['doom-bg']!)!;
+			const bg = parseHex(p.vars['ob-bg']!)!;
 			for (const c of own) expect(contrastRatio(parseHex(c)!, bg), `${p.id} ${c}`).toBeGreaterThanOrEqual(4.5);
-			expect(new Set([...own, p.vars['doom-blue-text']]).size, p.id).toBe(own.length + 1);
+			expect(new Set([...own, p.vars['ob-blue-text']]).size, p.id).toBe(own.length + 1);
 		}
 	});
 });

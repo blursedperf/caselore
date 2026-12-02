@@ -8,13 +8,13 @@
  *
  * Words for the levels live in UNIT_LABELS so subjects and topics can become clients and matters.
  */
-import { type App, type DocketPanel, Notice, Platform, TFile, TFolder } from '@quire/api';
+import { type App, type DocketPanel, Notice, Platform, TFile, TFolder } from '@obiterism/api';
 import type { ActionItem, Docket } from '../docket';
 import { archiveRoot, isArchived, noteActions, pluginFileActions } from '../actions';
 import { NameModal, NewNoteModal, notePlaces, placeName } from '../../dialogs';
 import { openFileIn } from '../providers';
-import { unitsStore } from '../../units-store';
-import { type UnitKind, suggestedUnitTags, unitChildren, unitRoots } from '../../units-model';
+import { subjectsStore } from '../../subjects-store';
+import { type UnitKind, suggestedUnitTags, unitChildren, unitRoots } from '../../subjects-model';
 import { empty, row, section } from './common';
 import { draggablePath, dropIntoFolder } from '../drag';
 
@@ -22,14 +22,14 @@ export const UNIT_LABELS = { level1: 'Subject', level2: 'Topic', plural1: 'Subje
 
 /** A folder to open the way to next time Subjects is drawn (from a "#" folder result). */
 let pendingReveal: string | null = null;
-export function revealInUnits(path: string): void { pendingReveal = path; }
+export function revealInSubjects(path: string): void { pendingReveal = path; }
 
 /** A–Z, ignoring case, with numbers in order ("Week 2" before "Week 10"). */
 export function byName(a: { name: string }, b: { name: string }): number {
 	return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
 }
 
-export function unitsPanel(app: App, docket: Docket): DocketPanel {
+export function subjectsPanel(app: App, docket: Docket): DocketPanel {
 	const open = new Set<string>();
 	const archive = () => archiveRoot(app);
 
@@ -49,10 +49,10 @@ export function unitsPanel(app: App, docket: Docket): DocketPanel {
 			const path = folder.isRoot() ? n : `${folder.path}/${n}`;
 			app.vault.createFolder(path).then(async () => {
 				// Made here, so it is a unit: a subject at the top, a topic inside another.
-				await unitsStore(app).set(path, folder.isRoot() ? 'subject' : 'topic');
+				await subjectsStore(app).set(path, folder.isRoot() ? 'subject' : 'topic');
 				if (!folder.isRoot()) open.add(folder.path);
 				open.add(path);
-				docket.showPanel('core:units');
+				docket.showPanel('core:subjects');
 			}).catch((e: unknown) => new Notice(e instanceof Error ? e.message : String(e)));
 		}).open();
 	};
@@ -65,7 +65,7 @@ export function unitsPanel(app: App, docket: Docket): DocketPanel {
 		const list = [
 			{ title: 'New note here (N)', icon: 'square-pen', run: () => newNote(folder) },
 			{ title: `New ${UNIT_LABELS.level2.toLowerCase()} here (T)`, icon: 'folder-plus', run: () => newTopic(folder) },
-			...unitTagActions(app, folder),
+			...subjectTagActions(app, folder),
 			cmd('app:lock-folder', 'Lock folder', { folder }),
 			cmd('app:remove-folder-lock', 'Remove lock from folder', { folder }),
 			cmd('app:rename-file', 'Rename…', { file: folder }),
@@ -105,7 +105,7 @@ export function unitsPanel(app: App, docket: Docket): DocketPanel {
 
 	/** A tagged folder's row; opened, its tagged folders, then its notes, then "+ New note" (and, in a subject, "+ New topic"). */
 	const unitRow = (parent: HTMLElement, folder: TFolder, level: number) => {
-		const store = unitsStore(app);
+		const store = subjectsStore(app);
 		const expanded = open.has(folder.path);
 		const r = row(parent, docket, folder.name, () => { if (expanded) open.delete(folder.path); else open.add(folder.path); void docket.refreshPanel(); }, {
 			icon: expanded ? 'chevron-down' : 'chevron-right', level, badge: `${app.lock.isFolderLocked(folder) ? 'locked · ' : ''}${unitNoteCount(app, folder)}`, actions: () => folderActions(folder), cls: 'docket-folder',
@@ -156,14 +156,14 @@ export function unitsPanel(app: App, docket: Docket): DocketPanel {
 	};
 
 	return {
-		id: 'core:units', title: UNIT_LABELS.plural1, icon: 'folders', order: 3, source: 'core',
+		id: 'core:subjects', title: UNIT_LABELS.plural1, icon: 'folders', order: 3, source: 'core',
 		render: (el) => {
 			const active = app.workspace.getActiveFile();
 			// Open the way to the open note, and to a folder chosen from a "#" result.
 			if (active) { const parts = active.path.split('/'); for (let i = 1; i < parts.length; i++) open.add(parts.slice(0, i).join('/')); }
 			if (pendingReveal) { const parts = pendingReveal.split('/'); for (let i = 1; i <= parts.length; i++) open.add(parts.slice(0, i).join('/')); pendingReveal = null; }
 
-			const store = unitsStore(app);
+			const store = subjectsStore(app);
 			const help = el.createDiv({ cls: 'docket-help' });
 			// On a touch screen a folder's menu is a hold away (its keys, below, are for a keyboard).
 			const how = document.body.classList.contains('is-touch') ? 'hold' : '→ on';
@@ -220,8 +220,8 @@ export function suggestedTags(app: App): Record<string, UnitKind> {
 }
 
 /** Mark-as actions for a folder: subject, topic, or out of Subjects. */
-export function unitTagActions(app: App, folder: TFolder): ActionItem[] {
-	const store = unitsStore(app);
+export function subjectTagActions(app: App, folder: TFolder): ActionItem[] {
+	const store = subjectsStore(app);
 	const kind = store.kind(folder.path);
 	const out: ActionItem[] = [];
 	if (kind !== 'subject') out.push({ title: `Mark as ${UNIT_LABELS.level1.toLowerCase()}`, icon: 'book', run: () => { void store.set(folder.path, 'subject'); } });
@@ -232,7 +232,7 @@ export function unitTagActions(app: App, folder: TFolder): ActionItem[] {
 
 /** Notes Subjects lists under a tagged folder: its own, and those of the tagged folders inside it. */
 export function unitNoteCount(app: App, folder: TFolder): number {
-	const store = unitsStore(app);
+	const store = subjectsStore(app);
 	let n = folder.children.filter((c) => c instanceof TFile && c.extension === 'md').length;
 	for (const p of unitChildren(store.tags, folder.path)) { const f = app.vault.getFolderByPath(p); if (f) n += unitNoteCount(app, f); }
 	return n;

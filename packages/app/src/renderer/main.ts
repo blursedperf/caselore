@@ -1,9 +1,9 @@
 /**
  * Renderer entry. Publishes the app's single copy of the API and CodeMirror for plugins (their bare
- * imports resolve through the page's import map to shims that read `__quireModules`), then starts the app
+ * imports resolve through the page's import map to shims that read `__obiterismModules`), then starts the app
  * or, with no vault open, the welcome screen.
  */
-import * as api from '@quire/api';
+import * as api from '@obiterism/api';
 import * as cmState from '@codemirror/state';
 import * as cmView from '@codemirror/view';
 import * as cmLanguage from '@codemirror/language';
@@ -14,7 +14,7 @@ import * as cmMarkdown from '@codemirror/lang-markdown';
 import * as lezerCommon from '@lezer/common';
 import * as lezerHighlight from '@lezer/highlight';
 import * as lezerMarkdown from '@lezer/markdown';
-import { App, applyHostPlatform, getHost, setIcon, setIconPack } from '@quire/api';
+import { App, applyHostPlatform, getHost, setIcon, setIconPack } from '@obiterism/api';
 import { watchLayout } from './layout-mode';
 import { registerCore } from './core';
 import { showLaunchNotes } from './whats-new';
@@ -23,7 +23,8 @@ import { runBench, runShots, runSmoke } from './smoke';
 import { LAYOUTS, createFromTemplate, loadTemplates } from './homebases';
 import { describeTemplate } from './docket/panels-model';
 
-(globalThis as Record<string, unknown>).__quireModules = {
+const sharedModules = {
+	'@obiterism/api': api,
 	'@quire/api': api,
 	'@codemirror/state': cmState,
 	'@codemirror/view': cmView,
@@ -36,6 +37,8 @@ import { describeTemplate } from './docket/panels-model';
 	'@lezer/highlight': lezerHighlight,
 	'@lezer/markdown': lezerMarkdown,
 };
+(globalThis as Record<string, unknown>).__obiterismModules = sharedModules;
+(globalThis as Record<string, unknown>).__quireModules = sharedModules;
 
 registerBundledIconPacks();
 setIconPack('phosphor');
@@ -122,8 +125,8 @@ function frameless(host: ReturnType<typeof getHost>, app?: App): void {
 	document.body.addClass('is-frameless', `is-${host.platform}`);
 	const color = () => {
 		const s = getComputedStyle(document.body);
-		const bg = s.getPropertyValue('--doom-base0').trim() || '#121418';
-		const fg = s.getPropertyValue('--doom-text-muted').trim() || '#c9d0d9';
+		const bg = s.getPropertyValue('--ob-base0').trim() || '#121418';
+		const fg = s.getPropertyValue('--ob-text-muted').trim() || '#c9d0d9';
 		void host.app.setTitleBarColors?.(bg, fg);
 	};
 	color();

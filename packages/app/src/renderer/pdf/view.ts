@@ -5,7 +5,7 @@
  *
  * pdf.js lives in its own module (engine.ts), loaded the first time a PDF opens.
  */
-import { type App, FileView, MarkdownView, Menu, Notice, type TFile, type ViewStateResult, type WorkspaceLeaf, setIcon } from '@quire/api';
+import { type App, FileView, MarkdownView, Menu, Notice, type TFile, type ViewStateResult, type WorkspaceLeaf, setIcon } from '@obiterism/api';
 import type * as Engine from './engine';
 import { cleanSelection, pageFromSubpath } from './text';
 

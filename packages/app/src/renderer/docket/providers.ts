@@ -5,9 +5,9 @@
 import {
 	type App, type Command, type OpenWhere, type SearchResult, MarkdownView, Platform, TFile,
 	formatHotkey, fuzzyScore, getAllTags, isPluginPrefix, wordMatch, FileView, type WorkspaceLeaf,
-} from '@quire/api';
+} from '@obiterism/api';
 import type { Docket } from './docket';
-import { countNotes, revealInUnits } from './panels/units';
+import { countNotes, revealInSubjects } from './panels/subjects';
 import { createNote, notePlaces, placeName } from '../dialogs';
 
 /** The best score of `q` against any of `texts` (the first counts most); word-wise for commands and settings. */
@@ -191,7 +191,7 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 						folders.push({
 							id: `folder:${folder.path}`, type: 'Folders', title: folder.name, icon: 'folder',
 							detail: `${folder.parent && !folder.parent.isRoot() ? `in ${placeName(folder.parent)} · ` : ''}${notes} note${notes === 1 ? '' : 's'} · Enter shows it in Subjects`,
-							score: s, open: () => { revealInUnits(folder.path); ui.showPanel('core:units'); },
+							score: s, open: () => { revealInSubjects(folder.path); ui.showPanel('core:subjects'); },
 						});
 					}
 					totals.Folders = folders.length;
@@ -313,7 +313,7 @@ export function registerCoreProviders(app: App, ui: Docket): () => void {
 					out.push({
 						id: folder.path, type: 'Folders', title: folder.name, detail: `${folder.path} · ${notes} note${notes === 1 ? '' : 's'}`,
 						icon: 'folder', score: s,
-						open: () => { revealInUnits(folder.path); ui.showPanel('core:units'); },
+						open: () => { revealInSubjects(folder.path); ui.showPanel('core:subjects'); },
 					});
 				}
 				for (const [tag, n] of tagCounts()) {

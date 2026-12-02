@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { isConflict } from '@quire/api';
-import { createHost, fromBase64, hostError, NativeEvents, nativeFs, toBase64, type HostInfo } from '../web/host';
+import { isConflict } from '@obiterism/api';
+import { createHost, fromBase64, hostError, NativeEvents, nativeFs, toBase64, type HostInfo } from '../src/host';
 import { genericPanels, parsePanelsConfig } from '../../app/src/renderer/docket/panels-model';
 
 const info: HostInfo = { platform: 'ios', appVersion: '0.20.0', formFactor: 'tablet', vault: { path: 'iCloud Drive/Law', name: 'Law' } };

@@ -315,11 +315,11 @@ export class PluginManager {
 		const notHere = cannotRunHere(manifest);
 		if (notHere) { this.errors[id] = notHere; return false; }
 		try {
-			const url = `quire://app/plugins/${encodeURIComponent(id)}/main.js`;
+			const url = `obiterism://app/plugins/${encodeURIComponent(id)}/main.js`;
 			const mod = (await import(/* webpackIgnore: true */ url)) as { default?: new (app: App, m: PluginManifest) => Plugin };
 			if (typeof mod.default !== 'function') throw new Error('main.js has no default export');
 			if (this.info[id]?.hasStyles) {
-				const link = document.head.createEl('link', { attr: { rel: 'stylesheet', href: `quire://app/plugins/${encodeURIComponent(id)}/styles.css` } });
+				const link = document.head.createEl('link', { attr: { rel: 'stylesheet', href: `obiterism://app/plugins/${encodeURIComponent(id)}/styles.css` } });
 				this.styleEls.set(id, link);
 			}
 			const plugin = new mod.default(this.app, manifest);

@@ -1,4 +1,4 @@
-import { type App, PluginSettingTab, Setting, type SettingDefinitionItem } from '@quire/api';
+import { type App, PluginSettingTab, Setting, type SettingDefinitionItem } from '@obiterism/api';
 import type { HeadingScheme, TopLevel } from './layout/headings';
 import type { Scope } from './scope';
 import type Aglc4Plugin from './main';

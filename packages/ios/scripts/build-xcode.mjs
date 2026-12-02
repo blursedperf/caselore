@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 if (process.platform !== 'darwin') {
-	console.error('build:xcode needs macOS with Xcode. On this computer, `npm run build -w @quire/ios` builds the web part only.');
+	console.error('build:xcode needs macOS with Xcode. On this computer, `npm run build -w @obiterism/ios` builds the web part only.');
 	process.exit(1);
 }
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');

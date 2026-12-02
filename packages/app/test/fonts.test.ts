@@ -32,7 +32,7 @@ function fakeFont(names: [id: number, text: string][], mono: boolean, platform =
 }
 
 const reader = (buf: Buffer) => async (offset: number, length: number) => buf.subarray(offset, offset + length);
-const tmp = mkdtempSync(join(tmpdir(), 'quire-fonts-'));
+const tmp = mkdtempSync(join(tmpdir(), 'obiterism-fonts-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('font names', () => {

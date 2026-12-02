@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { parseRange, serveVaultFile, vaultType } from '../src/main/vault-files';
+import { parseRange, serveVaultFile, vaultType } from '../src/main/homebase-files';
 
 describe('vaultType', () => {
 	it('serves pictures, PDFs, audio, video and captions', () => {
@@ -48,7 +48,7 @@ describe('parseRange', () => {
 });
 
 describe('serveVaultFile', () => {
-	const dir = mkdtempSync(join(tmpdir(), 'quire-vault-files-'));
+	const dir = mkdtempSync(join(tmpdir(), 'obiterism-homebase-files-'));
 	afterAll(() => rmSync(dir, { recursive: true, force: true }));
 	const bytes = Buffer.from(Array.from({ length: 256 }, (_, i) => i));
 	const video = join(dir, 'Week 3.mp4');

@@ -1,7 +1,7 @@
 /**
  * Builds the app into dist/:
  *   main.cjs, preload.cjs        Electron main process and preload bridge
- *   renderer/renderer.js         the UI (ES module) with the single copy of @quire/api and CodeMirror
+ *   renderer/renderer.js         the UI (ES module) with the single copy of @obiterism/api and CodeMirror
  *   renderer/modules/*.js        shims plugins import through the import map; they re-export the renderer's instances
  *   renderer/index.html          with the import map inline, and csp.txt with its hash
  *   renderer/pdf/engine.js       pdf.js (loaded when a PDF is first opened) and its JavaScript image decoders
@@ -25,7 +25,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 
 /** Modules shared with plugins. Plugins mark these external; the import map points them at shims. */
 export const SHARED = [
-	'@quire/api',
+	'@obiterism/api',
 	'@codemirror/state',
 	'@codemirror/view',
 	'@codemirror/language',
@@ -85,14 +85,14 @@ export async function buildApp({ dist = join(here, 'dist'), target = 'chrome130'
 	await rm(dist, { recursive: true, force: true });
 	await mkdir(join(rendererOut, 'modules'), { recursive: true });
 
-	const common = { bundle: true, logLevel: 'warning', sourcemap: 'linked', legalComments: 'none' };
+	const common = { bundle: true, logLevel: 'warning', sourcemap: electron ? 'linked' : false, legalComments: 'none' };
 
 	if (electron) {
 		await esbuild.build({ ...common, entryPoints: [join(here, 'src/main/main.ts')], outfile: join(dist, 'main.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] });
 		await esbuild.build({ ...common, entryPoints: [join(here, 'src/main/preload.ts')], outfile: join(dist, 'preload.cjs'), platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] });
 	}
 	await esbuild.build({ ...common, entryPoints: [join(here, 'src/renderer/main.ts')], outfile: join(rendererOut, 'renderer.js'), platform: 'browser', format: 'esm', target, plugins: [phosphorIcons, changelog] });
-	// The host's boot script (iOS): installs window.quire, then loads the renderer.
+	// The host's boot script (iOS): installs window.obiterism, then loads the renderer.
 	if (boot) await esbuild.build({ ...common, entryPoints: [boot], outfile: join(rendererOut, 'boot.js'), platform: 'browser', format: 'esm', target });
 
 	// The PDF engine: pdf.js in a module of its own, loaded the first time a PDF opens (pdf/view.ts).
@@ -115,7 +115,7 @@ export async function buildApp({ dist = join(here, 'dist'), target = 'chrome130'
 		const file = `${mod.replace(/^@/, '').replace(/[/]/g, '-')}.js`;
 		const src = [
 			`// Re-exports the app's own ${mod}, so plugins share its instances.`,
-			`const m = globalThis.__quireModules && globalThis.__quireModules[${JSON.stringify(mod)}];`,
+			`const m = globalThis.__obiterismModules && globalThis.__obiterismModules[${JSON.stringify(mod)}];`,
 			`if (!m) throw new Error(${JSON.stringify(`${mod} is not available`)});`,
 			`export const { ${names.join(', ')} } = m;`,
 			'',
@@ -123,16 +123,18 @@ export async function buildApp({ dist = join(here, 'dist'), target = 'chrome130'
 		await writeFile(join(rendererOut, 'modules', file), src);
 		imports[mod] = `/modules/${file}`;
 	}
+	// Backwards-compatible alias so plugins built against @quire/api keep working.
+	imports['@quire/api'] = imports['@obiterism/api'];
 
 	const importMap = JSON.stringify({ imports }, null, 2);
 	const hash = createHash('sha256').update(importMap).digest('base64');
 	const csp = [
 		"default-src 'none'",
-		`script-src 'self' quire://app 'sha256-${hash}'`,
-		"style-src 'self' quire://app 'unsafe-inline'",
-		"img-src 'self' quire://app data: blob:",
-		"font-src 'self' quire://app data:",
-		"media-src 'self' quire://app blob:",
+		`script-src 'self' obiterism://app 'sha256-${hash}'`,
+		"style-src 'self' obiterism://app 'unsafe-inline'",
+		"img-src 'self' obiterism://app data: blob:",
+		"font-src 'self' obiterism://app data:",
+		"media-src 'self' obiterism://app blob:",
 		"connect-src 'none'",
 		"object-src 'none'",
 		"frame-src 'none'",

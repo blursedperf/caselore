@@ -2,16 +2,16 @@ import Foundation
 import WebKit
 
 /**
- * Serves quire://app/ (see AppFiles for what is answered). Files are read off the main thread. Homebase files are
+ * Serves obiterism://app/ (see AppFiles for what is answered). Files are read off the main thread. Homebase files are
  * sent in pieces, inside a coordinated read, so a lecture recording is never held in memory whole; byte ranges
  * let media seek.
  */
-final class QuireSchemeHandler: NSObject, WKURLSchemeHandler {
+final class ObiterismSchemeHandler: NSObject, WKURLSchemeHandler {
 	/** How much of a homebase file is read at a time. */
 	static var chunk = 512 * 1024
 
 	private let files: AppFiles
-	private let queue = DispatchQueue(label: "quire.scheme", qos: .userInitiated, attributes: .concurrent)
+	private let queue = DispatchQueue(label: "obiterism.scheme", qos: .userInitiated, attributes: .concurrent)
 	/** Tasks WebKit has not stopped yet. Answering a stopped task crashes. */
 	private var live = Set<ObjectIdentifier>()
 	private let lock = NSLock()

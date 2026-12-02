@@ -5,7 +5,7 @@
  * Esc goes back to the list of kinds. The AGLC4 plugin's tools (problems, bibliography, page preview)
  * are listed too.
  */
-import { type App, CITATION_STYLES, type CitationStyle, type DocketPanel, type Source, type SourceKind, footnoteChanges, planCitation } from '@quire/api';
+import { type App, CITATION_STYLES, type CitationStyle, type DocketPanel, type Source, type SourceKind, footnoteChanges, planCitation } from '@obiterism/api';
 import type { Docket } from '../docket';
 import { currentNote, empty, row, section } from './common';
 

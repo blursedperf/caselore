@@ -10,7 +10,7 @@ describe('panels.json', () => {
 				{ type: 'files', folder: '/Torts/' },
 				{ type: 'section', panel: 'core:outline' },
 			] }],
-			order: ['core:units', 'custom:my-week', 'core:units'],
+			order: ['core:units', 'custom:my-week', 'core:subjects'],
 			hidden: ['core:cite'],
 		}));
 		expect(c.panels).toEqual([{ id: 'my-week', title: 'My week', icon: 'calendar', elements: [
@@ -19,7 +19,7 @@ describe('panels.json', () => {
 			{ type: 'files', folder: 'Torts' },
 			{ type: 'section', panel: 'core:outline' },
 		] }]);
-		expect(c.order).toEqual(['core:units', 'custom:my-week']);
+		expect(c.order).toEqual(['core:subjects', 'custom:my-week']);
 		expect(c.hidden).toEqual(['core:cite']);
 	});
 	it('leaves out what it does not understand, and survives a broken file', () => {

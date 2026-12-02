@@ -2,14 +2,14 @@ import Foundation
 import WebKit
 
 /**
- * window.quire's native side: `webkit.messageHandlers.quire.postMessage({ channel, args })` from the page, answered
- * by Channels. Only the main frame of quire://app is answered. Work runs off the main thread, except the clipboard,
+ * window.obiterism's native side: `webkit.messageHandlers.obiterism.postMessage({ channel, args })` from the page, answered
+ * by Channels. Only the main frame of obiterism://app is answered. Work runs off the main thread, except the clipboard,
  * which UIKit wants on it.
  */
 final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
-	static let name = "quire"
+	static let name = "obiterism"
 	let channels: Channels
-	private let queue = DispatchQueue(label: "quire.bridge", qos: .userInitiated, attributes: .concurrent)
+	private let queue = DispatchQueue(label: "obiterism.bridge", qos: .userInitiated, attributes: .concurrent)
 
 	init(channels: Channels) {
 		self.channels = channels
@@ -17,7 +17,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 
 	func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage, replyHandler: @escaping (Any?, String?) -> Void) {
 		let origin = message.frameInfo.securityOrigin
-		guard message.frameInfo.isMainFrame, origin.protocol == "quire", origin.host == "app" else {
+		guard message.frameInfo.isMainFrame, origin.protocol == "obiterism", origin.host == "app" else {
 			replyHandler(nil, "Refused")
 			return
 		}
@@ -46,11 +46,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
 }
 
 extension WKWebView {
-	/** Tell the page of an event: window.__quireNative.emit(name, payload), which only calls registered handlers. */
-	func emitQuireEvent(_ name: String, _ payload: Any = NSNull()) {
+	/** Tell the page of an event: window.__obiterismNative.emit(name, payload), which only calls registered handlers. */
+	func emitObiterismEvent(_ name: String, _ payload: Any = NSNull()) {
 		guard let n = try? JSONSerialization.data(withJSONObject: name, options: .fragmentsAllowed),
 			let p = try? JSONSerialization.data(withJSONObject: payload, options: .fragmentsAllowed) else { return }
-		let js = "window.__quireNative && window.__quireNative.emit(\(String(decoding: n, as: UTF8.self)), \(String(decoding: p, as: UTF8.self)))"
+		let js = "window.__obiterismNative && window.__obiterismNative.emit(\(String(decoding: n, as: UTF8.self)), \(String(decoding: p, as: UTF8.self)))"
 		evaluateJavaScript(js, completionHandler: nil)
 	}
 }

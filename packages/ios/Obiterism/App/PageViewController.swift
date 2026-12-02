@@ -19,7 +19,7 @@ final class PageViewController: UIViewController {
 	/** Watches the open homebase for changes made outside Obiterism. */
 	private var watcher: HomebaseWatcher?
 
-	static let startURL = URL(string: "quire://app/index.html")!
+	static let startURL = URL(string: "obiterism://app/index.html")!
 
 	#if DEBUG
 	/** A smoke run (XCTest), or nil for the app itself. */
@@ -41,7 +41,7 @@ final class PageViewController: UIViewController {
 		super.viewDidLoad()
 		view.backgroundColor = .systemBackground
 		guard let root = Bundle.main.url(forResource: "app", withExtension: nil) else {
-			showFailure("The app's files are missing from the bundle (run npm run build -w @quire/ios).")
+			showFailure("The app's files are missing from the bundle (run npm run build -w @obiterism/ios).")
 			return
 		}
 		Lockdown.ruleList { [weak self] result in
@@ -99,7 +99,7 @@ final class PageViewController: UIViewController {
 		let files = AppFiles(root: root, vault: { homebases.fs })
 		// Export to PDF: a page of its own with no scripts, under the same offline rules (Printer.swift).
 		channels.printPDF = { html, size, landscape, done in
-			Printer(rules: rules, scheme: QuireSchemeHandler(files: files), pageSize: size, landscape: landscape).print(html, done)
+			Printer(rules: rules, scheme: ObiterismSchemeHandler(files: files), pageSize: size, landscape: landscape).print(html, done)
 		}
 		channels.shareFile = { [weak self] url, closed in self?.share(url, closed) ?? closed() }
 		let bridge = Bridge(channels: channels)
@@ -108,13 +108,13 @@ final class PageViewController: UIViewController {
 		let config = WKWebViewConfiguration()
 		Lockdown.apply(to: config)
 		config.allowsInlineMediaPlayback = true
-		config.setURLSchemeHandler(QuireSchemeHandler(files: files), forURLScheme: "quire")
+		config.setURLSchemeHandler(ObiterismSchemeHandler(files: files), forURLScheme: "obiterism")
 		config.userContentController.add(rules)
 		config.userContentController.addScriptMessageHandler(bridge, contentWorld: .page, name: Bridge.name)
 		#if DEBUG
 		if let smoke {
 			channels.smoke = smoke
-			channels.systemLock = { [weak self] in self?.webView?.emitQuireEvent("app:system-lock") }
+			channels.systemLock = { [weak self] in self?.webView?.emitObiterismEvent("app:system-lock") }
 			// The page's own pixels at twice its size in points, for comparing (the screen's scale may differ); three times
 			// for the App Store's screenshots (OBITERISM_SHOT_SCALE=3, npm run shots:store).
 			channels.capture = { [weak self] done in
@@ -162,7 +162,7 @@ final class PageViewController: UIViewController {
 	/** Watch the homebase that just opened (and stop watching the last one). */
 	private func watch(_ fs: HomebaseFS) {
 		watcher?.stop()
-		let w = HomebaseWatcher(fs: fs) { [weak self] events in self?.webView?.emitQuireEvent("fs:events", events) }
+		let w = HomebaseWatcher(fs: fs) { [weak self] events in self?.webView?.emitObiterismEvent("fs:events", events) }
 		w.start()
 		watcher = w
 	}
@@ -242,7 +242,7 @@ final class PageViewController: UIViewController {
 	/** In the background, where iOS may end the app without warning: lock the homebase if locking is on, and save. */
 	func enteredBackground() {
 		if bridge?.channels.coverInBackground == true { showCover() }
-		webView?.emitQuireEvent("app:system-lock")
+		webView?.emitObiterismEvent("app:system-lock")
 		askToSave("app:background")
 	}
 
@@ -256,7 +256,7 @@ final class PageViewController: UIViewController {
 		guard let webView else { return }
 		let token = UUID().uuidString
 		saving[token] = UIApplication.shared.beginBackgroundTask(withName: "Saving notes") { [weak self] in self?.finishSaving(token) }
-		webView.emitQuireEvent(event, token)
+		webView.emitObiterismEvent(event, token)
 	}
 
 	private func finishSaving(_ token: String) {

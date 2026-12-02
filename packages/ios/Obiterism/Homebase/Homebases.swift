@@ -30,7 +30,8 @@ final class Homebases {
 	static let cloudLocation = "iCloud Drive/Obiterism"
 
 	static let exampleName = "Obiterism example"
-	static let exampleMarker = ".quire/example.json"
+	static let exampleMarker = ".obiterism/example.json"
+	static let legacyExampleMarker = ".quire/example.json"
 	static let maxRecent = 12
 
 	private let defaults: UserDefaults
@@ -122,7 +123,8 @@ final class Homebases {
 			let name = n == 1 ? Self.exampleName : "\(Self.exampleName) \(n)"
 			let dest = documents.appendingPathComponent(name, isDirectory: true)
 			if fm.fileExists(atPath: dest.path) {
-				if fm.fileExists(atPath: dest.appendingPathComponent(Self.exampleMarker).path) { folder = name; break }
+				if fm.fileExists(atPath: dest.appendingPathComponent(Self.exampleMarker).path)
+					|| fm.fileExists(atPath: dest.appendingPathComponent(Self.legacyExampleMarker).path) { folder = name; break }
 				continue
 			}
 			try fm.createDirectory(at: documents, withIntermediateDirectories: true)

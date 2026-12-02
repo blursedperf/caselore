@@ -3,7 +3,7 @@
  * file commands, pin and archive, links to and from the note, and every action plugins add to the file
  * menu (export to Word, version history …), so nothing that was a right-click away is out of reach.
  */
-import { type App, Menu, Notice, type SearchResult, TFile, TFolder, escapeRegExp } from '@quire/api';
+import { type App, Menu, Notice, type SearchResult, TFile, TFolder, escapeRegExp } from '@obiterism/api';
 import type { ActionItem, Docket } from './docket';
 import { openFileIn } from './providers';
 

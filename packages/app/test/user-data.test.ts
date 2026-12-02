@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { CONFIG_NAME, LEGACY_APP_NAMES, migrateUserData } from '../src/main/user-data';
+import { CONFIG_NAME, LEGACY_APP_NAMES, LEGACY_CONFIG_NAME, migrateUserData } from '../src/main/user-data';
 
 const tmp = mkdtempSync(join(tmpdir(), 'obiterism-user-data-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -58,6 +58,14 @@ describe('migrateUserData', () => {
 		writeFileSync(join(now, CONFIG_NAME), '{"last":"/new"}');
 		expect(await migrateUserData(oldDirs('b'), now)).toBe(false);
 		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"last":"/new"}');
+	});
+
+	it('migrates legacy quire.json inside the Obiterism folder to obiterism.json', async () => {
+		const now = join(tmp, 'h', 'Obiterism');
+		mkdirSync(now, { recursive: true });
+		writeFileSync(join(now, LEGACY_CONFIG_NAME), '{"last":"/same-dir"}');
+		expect(await migrateUserData(oldDirs('h'), now)).toBe(true);
+		expect(readFileSync(join(now, CONFIG_NAME), 'utf8')).toBe('{"last":"/same-dir"}');
 	});
 
 	it('does nothing when there was no earlier folder, or when it is the same folder', async () => {

@@ -141,9 +141,9 @@ export class MarkdownView extends FileView implements MarkdownFileInfo {
 			this.app.workspace.trigger('vim-mode-change', mode, this);
 		};
 		if (!cm) { report(null); return; }
-		const tagged = cm as unknown as { __quireWatched?: boolean };
-		if (!tagged.__quireWatched) {
-			tagged.__quireWatched = true;
+		const tagged = cm as unknown as { __obiterismWatched?: boolean };
+		if (!tagged.__obiterismWatched) {
+			tagged.__obiterismWatched = true;
 			cm.on('vim-mode-change', (e: { mode: string; subMode?: string }) => report(e.subMode ? `${e.mode} ${e.subMode}` : e.mode));
 		}
 		report(this.vimMode ?? 'normal');

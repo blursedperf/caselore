@@ -274,8 +274,8 @@ final class Channels {
 
 	/** A new homebase's panels (only if it has none) and a template's folders, made inside it only (fs refuses others). */
 	private func startNewHomebase(panels: String?, folders: [String]) throws {
-		guard let panels, let fs = homebases.fs, !(try fs.exists(".quire/panels.json")) else { return }
-		try fs.write(".quire/panels.json", Data(panels.utf8))
+		guard let panels, let fs = homebases.fs, !(try fs.exists(".obiterism/panels.json")), !(try fs.exists(".quire/panels.json")) else { return }
+		try fs.write(".obiterism/panels.json", Data(panels.utf8))
 		for folder in folders where !(try fs.exists(folder)) { try fs.mkdir(folder) }
 	}
 

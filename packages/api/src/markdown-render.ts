@@ -118,7 +118,7 @@ function sanitizeInto(source: Node, target: Node) {
 			if (!ALLOWED_ATTRS.has(name)) continue;
 			const value = attr.value;
 			if ((name === 'href' || name === 'src') && /^\s*(?:javascript|vbscript|data):/i.test(value)) continue;
-			if (name === 'src' && /^\s*[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('quire:')) continue;
+			if (name === 'src' && /^\s*[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('obiterism:')) continue;
 			el.setAttribute(name, value);
 		}
 		sanitizeInto(child, el);
@@ -173,7 +173,7 @@ export class MarkdownRenderer {
 		// ![alt](relative/path.png): pictures from the homebase, by the app's own route; nothing else.
 		for (const img of Array.from(wrap.querySelectorAll<HTMLImageElement>('img'))) {
 			const src = img.getAttribute('src') ?? '';
-			if (src.startsWith('quire:')) continue;
+			if (src.startsWith('obiterism:')) continue;
 			let rel = src;
 			try { rel = decodeURIComponent(src); } catch { /* as written */ }
 			const bare = isMedia(rel) ? rel.replace(/#.*$/, '') : rel;
@@ -263,7 +263,7 @@ async function renderEmbed(app: App, a: HTMLAnchorElement, dest: TFile, target: 
 	}
 	// A locked note shows as locked, never its text (not even its headings).
 	if (app.isLocked(dest)) {
-		box.addClass('mod-locked');
+		box.addClass('is-locked');
 		box.createDiv({ cls: 'markdown-embed-content u-muted', text: `${dest.basename} is locked.` });
 		return;
 	}

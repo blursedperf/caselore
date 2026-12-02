@@ -4,7 +4,7 @@
  * bar, the Security settings page, and auto-locking after idle time and when the computer sleeps or its
  * screen locks. The keys and the encryption are in @quire/api (lock/service.ts). See docs/docket/locking.md.
  */
-import { type App, Modal, Notice, Setting, SettingTab, Platform, TFile, TFolder, setIcon } from '@quire/api';
+import { type App, Modal, Notice, Setting, SettingTab, Platform, TFile, TFolder, setIcon } from '@obiterism/api';
 
 const MIN_PASSPHRASE = 10;
 

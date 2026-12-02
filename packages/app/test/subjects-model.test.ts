@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deleteUnitTags, parseUnitTags, renameUnitTags, suggestedUnitTags, taggedParent, unitChildren, unitRoots } from '../src/renderer/units-model';
+import { deleteUnitTags, parseUnitTags, renameUnitTags, suggestedUnitTags, taggedParent, unitChildren, unitRoots } from '../src/renderer/subjects-model';
 
 const tags = { 'Torts': 'subject', 'Torts/Negligence': 'topic', 'Torts/Negligence/Duty': 'topic', 'Uni/2026/Contracts': 'subject', 'Loose topic': 'topic' } as const;
 

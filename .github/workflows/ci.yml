@@ -45,7 +45,7 @@ jobs:
       - run: npm ci
       - name: Take screenshots
         env:
-          QUIRE_SMOKE_OUT: ${{ runner.temp }}/shots
+          OBITERISM_SMOKE_OUT: ${{ runner.temp }}/shots
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update && sudo apt-get install -y xvfb

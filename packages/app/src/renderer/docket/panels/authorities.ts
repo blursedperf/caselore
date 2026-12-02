@@ -3,7 +3,7 @@
  * often each appears. Enter goes to the next place it appears; → offers every note citing it, citing it
  * again, and confirming or merging unsure finds. A jurisdiction filter narrows the list.
  */
-import { type App, type Authority, type DocketPanel, JURISDICTIONS, MarkdownView, type SearchResult, type Source, findAuthorities, nextOccurrence } from '@quire/api';
+import { type App, type Authority, type DocketPanel, JURISDICTIONS, MarkdownView, type SearchResult, type Source, findAuthorities, nextOccurrence } from '@obiterism/api';
 import type { ActionItem, Docket } from '../docket';
 import type { AuthorityStore } from '../authority-store';
 import { openFileIn } from '../providers';

@@ -1,5 +1,5 @@
 /**
- * @quire/api — the plugin API of Obiterism.
+ * @obiterism/api — the plugin API of Obiterism.
  *
  * Plugins import from here; at run time the import resolves to the app's own instance, so classes,
  * `instanceof` checks and CodeMirror state fields are shared with the app.
@@ -46,12 +46,12 @@ export { outlineHeadings, moveSection, shiftLevel, isCaseBrief, addBriefField, B
 export { PRESETS, neighbour, paneRects, resizePane, equalise, zoomChain, type LayoutNode, type Direction, type Preset } from './layout-tree';
 export { CITATION_STYLES, AGLC4, planCitation, footnoteChanges, noteFootnotes, type CitationStyle, type FieldDef, type Source, type SourceKind, type SourceKindDef } from './cite';
 export { Usage, frecency, type UsageEntry } from './usage';
-export { DocketRegistry, arrangePanels, type PanelArrangement, type DocketPanel, type DocketPanelUI, type DocketAction, type DocketRowOptions, type SearchProvider, type SearchResult, type SearchResults, type SearchResultLine, type SearchQuery, type ResultAction, type OpenWhere } from './docket-registry';
+export { DocketRegistry, arrangePanels, canonicalPanelId, type PanelArrangement, type DocketPanel, type DocketPanelUI, type DocketAction, type DocketRowOptions, type SearchProvider, type SearchResult, type SearchResults, type SearchResultLine, type SearchQuery, type ResultAction, type OpenWhere } from './docket-registry';
 export { canShare, shareFile, exportedNotice } from './share';
 export { App, Commands, PluginManager, DEFAULT_CONFIG, formatHotkey, type AppConfig } from './app';
 export { SettingsModal } from './settings-modal';
 export { getHost, isConflict, type FormFactor, type HostBridge, type HostFs, type HostStat, type HostEntry, type HostFsEvent, type HostConflict, type NewHomebaseLayout, type HostPluginInfo, type PluginManifestData } from './host';
-export { baseExtensions, quireHighlight, linkAt } from './cm-setup';
+export { baseExtensions, obiterismHighlight, quireHighlight, linkAt } from './cm-setup';
 export { addProperty, editFrontmatter } from './properties-editor';
 export { InputSuggest } from './input-suggest';
 export { HoverPreview, type HoverMode } from './hover-preview';

@@ -1,5 +1,5 @@
 /** Small dialogs and helpers for naming, renaming and confirming (once part of the file explorer). */
-import { type App, Modal, Notice, Setting, TFile, type TAbstractFile, type TFolder } from '@quire/api';
+import { type App, Modal, Notice, Setting, TFile, type TAbstractFile, type TFolder } from '@obiterism/api';
 import { fillTemplate, listTemplates } from './templates';
 
 /** Ask for a name. */

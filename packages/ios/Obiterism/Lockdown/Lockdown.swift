@@ -3,16 +3,16 @@ import WebKit
 
 /**
  * Keeps the page offline (PLAN §2.7, docs/mobile/decisions.md §3): a content rule list that blocks every load but
- * quire://app/, data: and blob:, navigation only within quire://app/, no new windows, and no permissions.
+ * obiterism://app/, data: and blob:, navigation only within obiterism://app/, no new windows, and no permissions.
  */
 enum Lockdown {
-	static let ruleListID = "quire-offline-v1"
+	static let ruleListID = "obiterism-offline-v1"
 
 	/** Block everything, then let through the app's own scheme, data: and blob:. */
 	static let rules = """
 	[
 		{ "trigger": { "url-filter": ".*" }, "action": { "type": "block" } },
-		{ "trigger": { "url-filter": "^quire://app/" }, "action": { "type": "ignore-previous-rules" } },
+		{ "trigger": { "url-filter": "^obiterism://app/" }, "action": { "type": "ignore-previous-rules" } },
 		{ "trigger": { "url-filter": "^data:" }, "action": { "type": "ignore-previous-rules" } },
 		{ "trigger": { "url-filter": "^blob:" }, "action": { "type": "ignore-previous-rules" } }
 	]
@@ -25,9 +25,9 @@ enum Lockdown {
 		}
 	}
 
-	/** Only quire://app/ may be shown. */
+	/** Only obiterism://app/ may be shown. */
 	static func allows(_ url: URL?) -> Bool {
-		url?.scheme?.lowercased() == "quire" && url?.host?.lowercased() == "app"
+		url?.scheme?.lowercased() == "obiterism" && url?.host?.lowercased() == "app"
 	}
 
 	/** Settings that would otherwise reach the network or hand links to other apps. */

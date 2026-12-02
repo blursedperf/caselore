@@ -1,5 +1,5 @@
 /** What the user decided about unsure authorities (confirmed, merged), kept in .quire/authorities.json. */
-import type { App, AuthorityDecisions } from '@quire/api';
+import type { App, AuthorityDecisions } from '@obiterism/api';
 
 export class AuthorityStore {
 	data: Required<AuthorityDecisions> = { confirmed: [], merges: {} };

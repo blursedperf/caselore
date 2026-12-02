@@ -17,8 +17,8 @@ final class Printer: NSObject, WKNavigationDelegate {
 	]
 	/** Margins as desktop's (inches): 0.75 top and bottom, 0.8 at the sides. */
 	static let margins = UIEdgeInsets(top: 54, left: 57.6, bottom: 54, right: 57.6)
-	/** Where the page is said to be, so its quire://app/ pictures and fonts load. Only this may be shown. */
-	static let base = URL(string: "quire://app/print/")!
+	/** Where the page is said to be, so its obiterism://app/ pictures and fonts load. Only this may be shown. */
+	static let base = URL(string: "obiterism://app/print/")!
 
 	private let webView: WKWebView
 	private let paper: CGSize
@@ -26,13 +26,13 @@ final class Printer: NSObject, WKNavigationDelegate {
 	/** Keeps a printer alive until it has answered. */
 	private static var busy = Set<Printer>()
 
-	/** `rules`: the offline rule list; `scheme`: the quire://app/ handler (its own, for this page). */
+	/** `rules`: the offline rule list; `scheme`: the obiterism://app/ handler (its own, for this page). */
 	init(rules: WKContentRuleList, scheme: WKURLSchemeHandler, pageSize: String?, landscape: Bool) {
 		let config = WKWebViewConfiguration()
 		Lockdown.apply(to: config)
 		config.defaultWebpagePreferences.allowsContentJavaScript = false
 		config.websiteDataStore = .nonPersistent()
-		config.setURLSchemeHandler(scheme, forURLScheme: "quire")
+		config.setURLSchemeHandler(scheme, forURLScheme: "obiterism")
 		config.userContentController.add(rules)
 		let size = Self.sizes[pageSize ?? ""] ?? Self.sizes["A4"]!
 		paper = landscape ? CGSize(width: size.height, height: size.width) : size

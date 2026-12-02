@@ -5,7 +5,7 @@
  * them again. The Docket is a sheet that rises from a button at the bottom, within thumb's reach and away from
  * the iPhone's Dynamic Island (decisions.md §9), and stays above the keyboard.
  */
-import { type App, ItemView, Modal, type WorkspaceLeaf, setIcon } from '@quire/api';
+import { type App, ItemView, Modal, type WorkspaceLeaf, setIcon } from '@obiterism/api';
 
 /** True while the window has the compact layout. */
 export function isCompact(): boolean {

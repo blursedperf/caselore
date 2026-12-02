@@ -3,7 +3,7 @@
  * Over, a narrow desktop window; layoutMode), `body.is-touch` for a touch screen, and `body.has-keyboard` while an
  * on-screen keyboard is up. The layout follows the window, not the device.
  */
-import { layoutMode } from '@quire/api';
+import { layoutMode } from '@obiterism/api';
 
 export function watchLayout(body: HTMLElement, win: Window = window): () => void {
 	const touch = win.matchMedia('(pointer: coarse)');

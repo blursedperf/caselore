@@ -3,11 +3,11 @@
  * inserts a link or embed, as dragging from the file manager does), and a folder's rows take drops: what is dropped
  * moves into that folder, links following as with "Move file to another folder".
  */
-import { type App, Notice, TFolder } from '@quire/api';
+import { type App, Notice, TFolder } from '@obiterism/api';
 import { moveTarget } from './drag-paths';
 
 /** The type the editor's drop handler reads (see cm-setup.ts, onDropPath). */
-export const PATH_TYPE = 'text/x-quire-path';
+export const PATH_TYPE = 'text/x-obiterism-path';
 
 /** Let `el` be dragged, carrying `path`. */
 export function draggablePath(el: HTMLElement, path: string): void {

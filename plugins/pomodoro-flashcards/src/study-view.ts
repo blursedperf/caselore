@@ -6,7 +6,7 @@ import {
 	TFile,
 	WorkspaceLeaf,
 	setIcon,
-} from "@quire/api";
+} from "@obiterism/api";
 import PomodoroFlashcardsPlugin from "./main";
 import { Flashcard, PomodoroPhase, PomodoroState, Rating } from "./types";
 import { isCardDue, previewIntervals } from "./srs";

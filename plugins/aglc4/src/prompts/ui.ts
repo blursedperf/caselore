@@ -1,4 +1,4 @@
-import { type App, SuggestModal } from '@quire/api';
+import { type App, SuggestModal } from '@obiterism/api';
 import type { PromptSet } from './sets';
 
 /** A choice of prompt set; `null` is "no prompts" when `allowNone`. */

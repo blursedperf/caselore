@@ -14,7 +14,7 @@ function fakeApp() {
 	const files = new Map<string, string>();
 	const app: Record<string, unknown> = {
 		vault: {
-			configDir: '.quire',
+			configDir: '.obiterism',
 			adapter: {
 				exists: async (p: string) => files.has(p),
 				read: async (p: string) => files.get(p)!,
@@ -109,9 +109,9 @@ describe('conflicts and remapping', () => {
 		cmds.addCommand({ id: 'a:new', name: 'N', hotkeys: [def], callback: () => 0 });
 		await cmds.setHotkeys('a:new', [{ modifiers: ['Mod', 'Alt'], key: 'n' }]);
 		expect(cmds.hotkeysFor(cmds.findCommand('a:new')!)).toEqual([{ modifiers: ['Mod', 'Alt'], key: 'n' }]);
-		expect(JSON.parse(files.get('.quire/hotkeys.json')!)).toHaveProperty('a:new');
+		expect(JSON.parse(files.get('.obiterism/hotkeys.json')!)).toHaveProperty('a:new');
 		const fresh = fakeApp();
-		fresh.files.set('.quire/hotkeys.json', files.get('.quire/hotkeys.json')!);
+		fresh.files.set('.obiterism/hotkeys.json', files.get('.obiterism/hotkeys.json')!);
 		await fresh.cmds.loadHotkeys();
 		expect(fresh.cmds.isCustomised('a:new')).toBe(true);
 		await cmds.setHotkeys('a:new', null);

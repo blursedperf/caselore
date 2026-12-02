@@ -1,4 +1,4 @@
-import { type Editor, Menu, Notice, Plugin, TFile, debounce, normalizePath } from "@quire/api";
+import { type Editor, Menu, Notice, Plugin, TFile, debounce, normalizePath } from "@obiterism/api";
 import { TaskIndex } from "./index";
 import { type PanelState, tasksPanel } from "./panel";
 import { DEFAULT_SETTINGS, TaskDocketSettingTab, TaskDocketSettings } from "./settings";

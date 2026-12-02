@@ -3,7 +3,7 @@
  * it; Alt+←/→ promotes or demotes a heading with its subheadings. A case brief also lists its fields
  * (Facts, Issues, Held, Ratio, Obiter), and Enter on a missing one adds it. Links from the note follow.
  */
-import { type App, BRIEF_FIELDS, type DocketPanel, addBriefField, isCaseBrief, moveSection, outlineHeadings, parseFrontMatter, shiftLevel } from '@quire/api';
+import { type App, BRIEF_FIELDS, type DocketPanel, addBriefField, isCaseBrief, moveSection, outlineHeadings, parseFrontMatter, shiftLevel } from '@obiterism/api';
 import type { EditorView } from '@codemirror/view';
 import type { Docket } from '../docket';
 import { showLinksFrom } from '../actions';

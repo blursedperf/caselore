@@ -1,4 +1,4 @@
-import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, TFile, fuzzyScore } from '@quire/api';
+import { type App, type Editor, type EditorPosition, EditorSuggest, type EditorSuggestContext, type EditorSuggestTriggerInfo, TFile, fuzzyScore } from '@obiterism/api';
 
 type Item = { kind: 'file'; file: TFile; score: number } | { kind: 'heading'; file: TFile; heading: string; level: number } | { kind: 'new'; name: string };
 

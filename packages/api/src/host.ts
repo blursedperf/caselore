@@ -183,7 +183,8 @@ export interface HostBridge {
 }
 
 export function getHost(): HostBridge {
-	const h = (globalThis as { quire?: HostBridge }).quire;
+	const g = globalThis as { obiterism?: HostBridge; quire?: HostBridge };
+	const h = g.obiterism ?? g.quire;
 	if (!h) throw new Error('Obiterism host bridge is not available');
 	return h;
 }

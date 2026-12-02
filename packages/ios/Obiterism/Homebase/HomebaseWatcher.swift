@@ -23,7 +23,7 @@ final class HomebaseWatcher: NSObject, NSFilePresenter {
 	let fs: HomebaseFS
 	/** Called with the events of a rescan, on the main thread. */
 	private let emit: ([[String: Any]]) -> Void
-	private let queue = DispatchQueue(label: "quire.watcher")
+	private let queue = DispatchQueue(label: "obiterism.watcher")
 	private var seen: [String: Seen] = [:]
 	private var pending: DispatchWorkItem?
 	private var query: NSMetadataQuery?
