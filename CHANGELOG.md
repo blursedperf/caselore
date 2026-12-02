@@ -5,6 +5,17 @@
 - **Nested lists indented with Tab export correctly.** In the AGLC4 page preview, Word and HTML exports, a list item
   nested with a tab lost its bullet and became plain text, a nested number showed as ". text", and a third level
   came out one level too shallow. They now keep their markers and levels, as items nested with spaces did.
+- **Menus, dialogs and the Docket move smoothly.** Menus and dialogs fade in rather than appearing in a blink, and the
+  Docket lifts away when it closes as it drops in when it opens. Buttons, menu items, Docket rows and status bar items
+  ease between colours on hover; a row you move to with ↑/↓ still lights at once. None of this moves with *Reduce
+  motion* on.
+- **Tidier Docket lists.** A list that scrolls further fades at its foot, so a row cut short reads as "more below". A
+  command's keyboard shortcut now follows its name rather than sitting at the far edge of the window. While the
+  Docket shows search results or commands, the panel's tab is only outlined, since the list is not that panel.
+- **A clearer status bar.** AGLC4's count shows errors and warnings each with its own icon and colour (and a tick when
+  there are none), and the Pomodoro timer and cards due are spaced apart instead of joined by a dot.
+- **Tabs in other panes match their page.** In a pane you are not working in, the shown tab takes the colour of the band
+  under it, so tab and page still read as one sheet.
 
 ## v0.26.13
 

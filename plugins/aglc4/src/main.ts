@@ -1,4 +1,4 @@
-import { type App, type Editor, MarkdownView, exportedNotice, type Menu, Modal, Notice, Platform, Plugin, Setting, SuggestModal, type TAbstractFile, TFile, type WorkspaceLeaf, normalizePath } from '@quire/api';
+import { type App, type Editor, MarkdownView, exportedNotice, type Menu, Modal, Notice, Platform, Plugin, Setting, SuggestModal, type TAbstractFile, TFile, type WorkspaceLeaf, normalizePath, setIcon } from '@quire/api';
 import type { EditorView } from '@codemirror/view';
 import { type DocumentAnalysis, analyseDocument, applyFixes } from './aglc/document';
 import { suggestNext } from './aglc/citation';
@@ -508,12 +508,22 @@ export default class Aglc4Plugin extends Plugin {
 		const count = (s: Issue['severity']) => analysis.issues.filter((i) => i.severity === s).length;
 		const errors = count('error');
 		const warnings = count('warning');
-		const parts: string[] = [];
+		// Each reading an icon and its figure, spaced apart, as the rest of the status bar has.
+		const el = this.statusEl;
+		el.empty();
+		const part = (icon: string | null, text: string, cls = '') => {
+			const p = el.createSpan({ cls: `status-bar-part ${cls}`.trim() });
+			if (icon) setIcon(p.createSpan({ cls: 'status-bar-item-icon' }), icon);
+			p.createSpan({ text });
+		};
 		if (analysis.notes.length > 0 || analysis.issues.length > 0) {
-			parts.push(errors + warnings === 0 ? 'AGLC4 ✓' : `AGLC4 ${errors > 0 ? `${errors}✕` : ''}${errors > 0 && warnings > 0 ? ' ' : ''}${warnings > 0 ? `${warnings}⚠` : ''}`);
+			part(null, 'AGLC4');
+			if (errors + warnings === 0) part('check', '', 'aglc-status-clean');
+			if (errors > 0) part('circle-x', String(errors), 'aglc-status-error-count');
+			if (warnings > 0) part('triangle-alert', String(warnings), 'aglc-status-warning-count');
+			el.setAttribute('aria-label', `Show AGLC4 problems in this note: ${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}`);
 		}
-		if (next) parts.push(`next: ${next}`);
-		this.statusEl.setText(parts.join(' · '));
+		if (next) part(null, `next: ${next}`, 'aglc-status-next');
 		this.statusEl.toggleClass('aglc-status-errors', errors > 0);
 	}
 

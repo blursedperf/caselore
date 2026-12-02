@@ -204,6 +204,9 @@ export class Docket {
 		if (panel && this.app.docket.panels.has(panel)) this.panelId = panel;
 		if (!this.app.docket.panels.has(this.panelId)) this.panelId = this.app.docket.orderedPanels()[0]?.id ?? '';
 		this.opened = true;
+		window.clearTimeout(this.hiding);
+		this.el.removeClass('is-closing');
+		this.el.inert = false;
 		this.el.removeAttribute('hidden');
 		this.el.addClass('is-open');
 		this.handleEl.addClass('is-open');
@@ -232,9 +235,7 @@ export class Docket {
 			this.opened = false;
 			this.shownPanel?.hide?.();
 			this.shownPanel = null;
-			this.el.setAttribute('hidden', '');
-			this.el.removeClass('is-open');
-			this.handleEl.removeClass('is-open');
+			this.hideEl();
 		}
 		this.restoreFocus();
 		this.app.docketOpen = false;
@@ -283,10 +284,31 @@ export class Docket {
 		this.opened = false;
 		this.shownPanel?.hide?.();
 		this.shownPanel = null;
-		this.el.setAttribute('hidden', '');
+		this.hideEl();
+		this.app.docketOpen = false;
+	}
+
+	/** The timer that hides the Docket once it has lifted away (see hideEl). */
+	private hiding = 0;
+
+	/**
+	 * Take the Docket off screen. Floating over the notes (peek), it lifts away first, out of reach of the pointer
+	 * and keys meanwhile; nothing moves under it, so nothing waits on it. Elsewhere it goes at once.
+	 */
+	private hideEl(): void {
 		this.el.removeClass('is-open');
 		this.handleEl.removeClass('is-open');
-		this.app.docketOpen = false;
+		window.clearTimeout(this.hiding);
+		const body = document.body.classList;
+		const lift = this.el.hasClass('is-peek') && !body.contains('is-shots') && !body.contains('is-compact') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (!lift) { this.el.setAttribute('hidden', ''); return; }
+		this.el.addClass('is-closing');
+		this.el.inert = true;
+		this.hiding = window.setTimeout(() => {
+			this.el.removeClass('is-closing');
+			this.el.inert = false;
+			if (!this.opened) this.el.setAttribute('hidden', '');
+		}, 110);
 	}
 
 	/** A click outside the Docket dismisses it in peek mode, even on something that cannot take focus. */
@@ -521,6 +543,8 @@ export class Docket {
 		const q = parsePrefix(this.inputEl.value, this.pluginPrefixes());
 		this.prefixEl.setText(this.only ?? PREFIX_LABEL[q.prefix] ?? this.providerFor(q.prefix)?.title ?? '');
 		this.prefixEl.toggleClass('is-filtered', q.prefix !== '' || !!this.only);
+		// The list shows results, not the panel: its tab then marks only where clearing the search goes back to.
+		this.tabsEl.toggleClass('is-searching', !!(this.actions || this.custom || q.prefix || q.text));
 		if (this.actions) { this.renderActions(); return; }
 		if (this.custom) {
 			const words = this.inputEl.value.toLowerCase().split(/\s+/).filter(Boolean);

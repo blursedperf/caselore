@@ -533,11 +533,11 @@ export default class PomodoroFlashcardsPlugin extends Plugin {
 
 		// Icons, as the rest of Obiterism's status bar has, rather than emoji.
 		this.statusBarEl.empty();
-		parts.forEach((p, i) => {
-			if (i) this.statusBarEl!.createSpan({ cls: "pomo-fc-statusbar-sep", text: "·" });
-			setIcon(this.statusBarEl!.createSpan({ cls: "status-bar-item-icon" }), p.icon);
-			this.statusBarEl!.createSpan({ text: p.text });
-		});
+		for (const p of parts) {
+			const part = this.statusBarEl.createSpan({ cls: "status-bar-part" });
+			setIcon(part.createSpan({ cls: "status-bar-item-icon" }), p.icon);
+			part.createSpan({ text: p.text });
+		}
 		this.statusBarEl.toggleClass("is-running", state.isRunning);
 		this.statusBarEl.toggleClass("is-break", state.phase !== "work");
 	}

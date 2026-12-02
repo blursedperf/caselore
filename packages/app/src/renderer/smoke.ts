@@ -1406,7 +1406,7 @@ export async function runSmoke(app: App): Promise<void> {
 		return until(() => workspace.getActiveFile()?.basename === 'AGLC4 example essay', 8000);
 	});
 	await check('AGLC4: status bar shows the problems', async () => {
-		const ok = await until(() => /AGLC4 \d+✕/.test(app.statusBarEl.textContent ?? ''), 5000);
+		const ok = await until(() => /^\d+$/.test(app.statusBarEl.querySelector('.aglc-status-error-count')?.textContent ?? '') && /AGLC4/.test(app.statusBarEl.textContent ?? ''), 5000);
 		return ok || app.statusBarEl.textContent || 'empty';
 	});
 	await check('AGLC4: underlines problems in the editor', async () => {

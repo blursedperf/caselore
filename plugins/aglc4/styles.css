@@ -224,6 +224,9 @@
 .aglc-status-errors {
 	color: var(--color-red);
 }
+.aglc-status-warning-count { color: var(--color-orange); }
+.aglc-status-clean { color: var(--color-green); }
+.aglc-status-next { color: var(--text-muted); }
 
 /* Page preview */
 .workspace-leaf-content[data-type="aglc4-page-preview"] .view-content.aglc-pv-view {

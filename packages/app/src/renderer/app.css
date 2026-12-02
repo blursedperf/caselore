@@ -289,6 +289,14 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .clickable-icon .svg-icon { width: var(--icon-md); height: var(--icon-md); }
 .clickable-icon:hover { background: var(--doom-base2); color: var(--doom-blue-text); }
 .clickable-icon.is-disabled { opacity: 0.4; pointer-events: none; }
+/* Controls ease between colours on hover, as tabs do. A row the keyboard moves to lights at once (see the
+   is-selected rules), so stepping with ↑/↓ never lags; the row it leaves fades. */
+@media (prefers-reduced-motion: no-preference) {
+	button, .clickable-icon, .menu-item, .suggestion-item, .docket-option, .docket-item, .docket-tab, .status-bar-item, .view-header-crumb, .workspace-leaf-spine {
+		transition: background-color 100ms ease-out, color 100ms ease-out, border-color 100ms ease-out, box-shadow 100ms ease-out;
+	}
+	.suggestion-item.is-selected, .docket-option.is-selected, .docket-item:focus { transition: none; }
+}
 
 /* --------------------------------------------------------------------------- layout */
 .app-container { display: flex; flex-direction: column; height: 100vh; }
@@ -359,8 +367,10 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 }
 .workspace-tab-header { position: relative; box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--doom-hairline); }
 .workspace-tab-header:hover { background: var(--doom-base2); color: var(--text-normal); }
-/* The shown tab: no rule under it, so it and its page read as one sheet. */
-.workspace-tab-header.is-active { background: var(--doom-bg); color: var(--text-normal); box-shadow: inset 0 2px 0 var(--doom-border-strong); }
+/* The shown tab: no rule under it, and the colour of the band below (lighter in the pane in use), so tab and page
+   read as one sheet. */
+.workspace-tab-header.is-active { background: var(--doom-bg-alt); color: var(--text-normal); box-shadow: inset 0 2px 0 var(--doom-border-strong); }
+.workspace-tabs.mod-active .workspace-tab-header.is-active { background: var(--doom-bg); }
 .workspace-tabs.mod-active .workspace-tab-header.is-active { color: var(--doom-blue-text); box-shadow: inset 0 2px 0 var(--doom-blue); }
 .workspace-tab-header-inner-icon, .workspace-tab-header-inner-close-button { flex-shrink: 0; }
 .workspace-tab-header-inner-icon { display: flex; }
@@ -456,6 +466,9 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .status-bar-item.mod-clickable { cursor: var(--cursor); }
 .status-bar-item.mod-clickable:hover { background: var(--doom-base2); color: var(--doom-blue-text); }
 .status-bar-item .svg-icon { width: var(--icon-sm); height: var(--icon-sm); }
+/* An item with several readings (a timer and a count): each is an icon and its figure, set apart by space, not dots. */
+.status-bar-item:has(> .status-bar-part) { gap: var(--space-3); }
+.status-bar-part { display: inline-flex; align-items: center; gap: var(--space-1); font-variant-numeric: tabular-nums; }
 
 /* ------------------------------------------------------------------- empty and file info */
 .empty-state { display: flex; align-items: center; justify-content: center; }
@@ -705,6 +718,15 @@ input.prompt-input:focus { box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) {
 	.menu.mod-sheet { animation: docket-rise 140ms ease-out; }
 }
+/* Menus and dialogs fade in (they close at once: what was asked for is already happening). */
+@media (prefers-reduced-motion: no-preference) {
+	.menu:not(.mod-sheet) { animation: menu-in 90ms ease-out; }
+	.modal-bg { animation: fade-in 140ms ease-out; }
+	.modal { animation: modal-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+}
+@keyframes menu-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
 /* While a finger is held for a menu (long-press.ts), nothing under it is selected or called out. */
 .is-holding, .is-holding * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 .is-touch .menu, .is-touch .view-header, .is-touch .workspace-tab-header, .is-touch .docket { -webkit-touch-callout: none; }
@@ -1034,8 +1056,12 @@ body.is-shots *, body.is-shots *::before, body.is-shots *::after { animation: no
 .docket.is-pinned { position: relative; flex-shrink: 0; }
 @media (prefers-reduced-motion: no-preference) {
 	.docket.is-peek.is-open { animation: docket-drop 120ms ease-out; }
+	/* Closing, it lifts away as it came (docket.ts keeps it a moment for this, out of reach of the pointer and keys). */
+	.docket.is-peek.is-closing { animation: docket-lift 110ms ease-in forwards; }
 }
+.docket.is-closing { pointer-events: none; }
 @keyframes docket-drop { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes docket-lift { from { transform: none; opacity: 1; } to { transform: translateY(-8px); opacity: 0; } }
 
 .docket-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-3); background: var(--doom-base0); border-bottom: var(--border-width) solid var(--doom-border-subtle); }
 .docket-prefix {
@@ -1054,12 +1080,22 @@ input.docket-input:focus { box-shadow: none; }
 }
 .docket-tab:hover { color: var(--text-normal); background: var(--doom-base1); }
 .docket-tab.is-active { color: var(--doom-blue-text); background: rgba(var(--doom-blue-rgb), 0.14); }
+/* While the list shows search results (or commands), the panel's tab only marks where clearing the search goes back to. */
+.docket-tabs.is-searching .docket-tab.is-active { color: var(--text-muted); background: transparent; box-shadow: inset 0 0 0 var(--border-width) rgba(var(--doom-blue-rgb), 0.35); }
 .docket-tab-icon { display: flex; }
 .docket-tab-icon svg, .docket-option-icon svg { width: var(--icon-s, 14px); height: var(--icon-s, 14px); }
 
 .docket-body { flex: 1; min-height: 0; display: flex; }
 .docket-results, .docket-panel { flex: 1; overflow-y: auto; padding: var(--space-1) var(--space-2); outline: none; scroll-padding: var(--docket-title-h, 24px) 0 var(--docket-row, 30px); }
 .docket-results[hidden], .docket-panel[hidden] { display: none; }
+/* The foot of a list that scrolls further fades, so a row cut short by the edge reads as "more below". The fade
+   follows the scroll (a scroll-driven animation) and is gone at the end of the list, or when nothing scrolls. */
+@property --docket-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.docket-results, .docket-panel {
+	mask-image: linear-gradient(to bottom, #000 calc(100% - var(--docket-fade)), transparent);
+	animation: docket-more linear both; animation-timeline: scroll(self);
+}
+@keyframes docket-more { from { --docket-fade: var(--space-6); } 92% { --docket-fade: var(--space-6); } to { --docket-fade: 0px; } }
 .docket-group + .docket-group { margin-top: var(--space-2); }
 .docket-group-title, .docket-section-title {
 	display: flex; justify-content: space-between; padding: var(--space-1) var(--space-2);
@@ -1080,6 +1116,9 @@ input.docket-input:focus { box-shadow: none; }
 .docket-option-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docket-option-detail { font-size: var(--text-xs); color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .docket-option-hint { flex-shrink: 0; }
+/* A command's keys follow its name and group, not the far edge of a wide window. */
+.docket-option:has(> .docket-option-hint) > .docket-option-text { flex: 0 1 auto; }
+.docket-option:has(> .docket-option-hint) .docket-option-detail { flex: 0 1 auto; }
 .docket-outline-item { padding-left: calc(var(--space-3) + var(--outline-level, 0) * var(--space-4)); }
 .docket-empty, .docket-note { padding: var(--space-2) var(--space-3); color: var(--text-muted); }
 .docket-selected { display: flex; flex-direction: column; padding: var(--space-2) var(--space-3); }
