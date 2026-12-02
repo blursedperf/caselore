@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.26.13
 
 - **Tabs and panes move smoothly.** A closed tab's place closes up instead of the tabs after it jumping across, a new
   tab rises into place, and a tab dragged along its bar sends the others sliding to their new places. The tab being
