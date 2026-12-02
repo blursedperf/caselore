@@ -40,7 +40,7 @@ jobs:
           - os: ubuntu-24.04-arm
             name: linux-arm64
             args: --linux AppImage deb pacman --arm64
-          - os: macos-latest
+          - os: macos-15-intel
             name: macos
             args: --mac dmg zip --arm64 --x64
     runs-on: ${{ matrix.os }}
