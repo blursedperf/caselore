@@ -40,6 +40,13 @@ const shot = (name) => withBase(`/screenshots/${name}.png`);
 
 <div class="showcase">
 
+::: warning Using iCloud Drive for your homebase?
+If you save your homebase in **iCloud Drive**, set the homebase folder to **Keep Downloaded** on **every device**
+(Finder on macOS: right-click → **Keep Downloaded**; Files on iPhone/iPad: long-press → **Keep Downloaded**). That
+prevents iCloud from offloading notes or settings to the cloud so your entire homebase stays fast, searchable, and ready
+offline. See [iCloud Drive setup](/guide/homebases#your-notes-on-your-mac-and-iphone-icloud-drive).
+:::
+
 <div class="showcase-row">
 <div class="showcase-text">
 

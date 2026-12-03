@@ -30,6 +30,17 @@ checklist, in Torts and Contracts subjects. Change anything; opening it again op
 
 ## Your notes on your Mac and iPhone (iCloud Drive)
 
+::: warning Set your homebase folder to Keep Downloaded on every device
+When your homebase is saved in iCloud Drive, you **should set the homebase folder to Keep Downloaded on every Mac,
+iPhone and iPad** that uses it:
+
+- **macOS (Finder):** right-click your homebase folder → **Keep Downloaded**.
+- **iPhone and iPad (Files app):** long-press your homebase folder → **Keep Downloaded**.
+
+Otherwise, macOS and iOS may offload files to the cloud to save space, which can cause slow opening, incomplete search
+indexing, or unavailable notes when you are offline (such as in an exam room or on a plane).
+:::
+
 To have the same notes on your Mac, iPhone and iPad, keep the homebase in Obiterism's own folder in **iCloud Drive**
 (*iCloud Drive › Obiterism*, with the app's icon in Files and Finder). Apple's iCloud does the syncing, as it does for
 any file there; Obiterism itself never goes online.
@@ -39,17 +50,20 @@ any file there; Obiterism itself never goes online.
 2. **On your Mac:** it appears in the list on the welcome screen, and in *Switch homebase* (⌘⇧O), by itself:
    open it. A homebase made on the Mac goes in the same folder: *Create a new homebase* opens it first.
 3. **Another iPhone or iPad** signed in to the same iCloud lists it in the same way.
+4. **On every device:** mark that homebase folder as **Keep Downloaded** in Finder (Mac) and Files (iPhone/iPad).
 
 iCloud Drive must be on (Settings → your name → iCloud → iCloud Drive; on the Mac, System Settings). Notes you
-already keep elsewhere in iCloud Drive work too: *Open a folder as a homebase* and choose them.
+already keep elsewhere in iCloud Drive work too: *Open a folder as a homebase* and choose them (and set that folder to
+**Keep Downloaded** on each device as well).
 
 What to expect:
 
 - **Changes arrive by themselves.** A note changed on one device appears on the other once iCloud has carried it
   across, usually within seconds when both are online. Obiterism notices while it is open, and when you come back
   to it.
-- **Notes not downloaded yet.** iCloud may keep some files only in the cloud to save space. Obiterism asks for them
-  as soon as it sees them; they show up in search once they have arrived.
+- **Keep files downloaded locally.** iCloud may otherwise keep some files only in the cloud to save space. Setting the
+  homebase folder to **Keep Downloaded** on each device ensures every note, attachment and setting stays ready offline;
+  if any file was still offloaded, Obiterism asks iCloud for it when it sees it and indexes it once it arrives.
 - **Nothing is lost when a note changes in two places at once.** On iPhone and iPad, if a note changed on another
   device while you were editing it, Obiterism saves yours beside it as *Note (conflict date)*; when iCloud has kept
   two versions of a note, it shows you both and lets you choose which to keep. On the Mac, iCloud itself keeps the

@@ -26,6 +26,13 @@ or sync however you like. The first time Obiterism opens, it asks for one:
 You can have as many homebases as you like, one per subject or one for everything. **⌘⇧O** switches between
 them, as does the homebase's name at the bottom left.
 
+::: warning Storing your homebase in iCloud Drive?
+Set your homebase folder to **Keep Downloaded** on **every device** — right-click the folder in Finder on macOS, or
+long-press it in the Files app on iPhone and iPad, and choose **Keep Downloaded**. This stops iCloud from offloading
+your notes and settings to the cloud so everything stays fast, indexed, and available offline. See
+[iCloud Drive syncing](./homebases#your-notes-on-your-mac-and-iphone-icloud-drive).
+:::
+
 ## 2. Open the Docket
 
 Press **⌘D**. The **Docket** drops from the top of the window with the cursor in its search box. Press **Esc** and

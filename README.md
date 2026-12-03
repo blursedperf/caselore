@@ -9,6 +9,14 @@
 > **Beta**: stable enough for daily use, with new features and fixes arriving often. Keep a backup of your notes, as
 > with any app, and please [report problems](../../issues).
 
+> [!IMPORTANT]
+> **Using iCloud Drive for your homebase?** Set your homebase folder to **Keep Downloaded** on **every device** so
+> iCloud never offloads your notes or settings to the cloud:
+> - **macOS (Finder):** right-click your homebase folder → **Keep Downloaded**
+> - **iPhone & iPad (Files app):** long-press your homebase folder → **Keep Downloaded**
+>
+> See the [iCloud Drive guide](https://blursedperf.github.io/obiterism/guide/homebases#your-notes-on-your-mac-and-iphone-icloud-drive) for details.
+
 Obiterism is free and open source. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/lawfair) or
 support it on [Patreon](https://patreon.com/Blursedperf).
 
