@@ -112,7 +112,7 @@ body.theme-dark {
 body.theme-light {
 	color-scheme: light;
 	/* Accent tints read stronger on white: tables ease them so text stays crisp. */
-	--table-hover-mix: 10%; --table-selection-mix: 22%;
+	--table-hover-mix: 5%; --table-selection-mix: 14%;
 	--ob-bg: #ffffff; --ob-bg-alt: #f5f7fa; --ob-base0: #f9fafb; --ob-base1: #eef1f5; --ob-base2: #e3e7ed;
 	--ob-base3: #cbd2db; --ob-base4: #9aa4b1; --ob-base5: #5d6875; --ob-fg: #111827;
 	--ob-red: #c81e1e; --ob-orange: #b4470a; --ob-green: #127a36; --ob-teal: #0d7469; --ob-yellow: #8a5d00;
@@ -156,11 +156,10 @@ body.theme-dark, body.theme-light {
 	--text-warning: var(--ob-orange-text);
 	--text-success: var(--ob-green-text);
 	--text-selection: rgba(var(--ob-blue-rgb), 0.25);
-	/* Tables: the row under the pointer, a block of selected cells and the cell being edited, all in the accent
-	   (the palette's, or the one chosen in Appearance), strong enough to read on any row. */
+	/* Tables: quiet accent wash for hover and cell blocks, crisp accent ring for the focused cell. */
 	--table-accent: var(--interactive-accent);
-	--table-hover: color-mix(in srgb, var(--table-accent) var(--table-hover-mix, 14%), transparent);
-	--table-selection: color-mix(in srgb, var(--table-accent) var(--table-selection-mix, 28%), transparent);
+	--table-hover: color-mix(in srgb, var(--table-accent) var(--table-hover-mix, 7%), transparent);
+	--table-selection: color-mix(in srgb, var(--table-accent) var(--table-selection-mix, 18%), transparent);
 	/* One level of a list, in reading view and live preview alike. */
 	--list-indent: 1.6em;
 	--text-highlight-bg: var(--ob-highlight-bg);
@@ -595,17 +594,30 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .markdown-rendered pre { background: var(--ob-base1); border: var(--border-width) solid var(--ob-hairline); border-radius: var(--radius-l); padding: var(--space-3) var(--space-4); overflow: auto; }
 .markdown-rendered pre code { background: none; border: none; padding: 0; color: inherit; }
 .markdown-rendered blockquote { margin: 1em 0; padding: 0.4em 1em; border-left: 3px solid var(--ob-blue); border-radius: 0 var(--radius-m) var(--radius-m) 0; background: rgba(var(--ob-blue-rgb), 0.05); color: var(--text-muted); }
-.markdown-rendered table { border-collapse: collapse; margin: 1em 0; font-variant-numeric: tabular-nums; }
-.markdown-rendered th, .markdown-rendered td { border: var(--border-width) solid var(--ob-border-subtle); padding: var(--space-1) var(--space-3); }
-.markdown-rendered th { background: var(--ob-base1); border-bottom: 2px solid var(--ob-border-strong); }
-/* The row under the pointer: an accent tint, and an accent edge on its first cell. Only where there is a pointer,
-   so a tapped row on a phone does not stay lit. The same in live preview (below). */
+.markdown-rendered table {
+	border-collapse: separate; border-spacing: 0; margin: 1em 0; font-variant-numeric: tabular-nums;
+	background: var(--background-primary); border: var(--border-width) solid var(--ob-border-subtle); border-radius: var(--radius-l);
+}
+.markdown-rendered th, .markdown-rendered td { padding: var(--space-2) var(--space-3); }
+.markdown-rendered th { background: var(--ob-base1); font-weight: var(--font-semibold); text-align: left; border-bottom: var(--border-width) solid var(--ob-border-subtle); }
+:is(.markdown-rendered, .cm-table-widget) table :is(th, td):not(:last-child) { border-right: var(--border-width) solid var(--ob-hairline); }
+:is(.markdown-rendered, .cm-table-widget) tbody tr:not(:last-child) > td { border-bottom: var(--border-width) solid var(--ob-hairline); }
+:is(.markdown-rendered, .cm-table-widget) thead:has(+ tbody:empty) th { border-bottom: 0; }
+/* Corner cells follow the table's outer radius so fills and inset focus rings curve cleanly. */
+:is(.markdown-rendered, .cm-table-widget) thead tr:first-child > :first-child { border-top-left-radius: calc(var(--radius-l) - var(--border-width)); }
+:is(.markdown-rendered, .cm-table-widget) thead tr:first-child > :last-child { border-top-right-radius: calc(var(--radius-l) - var(--border-width)); }
+:is(.markdown-rendered, .cm-table-widget) tbody tr:last-child > :first-child,
+:is(.markdown-rendered, .cm-table-widget) thead:has(+ tbody:empty) tr:last-child > :first-child { border-bottom-left-radius: calc(var(--radius-l) - var(--border-width)); }
+:is(.markdown-rendered, .cm-table-widget) tbody tr:last-child > :last-child,
+:is(.markdown-rendered, .cm-table-widget) thead:has(+ tbody:empty) tr:last-child > :last-child { border-bottom-right-radius: calc(var(--radius-l) - var(--border-width)); }
+/* Single-layer row hover on pointer devices; never stacked and never overriding focused or selected cells. */
 @media (hover: hover) {
-	:is(.markdown-rendered, .cm-table-widget) tbody tr:hover { background: var(--table-hover); }
-	:is(.markdown-rendered, .cm-table-widget) tbody tr:hover > :first-child:not(:focus, .is-selected) { box-shadow: inset 2px 0 0 var(--table-accent); }
+	.markdown-rendered tbody tr:hover > td { background: var(--table-hover); }
+	.cm-table-widget tbody tr:hover > td:not(:focus, .is-selected) { background: var(--table-hover); }
+	.cm-table-widget thead th:hover:not(:focus, .is-selected) { background: color-mix(in srgb, var(--table-accent) var(--table-hover-mix, 7%), var(--ob-base1)); }
 }
 @media (prefers-reduced-motion: no-preference) {
-	:is(.markdown-rendered, .cm-table-widget) tr, .cm-table-widget :is(th, td), .cm-table-add { transition: background-color 70ms ease-out, border-color 70ms ease-out, color 70ms ease-out, opacity 120ms ease-out; }
+	:is(.markdown-rendered, .cm-table-widget) :is(th, td), .cm-table-add { transition: background-color 80ms ease-out, border-color 80ms ease-out, color 80ms ease-out, opacity 120ms ease-out; }
 }
 .markdown-rendered mark { background: var(--text-highlight-bg); color: inherit; border-radius: 2px; }
 .markdown-rendered hr { border: none; border-top: var(--border-width) solid var(--ob-border-subtle); margin: 2em 0; }
@@ -1289,54 +1301,36 @@ textarea.inline-title:focus { border-bottom-color: var(--ob-blue); box-shadow: n
 .welcome-layout-name { font-family: var(--font-chrome); color: var(--ob-blue-text); }
 .welcome-layout-detail { font-size: var(--text-xs); color: var(--text-muted); white-space: normal; }
 
-/* Tables drawn in live preview (tables-editor.ts): floating toolbar above while editing, + along the right/foot. */
+/* Tables drawn in live preview (tables-editor.ts): edited in place, + along the right/foot. */
 .cm-table-widget {
-	position: relative; display: inline-block; max-width: 100%; margin: 0 0 var(--space-2);
-	padding: calc(var(--control-h) + var(--space-1)) var(--space-6) var(--space-6) 0;
-	overflow-x: auto; overflow-y: hidden;
+	position: relative; display: inline-block; max-width: 100%; margin: var(--space-2) 0;
+	padding: 0 var(--space-6) var(--space-6) 0;
+	overflow: visible;
 }
-.cm-table-widget table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-/* Cells keep a usable size when empty (a new row or column reads as a grid, not a squashed line) and are edited in
-   place: the cell with the cursor is outlined in the accent colour. */
+.cm-table-scroll { overflow-x: auto; max-width: 100%; }
+.cm-table-widget table {
+	border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+	background: var(--background-primary); border: var(--border-width) solid var(--ob-border-subtle); border-radius: var(--radius-l);
+}
+/* Cells keep a usable size when empty and are edited in place: the focused cell gets a clean inset accent ring. */
 .cm-table-widget :is(th, td) {
-	min-width: 5em; height: 2.2em; padding: var(--space-1) var(--space-3);
-	border: var(--border-width) solid var(--ob-border-subtle); cursor: text; vertical-align: top; outline: none;
+	min-width: 5em; height: 2.2em; padding: var(--space-2) var(--space-3);
+	cursor: text; vertical-align: top; outline: none;
 	white-space: pre-wrap; overflow-wrap: break-word; caret-color: var(--table-accent);
 }
-.cm-table-widget th { background: var(--ob-base1); border-bottom: 2px solid var(--ob-border-strong); font-weight: var(--font-bold); text-align: left; }
-.cm-table-widget th.is-active-col { border-bottom-color: var(--table-accent); color: var(--ob-blue-text); }
-/* The cell under the pointer deepens its row's tint; the cell being edited is ringed in the accent. */
-@media (hover: hover) { .cm-table-widget :is(th, td):hover:not(:focus, .is-selected) { background: var(--table-hover); } }
-.cm-table-widget :is(th, td):focus { background: var(--background-primary); box-shadow: inset 0 0 0 2px var(--table-accent); border-radius: var(--radius-s); }
-.cm-table-widget :is(th, td):empty:not(:focus) { background-image: linear-gradient(var(--ob-hairline), var(--ob-hairline)); background-size: 1.5em 1px; background-position: center; background-repeat: no-repeat; }
-/* A block of cells selected (dragged across, Shift+click, Shift+arrows): tinted, without the text selection over it.
-   The keyboard is in a hidden field meanwhile. */
-.cm-table-widget :is(th, td).is-selected { background: var(--table-selection); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--table-accent) 55%, transparent); }
+.cm-table-widget th { background: var(--ob-base1); border-bottom: var(--border-width) solid var(--ob-border-subtle); font-weight: var(--font-semibold); text-align: left; }
+.cm-table-widget :is(th, td):focus { background: var(--background-primary); box-shadow: inset 0 0 0 1px var(--background-primary), inset 0 0 0 3px var(--table-accent); }
+.cm-table-widget th:focus { background: var(--ob-base1); box-shadow: inset 0 0 0 1px var(--ob-base1), inset 0 0 0 3px var(--table-accent); }
+/* A block of cells selected (dragged across, Shift+click, Shift+arrows): uniform accent tint, keyboard in hidden field. */
+.cm-table-widget td.is-selected { background: var(--table-selection); }
+.cm-table-widget th.is-selected { background: color-mix(in srgb, var(--table-accent) var(--table-selection-mix, 18%), var(--ob-base1)); }
 .cm-table-widget.has-cell-range { user-select: none; }
 .cm-table-widget.has-cell-range ::selection { background: transparent; }
 .cm-table-keys { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; resize: none; pointer-events: none; }
-.cm-table-toolbar {
-	position: absolute; top: 0; left: 0; z-index: 2;
-	display: inline-flex; align-items: center; gap: 2px; height: var(--control-h); padding: 0 var(--space-1);
-	background: color-mix(in srgb, var(--ob-bg-alt) 94%, transparent); backdrop-filter: blur(10px) saturate(1.15);
-	border: var(--border-width) solid color-mix(in srgb, var(--ob-border-strong) 55%, var(--ob-border-subtle));
-	border-radius: var(--radius-m); box-shadow: var(--ob-shadow-sm);
-	opacity: 0; pointer-events: none;
-}
-.cm-table-widget:is(.is-editing, .has-cell-range) .cm-table-toolbar { opacity: 1; pointer-events: auto; }
-@media (prefers-reduced-motion: no-preference) {
-	.cm-table-toolbar { transform: translateY(2px); transition: opacity 120ms ease-out, transform 120ms ease-out; }
-	.cm-table-widget:is(.is-editing, .has-cell-range) .cm-table-toolbar { transform: none; }
-}
-.cm-table-toolbar-btn { width: calc(var(--control-h) - var(--space-1)); height: calc(var(--control-h) - var(--space-1)); border-radius: var(--radius-s); }
-.cm-table-toolbar-btn .svg-icon { width: var(--icon-sm); height: var(--icon-sm); }
-.cm-table-toolbar-btn:disabled { opacity: 0.35; pointer-events: none; }
-.cm-table-toolbar-sep { width: 1px; height: var(--icon-sm); margin: 0 2px; background: var(--ob-hairline); flex-shrink: 0; }
-.cm-table-add { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0; border: var(--border-width) dashed var(--ob-border-subtle); border-radius: var(--radius-s); background: none; color: var(--text-faint); cursor: var(--cursor); opacity: 0; }
-.cm-table-widget.is-editing .cm-table-add, .is-touch .cm-table-widget .cm-table-add { opacity: 0.5; }
-.cm-table-widget:hover .cm-table-add, .cm-table-add:focus-visible { opacity: 1; }
-.cm-table-add:hover { color: var(--text-accent); border-color: var(--table-accent); border-style: solid; background: var(--table-hover); }
-.cm-table-add-column { top: calc(var(--control-h) + var(--space-1)); right: 0; bottom: var(--space-6); width: var(--space-4); }
+.cm-table-add { position: absolute; display: flex; align-items: center; justify-content: center; padding: 0; border: var(--border-width) solid transparent; border-radius: var(--radius-m); background: none; color: var(--text-faint); cursor: var(--cursor); opacity: 0; }
+.cm-table-widget:is(:hover, .is-editing) .cm-table-add, .is-touch .cm-table-widget .cm-table-add { opacity: 0.5; }
+.cm-table-widget .cm-table-add:is(:hover, :focus-visible) { opacity: 1; color: var(--text-accent); border-color: var(--ob-border-subtle); background: var(--ob-base1); }
+.cm-table-add-column { top: 0; right: 0; bottom: var(--space-6); width: var(--space-4); }
 .cm-table-add-row { left: 0; right: var(--space-6); bottom: 0; height: var(--space-4); }
 
 /* Stacked tabs (WorkspaceTabs.stacked): side by side at a reading width, scrolling sideways; each tab sticks after the

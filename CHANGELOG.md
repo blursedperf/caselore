@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.27.3
+
+- **Cleaner, simpler Markdown tables.**
+  - **Refined table styling:** Rounded 1px outer borders with quiet inner hairlines in both Live Preview and Reading View, removed the dash in empty cells, replaced stacked hover tints and noisy selection borders with subtle single-layer washes, and inset the focused cell's accent ring by 1px so the outer grey border stays crisp.
+  - **Removed the floating table toolbar:** Table actions stay cleanly in the right-click menu, command palette, `+` edge buttons and keyboard shortcuts, with no extra chrome above tables.
+  - **Fixed trailing spaces while typing in cells:** Pressing Space at the end of a cell no longer redraws the table or strips the space.
+
 ## v0.27.2
 
 - **Intuitive, smoother Markdown tables.**

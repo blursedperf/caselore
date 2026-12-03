@@ -3403,11 +3403,21 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		if (view.editor.getLine(4) !== '| Mabo v Queensland [No 2] | 1992 |     |') problems.push(`typed cell: ${JSON.stringify(view.editor.getLine(4))}`);
 		if (!view.editor.getLine(2).startsWith('| Case                     |')) problems.push(`not lined up: ${JSON.stringify(view.editor.getLine(2))}`);
 		if (!widget() || document.activeElement !== cellAt(0, 0)) problems.push('typing lost the table or the cell');
-		// Floating toolbar: right-aligning column 0 updates alignment visibly in Live Preview right away.
-		widget()?.querySelector<HTMLElement>('.cm-table-toolbar-btn[data-action="align-right"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		// Trailing space at the end of a cell stays in place without redrawing or stripping it.
+		if (firstCell) { firstCell.textContent = 'Mabo v Queensland [No 2] '; firstCell.dispatchEvent(new InputEvent('input', { bubbles: true })); }
+		await sleep(50);
+		if (cellAt(0, 0)?.textContent !== 'Mabo v Queensland [No 2] ') problems.push(`trailing space stripped: ${JSON.stringify(cellAt(0, 0)?.textContent)}`);
+		if (firstCell) { firstCell.textContent = 'Mabo v Queensland [No 2]'; firstCell.dispatchEvent(new InputEvent('input', { bubbles: true })); }
+		await sleep(50);
+		// Context menu: right-aligning column 0 updates alignment visibly in Live Preview right away.
+		cellAt(0, 0)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 2 }));
+		await sleep(50);
+		[...document.querySelectorAll<HTMLElement>('.menu .menu-item')].find((i) => i.textContent === 'Align right')?.click();
 		await sleep(80);
-		if (cellAt(0, 0)?.style.textAlign !== 'right') problems.push(`toolbar align did not redraw: ${cellAt(0, 0)?.style.textAlign}`);
-		widget()?.querySelector<HTMLElement>('.cm-table-toolbar-btn[data-action="align-right"]')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+		if (cellAt(0, 0)?.style.textAlign !== 'right') problems.push(`align menu did not redraw: ${cellAt(0, 0)?.style.textAlign}`);
+		cellAt(0, 0)?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, button: 2 }));
+		await sleep(50);
+		[...document.querySelectorAll<HTMLElement>('.menu .menu-item')].find((i) => i.textContent === 'Align left')?.click();
 		await sleep(60);
 		// Shift+Enter inserts <br> in Markdown; formatting shortcut wraps selection in cell.
 		focusIn(cellAt(0, 0)); await sleep(40);

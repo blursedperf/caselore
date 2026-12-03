@@ -14,7 +14,6 @@
 import { Annotation, type ChangeDesc, type ChangeSpec, type EditorState, type Text, type Extension, Prec, StateField } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType, keymap } from '@codemirror/view';
 import { redo, undo } from '@codemirror/commands';
-import { setIcon } from './icons';
 import { renderInlineInto } from './markdown-render';
 import { type Align, type CellRange, type Table, addColumn, addRow, allTables, cellStart, clearRange, columnAt, deleteColumn, deleteRow, duplicateRow, fillRange, formatTable, moveColumn, moveRow, parseCells, parseTable, rangeBounds, rangeCells, rangeText, sortByColumn } from './tables';
 
@@ -169,8 +168,8 @@ export function tableKeymap(): Extension {
 /** A change made from a cell (typing, or the selection following the cell): the cell keeps the keyboard. */
 const fromCell = Annotation.define<boolean>();
 
-/** A cell's Markdown as typed into it: line breaks become <br>, with | kept as text. */
-const toSource = (typed: string) => typed.replace(/\r\n?/g, '\n').replace(/\n/g, '<br>').replace(/(?<!\\)\|/g, '\\|');
+/** A cell's Markdown as typed into it: non-breaking spaces normalize, line breaks become <br>, and | stays text. */
+const toSource = (typed: string) => typed.replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n').replace(/\n/g, '<br>').replace(/(?<!\\)\|/g, '\\|');
 /** A cell's Markdown as shown while editing it (<br> shows as a line break, \| shows as |). */
 const toTyped = (raw: string) => raw.replace(/<br\s*\/?>/gi, '\n').replace(/\\\|/g, '|');
 
@@ -342,13 +341,6 @@ function clickOffsetInCell(el: HTMLElement, x: number, y: number): number | null
 	return Math.round((visOffset / Math.max(1, visible.length)) * raw.length);
 }
 
-/** Highlight the active column's header while editing a cell so wide tables stay easy to scan. */
-function setActiveColumn(wrap: HTMLElement, col: number | null): void {
-	for (const th of wrap.querySelectorAll<HTMLElement>('thead th[data-col]')) {
-		th.classList.toggle('is-active-col', col !== null && Number(th.dataset.col) === col);
-	}
-}
-
 /** Where the moving end of the selection (the end Shift+arrow moves) is in a focused cell's text. */
 function focusOffset(el: HTMLElement): number {
 	const sel = window.getSelection();
@@ -369,11 +361,17 @@ function caretOffset(el: HTMLElement): number {
 	return r.toString().length;
 }
 
-/** Fill `wrap` with the table: header and body cells, each editable, showing its Markdown rendered until edited. */
+/** Fill `wrap` with the table inside its horizontal scroll container, showing rendered Markdown until a cell is edited. */
 function draw(wrap: HTMLElement, t: Table): void {
-	wrap.querySelector('table')?.remove();
+	let scroll = wrap.querySelector<HTMLElement>('.cm-table-scroll');
+	if (!scroll) {
+		scroll = document.createElement('div');
+		scroll.className = 'cm-table-scroll';
+		wrap.prepend(scroll);
+	}
+	scroll.replaceChildren();
 	const table = document.createElement('table');
-	wrap.prepend(table);
+	scroll.appendChild(table);
 	const cell = (tag: 'th' | 'td', raw: string, row: number, col: number) => {
 		const el = document.createElement(tag);
 		el.contentEditable = 'plaintext-only';
@@ -397,42 +395,6 @@ function draw(wrap: HTMLElement, t: Table): void {
 
 /** The block of cells selected in each table, if any. */
 const ranges = new WeakMap<HTMLElement, CellRange>();
-/** The last focused cell in each table, so the floating toolbar always knows the active row/column. */
-const activeCoords = new WeakMap<HTMLElement, { row: number; col: number }>();
-
-/** Sync the floating table toolbar's active alignment and disabled states with the current table and selection. */
-function syncToolbar(wrap: HTMLElement, t: Table): void {
-	const bar = wrap.querySelector<HTMLElement>('.cm-table-toolbar');
-	if (!bar) return;
-	const r = ranges.get(wrap);
-	const b = r ? rangeBounds(r) : null;
-	const at = activeCoords.get(wrap);
-	const row = b ? b.top : (at?.row ?? -1);
-	const col = b ? b.left : (at?.col ?? 0);
-	const left = b ? b.left : col;
-	const right = b ? b.right : col;
-	const cols = t.header.length;
-	const aligns = new Set(t.aligns.slice(left, right + 1));
-	const commonAlign = aligns.size === 1 ? [...aligns][0] : undefined;
-	const setBtn = (action: string, disabled: boolean, active = false) => {
-		const btn = bar.querySelector<HTMLButtonElement>(`[data-action="${action}"]`);
-		if (!btn) return;
-		btn.disabled = disabled;
-		btn.classList.toggle('is-active', active);
-		btn.setAttribute('aria-pressed', String(active));
-	};
-	setBtn('align-left', false, commonAlign === 'left');
-	setBtn('align-center', false, commonAlign === 'center');
-	setBtn('align-right', false, commonAlign === 'right');
-	setBtn('move-row-up', !!b || row <= 0);
-	setBtn('move-row-down', !!b || row < 0 || row >= t.rows.length - 1);
-	setBtn('move-col-left', !!b || col <= 0);
-	setBtn('move-col-right', !!b || col >= cols - 1);
-	setBtn('sort-col', t.rows.length < 2);
-	setBtn('dup-row', !!b || row < 0);
-	setBtn('del-row', b ? b.bottom < 0 : row < 0);
-	setBtn('del-col', b ? (b.left === 0 && b.right === cols - 1) : cols <= 1);
-}
 
 /** The hidden field that has the keyboard while a block is selected: it takes the keys, copy, cut and paste. */
 const keysOf = (wrap: HTMLElement) => wrap.querySelector<HTMLTextAreaElement>('.cm-table-keys');
@@ -453,7 +415,6 @@ function paint(wrap: HTMLElement, t: Table): void {
 		el.classList.toggle('is-selected', !!b && row >= b.top && row <= b.bottom && col >= b.left && col <= b.right);
 	}
 	const keys = keysOf(wrap);
-	syncToolbar(wrap, t);
 	if (!keys || !r || !b) return;
 	keys.value = rangeText(t, r);
 	keys.setAttribute('aria-label', `${b.bottom - b.top + 1} by ${b.right - b.left + 1} cells selected`);
@@ -556,7 +517,7 @@ class TableWidget extends WidgetType {
 			return (row < 0 ? t.header[col] : t.rows[row]?.[col]) === el.dataset.raw
 				&& (t.aligns[col] ?? '') === (el.dataset.align ?? '');
 		});
-		if (same) { syncToolbar(wrap, t); return true; }
+		if (same) return true;
 		const active = document.activeElement instanceof HTMLElement && wrap.contains(document.activeElement) ? document.activeElement : null;
 		const at = active?.dataset.row !== undefined ? { ...cellPos(active), offset: caretOffset(active) } : null;
 		draw(wrap, t);
@@ -573,7 +534,6 @@ class TableWidget extends WidgetType {
 				try { focusCell(wrap, row, col, at.offset); } finally { redrawing.delete(wrap); }
 			}
 		}
-		syncToolbar(wrap, t);
 		return true;
 	}
 
@@ -605,9 +565,6 @@ class TableWidget extends WidgetType {
 		wrap.addEventListener('focusin', (e) => {
 			const el = cellOf(e);
 			if (!el) return;
-			const pos = cellPos(el);
-			activeCoords.set(wrap, pos);
-			setActiveColumn(wrap, pos.col);
 			// Editing a cell lets a selected block go, however the cell was reached.
 			const t = tableOf(view, wrap);
 			if (ranges.has(wrap) && t) selectRange(wrap, t.table, null);
@@ -623,7 +580,6 @@ class TableWidget extends WidgetType {
 				}
 			}
 			pendingClick = null;
-			if (t) syncToolbar(wrap, t.table);
 			followSoon(el);
 		});
 		wrap.addEventListener('focusout', (e) => {
@@ -632,17 +588,16 @@ class TableWidget extends WidgetType {
 			delete el.dataset.editing;
 			el.textContent = '';
 			if (el.dataset.raw) renderInlineInto(el, el.dataset.raw);
-			if (!wrap.contains(e.relatedTarget as Node | null)) {
-				wrap.classList.remove('is-editing');
-				setActiveColumn(wrap, null);
-			}
+			if (!wrap.contains(e.relatedTarget as Node | null)) wrap.classList.remove('is-editing');
 		});
 		wrap.addEventListener('input', (e) => {
 			const el = cellOf(e);
 			const t = tableOf(view, wrap);
 			if (!el || !t) return;
 			const { row, col } = cellPos(el);
-			const raw = toSource(el.textContent ?? '');
+			// Trim to match Markdown cell parsing so trailing/leading spaces stay in the DOM cell without triggering a redraw.
+			const raw = toSource(el.textContent ?? '').trim();
+			if (raw === el.dataset.raw) return;
 			el.dataset.raw = raw;
 			const next: Table = { ...t.table, header: [...t.table.header], rows: t.table.rows.map((r) => [...r]) };
 			if (row < 0) next.header[col] = raw;
@@ -778,7 +733,6 @@ class TableWidget extends WidgetType {
 			}
 		});
 		this.wireRange(view, wrap, cellOf);
-		this.wireToolbar(view, wrap);
 		// The mouse's way to grow it: + at the right edge (a column) and at the foot (a row), focusing the new cell.
 		const grow = (cls: string, title: string, run: (t: { from: number; to: number; table: Table }) => void) => {
 			const b = wrap.appendChild(document.createElement('button'));
@@ -802,97 +756,6 @@ class TableWidget extends WidgetType {
 		grow('cm-table-add-row', 'Add a row', (t) => {
 			const next = addRow(t.table, t.table.rows.length - 1);
 			writeTable(view, t.from, t.to, next, next.rows.length - 1, 0, false);
-		});
-	}
-
-	/** Compact floating toolbar above the active table: alignment, reordering, sorting, duplicate and delete. */
-	private wireToolbar(view: EditorView, wrap: HTMLElement): void {
-		const bar = wrap.appendChild(document.createElement('div'));
-		bar.className = 'cm-table-toolbar';
-		bar.setAttribute('role', 'toolbar');
-		bar.setAttribute('aria-label', 'Table controls');
-
-		const sep = () => {
-			const s = bar.appendChild(document.createElement('span'));
-			s.className = 'cm-table-toolbar-sep';
-			s.setAttribute('aria-hidden', 'true');
-		};
-		const btn = (action: string, icon: string, label: string, run: (t: { from: number; to: number; table: Table }, row: number, col: number, b: ReturnType<typeof rangeBounds> | null) => void) => {
-			const el = bar.appendChild(document.createElement('button'));
-			el.type = 'button';
-			el.className = 'clickable-icon cm-table-toolbar-btn';
-			el.dataset.action = action;
-			el.title = label;
-			el.setAttribute('aria-label', label);
-			el.tabIndex = -1;
-			setIcon(el, icon);
-			el.addEventListener('mousedown', (e) => {
-				e.preventDefault();
-				e.stopPropagation();
-				if (el.disabled) return;
-				const t = tableOf(view, wrap);
-				if (!t) return;
-				const r = ranges.get(wrap);
-				const b = r ? rangeBounds(r) : null;
-				const at = activeCoords.get(wrap);
-				const row = b ? b.top : (at?.row ?? -1);
-				const col = b ? b.left : (at?.col ?? 0);
-				run(t, row, col, b);
-			});
-		};
-
-		const setAlign = (align: Align) => (t: { from: number; to: number; table: Table }, _row: number, col: number, b: ReturnType<typeof rangeBounds> | null) => {
-			const left = b ? b.left : col;
-			const right = b ? b.right : col;
-			const current = new Set(t.table.aligns.slice(left, right + 1));
-			const nextAlign: Align = current.size === 1 && current.has(align) ? null : align;
-			replaceTable(view, t, { ...t.table, aligns: t.table.aligns.map((a, i) => (i >= left && i <= right ? nextAlign : a)) });
-		};
-		btn('align-left', 'align-left', 'Align column left', setAlign('left'));
-		btn('align-center', 'align-center', 'Centre column', setAlign('center'));
-		btn('align-right', 'align-right', 'Align column right', setAlign('right'));
-		sep();
-		btn('move-row-up', 'chevron-up', 'Move row up (Alt+↑)', (t, row, col) => {
-			if (row > 0) writeTable(view, t.from, t.to, moveRow(t.table, row, row - 1), row - 1, col, false);
-		});
-		btn('move-row-down', 'chevron-down', 'Move row down (Alt+↓)', (t, row, col) => {
-			if (row >= 0 && row < t.table.rows.length - 1) writeTable(view, t.from, t.to, moveRow(t.table, row, row + 1), row + 1, col, false);
-		});
-		btn('move-col-left', 'chevron-left', 'Move column left (Alt+←)', (t, row, col) => {
-			if (col > 0) writeTable(view, t.from, t.to, moveColumn(t.table, col, col - 1), row, col - 1, false);
-		});
-		btn('move-col-right', 'chevron-right', 'Move column right (Alt+→)', (t, row, col) => {
-			if (col < t.table.header.length - 1) writeTable(view, t.from, t.to, moveColumn(t.table, col, col + 1), row, col + 1, false);
-		});
-		sep();
-		btn('sort-col', 'arrow-up-narrow-wide', 'Sort column (A→Z / Z→A)', (t, _row, col) => {
-			const asc = sortByColumn(t.table, col, 'asc');
-			const alreadyAsc = asc.rows.every((r, i) => r.every((c, j) => c === t.table.rows[i]?.[j]));
-			replaceTable(view, t, alreadyAsc ? sortByColumn(t.table, col, 'desc') : asc);
-		});
-		btn('dup-row', 'copy', 'Duplicate row', (t, row, col) => {
-			if (row >= 0) writeTable(view, t.from, t.to, duplicateRow(t.table, row), row + 1, col, false);
-		});
-		sep();
-		btn('del-row', 'minus', 'Delete row', (t, row, col, b) => {
-			if (b) {
-				ranges.delete(wrap);
-				replaceTable(view, t, { ...t.table, rows: t.table.rows.filter((_, i) => i < b.top || i > b.bottom) });
-			} else if (row >= 0) {
-				const next = deleteRow(t.table, row);
-				writeTable(view, t.from, t.to, next, Math.min(row, next.rows.length - 1), col, false);
-			}
-		});
-		btn('del-col', 'trash-2', 'Delete column', (t, row, col, b) => {
-			if (b) {
-				ranges.delete(wrap);
-				let next = t.table;
-				for (let c = b.right; c >= b.left; c--) next = deleteColumn(next, c);
-				replaceTable(view, t, next);
-			} else if (t.table.header.length > 1) {
-				const next = deleteColumn(t.table, col);
-				writeTable(view, t.from, t.to, next, row, Math.min(col, next.header.length - 1), false);
-			}
 		});
 	}
 
