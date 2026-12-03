@@ -335,14 +335,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 290199;
+				CURRENT_PROJECT_VERSION = 290299;
 				DEVELOPMENT_TEAM = XF395R55W7;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.29.1;
+				MARKETING_VERSION = 0.29.2;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Obiterism.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;
@@ -356,14 +356,14 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 290199;
+				CURRENT_PROJECT_VERSION = 290299;
 				DEVELOPMENT_TEAM = XF395R55W7;
 				INFOPLIST_FILE = Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.29.1;
+				MARKETING_VERSION = 0.29.2;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Obiterism.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = io.github.blursedperf.obiterism;

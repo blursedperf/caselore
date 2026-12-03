@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.29.2
+
+- **Redesigned wax-seal app icon.** Replaced the glossy red-on-tan seal with a crisp matte-satin vermilion charter seal featuring twin crimson ribbons and a high-contrast warm-gold serif **O** on clean cotton-ivory envelope paper so the icon stays sharp and unmistakable from 24 px to 1024 px across macOS, Linux, iOS, and the website.
+
 ## v0.29.1
 
 - **Obsidian-style Live Preview tables & boundary caret fixes.**
