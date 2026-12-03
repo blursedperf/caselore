@@ -1,0 +1,10 @@
+{
+	"extends": "../../tsconfig.base.json",
+	"compilerOptions": {
+		"inlineSourceMap": true,
+		"inlineSources": true
+	},
+	"include": [
+		"src/**/*.ts"
+	]
+}

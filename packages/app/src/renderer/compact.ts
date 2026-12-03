@@ -20,6 +20,7 @@ export const COMPACT_HIDDEN = new RegExp([
 	/^app:(split-|focus-pane-|move-tab-|pane-|equalise-panes|zoom-pane|next-pane|previous-pane|rotate-split|close-pane|close-other-panes|merge-panes|layout-|save-layout|apply-layout|saved-layout-|toggle-stacked-tabs)/.source,
 	/^app:(arrange-panels|new-panel)$/.source,
 	/^aglc-citations:(page-preview|ribbon-open-aglc4-page-preview)$/.source,
+	/^bluebook-citations:(page-preview|ribbon-open-bluebook-page-preview)$/.source,
 ].join('|'));
 
 /** How far in from the left edge a swipe back starts (CSS pixels), and how far it must travel. */

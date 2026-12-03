@@ -304,6 +304,9 @@ export class PluginManager {
 		await this.loadManifests();
 		const { adapter } = this.app.vault;
 		let enabled: string[];
+		const defaultBuiltins = Object.values(this.info)
+			.filter((p) => p.source === 'builtin' && p.manifest.defaultEnabled !== false)
+			.map((p) => p.manifest.id);
 		if (await adapter.exists(this.configPath())) {
 			try {
 				enabled = JSON.parse(await adapter.read(this.configPath())) as string[];
@@ -311,7 +314,7 @@ export class PluginManager {
 				enabled = [];
 			}
 		} else {
-			enabled = Object.values(this.info).filter((p) => p.source === 'builtin').map((p) => p.manifest.id);
+			enabled = [...defaultBuiltins];
 			await adapter.write(this.configPath(), JSON.stringify(enabled, null, '\t'));
 		}
 		// A built-in plugin new in this version is turned on once, in homebases made before it (turned off
@@ -320,7 +323,7 @@ export class PluginManager {
 		const builtins = Object.values(this.info).filter((p) => p.source === 'builtin').map((p) => p.manifest.id);
 		let seen: string[];
 		try { seen = (await adapter.exists(seenPath)) ? JSON.parse(await adapter.read(seenPath)) as string[] : ['aglc-citations']; } catch { seen = builtins; }
-		const fresh = builtins.filter((id) => !seen.includes(id) && !enabled.includes(id));
+		const fresh = defaultBuiltins.filter((id) => !seen.includes(id) && !enabled.includes(id));
 		if (fresh.length) {
 			enabled = [...enabled, ...fresh];
 			await adapter.write(this.configPath(), JSON.stringify(enabled, null, '\t'));

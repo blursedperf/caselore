@@ -93,6 +93,8 @@ export interface PluginManifestData {
 	author?: string;
 	authorUrl?: string;
 	isDesktopOnly?: boolean;
+	/** Built-in plugins default to enabled on first run unless this is explicitly false. */
+	defaultEnabled?: boolean;
 	[key: string]: unknown;
 }
 

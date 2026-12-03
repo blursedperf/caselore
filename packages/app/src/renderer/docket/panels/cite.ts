@@ -18,6 +18,16 @@ const PLUGIN_TOOLS: [string, string][] = [
 	['aglc-citations:page-preview', 'Page preview'],
 ];
 
+const BLUEBOOK_TOOLS: [string, string][] = [
+	['bluebook-citations:insert-footnote', 'Insert a Bluebook footnote'],
+	['bluebook-citations:toggle-mode', 'Switch Whitepages / Bluepages mode'],
+	['bluebook-citations:show-issues', 'List Bluebook citation problems'],
+	['bluebook-citations:fix-all', 'Fix all fixable Bluebook problems'],
+	['bluebook-citations:insert-table-of-authorities', 'Insert Table of Authorities'],
+	['bluebook-citations:page-preview', 'Bluebook page preview'],
+	['bluebook-citations:export-docx', 'Export to Word (Bluebook)'],
+];
+
 export interface CitePanel extends DocketPanel { prefill(s: Source): void }
 
 export function citePanel(app: App, docket: Docket): CitePanel {
@@ -47,6 +57,11 @@ export function citePanel(app: App, docket: Docket): CitePanel {
 				if (tools.length) {
 					const ts = section(el, 'AGLC4 tools');
 					for (const [c, label] of tools) row(ts, docket, label, () => { docket.close(); app.commands.executeCommand(c!); }, { icon: c!.icon ?? 'terminal' });
+				}
+				const bbTools = BLUEBOOK_TOOLS.map(([id, label]) => [app.commands.findCommand(id), label] as const).filter(([c]) => c && app.commands.isAvailable(c));
+				if (bbTools.length) {
+					const bs = section(el, 'Bluebook tools');
+					for (const [c, label] of bbTools) row(bs, docket, label, () => { docket.close(); app.commands.executeCommand(c!); }, { icon: c!.icon ?? 'terminal' });
 				}
 				return;
 			}

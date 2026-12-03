@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.29.0
+
+- **Built-in Bluebook Citations plugin (21st ed.).** Enable **Bluebook Citations** in **Settings → Plugins** for full US legal citation authoring offline:
+  - **Whitepages & Bluepages rule sets:** Switch globally or per-note (`bluebook-mode: whitepages | bluepages`) between academic/law review rules (roman full case names in footnotes, italicised short forms, Large & Small Caps) and practitioner court-filing/memorandum rules (italicised or underlined case names and signals, inline citation checking, and court-document citations).
+  - **Live checking, auto-fixes & suggestions:** Underlines and one-click fixes for `v.`, `2d`/`3d` ordinals (`T16`), `*Id.*` (replacing `Ibid.` and removing commas), `supra` restrictions (`R 4.2`), reporter/court spacing (`R 6.1(a)`), `§`/`¶` spacing (`R 6.2(c)`), two-digit page spans (`R 3.2(a)`), Table `T6` case-name abbreviations, Table `T12` months, introductory signals, next-element suggestions, footnote tidying with `supra`/`infra` remapping, and automatic US **Table of Authorities**.
+  - **Paginated preview & Word / HTML / PDF export:** Live US Letter (8.5 × 11 in, 1 in margins) and A4 paginated preview with Whitepages Small Caps and footnote carry-over, plus Word (`.docx`) export with real Word footnotes, 0.5-inch block quotes, Bluebook `I. / A. / 1. / a.` headings, optional Table of Authorities, overwrite protection, HTML/PDF export, and `.docx` import.
+
 ## v0.28.0
 
 - **Table density setting.** Choose **Compact**, **Comfortable**, or **Spacious** under **Settings → Appearance → Type and spacing → Table density** to adjust cell padding, row height, line height and type scale in both Live Preview and Reading View tables.

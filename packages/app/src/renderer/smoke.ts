@@ -2680,6 +2680,67 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		const [a, b] = [sizes.compact!.split(' ').map(parseFloat), sizes.spacious!.split(' ').map(parseFloat)];
 		return a.every((v, i) => v < b[i]!) || `compact ${sizes.compact} (${sizes['compact-vars']}), spacious ${sizes.spacious} (${sizes['spacious-vars']})`;
 	});
+	await check('Bluebook Citations: Whitepages & Bluepages checking, page preview, Table of Authorities, and Word export', async () => {
+		const problems: string[] = [];
+		const ok = await app.plugins.enablePlugin('bluebook-citations');
+		if (!ok) return `failed to enable bluebook-citations: ${app.plugins.loadError('bluebook-citations') ?? 'unknown'}`;
+		const prevFile = workspace.getActiveFile();
+		let paper: TFile | null = null;
+		const cleanupPaths: string[] = [];
+		try {
+			if (!app.commands.findCommand('bluebook-citations:export-docx')) problems.push('missing export-docx command');
+			app.commands.executeCommandById('bluebook-citations:create-example-paper');
+			await until(() => workspace.getActiveFile()?.name === 'Bluebook example paper.md', 3000);
+			paper = workspace.getActiveFile();
+			if (!paper || paper.name !== 'Bluebook example paper.md') return 'example Bluebook paper did not open';
+			const view = workspace.getActiveViewOfType(MarkdownView);
+			if (!view) return 'no active MarkdownView';
+			await sleep(150);
+			// Fix all fixable Bluebook errors in Practice Section.
+			app.commands.executeCommandById('bluebook-citations:fix-all');
+			await sleep(100);
+			const fixedText = view.editor.getValue();
+			if (!fixedText.includes('*Id.* at 153') || !fixedText.includes('Roe v. Wade') || !fixedText.includes('§ 1983')) {
+				problems.push('fix-all did not fix expected Bluebook errors');
+			}
+			// Insert Table of Authorities.
+			app.commands.executeCommandById('bluebook-citations:insert-table-of-authorities');
+			await sleep(100);
+			if (!view.editor.getValue().includes('## Table of Authorities')) problems.push('Table of Authorities was not inserted');
+			// Open US Letter Bluebook Page Preview.
+			app.commands.executeCommandById('bluebook-citations:page-preview');
+			await until(() => !!document.querySelector('.bb-pv-page'), 4000);
+			if (!document.querySelector('.bb-pv-page')) problems.push('Bluebook page preview did not render');
+			// Export Word (.docx) & HTML.
+			const plugin = app.plugins.getPlugin('bluebook-citations') as unknown as {
+				exportNoteDocx(f: TFile): Promise<string | null>;
+				exportNoteHtml(f: TFile): Promise<string>;
+			};
+			const docxPath = await plugin.exportNoteDocx(paper);
+			if (!docxPath || !(await vault.adapter.exists(docxPath))) problems.push('Word export file missing');
+			else {
+				cleanupPaths.push(docxPath);
+				const buf = new Uint8Array(await vault.adapter.readBinary(docxPath));
+				if (buf[0] !== 0x50 || buf[1] !== 0x4b) problems.push('exported .docx is not a zip archive');
+			}
+			const htmlPath = await plugin.exportNoteHtml(paper);
+			if (!(await vault.adapter.exists(htmlPath))) problems.push('HTML export file missing');
+			else {
+				cleanupPaths.push(htmlPath);
+				const html = await vault.adapter.read(htmlPath);
+				if (!html.includes('@page { size: letter; margin: 1in; }') || !html.includes('<span class="sc">')) {
+					problems.push('HTML export missing US Letter / Whitepages Small Caps');
+				}
+			}
+		} finally {
+			workspace.detachLeavesOfType('bluebook-page-preview');
+			await app.plugins.disablePlugin('bluebook-citations');
+			for (const p of cleanupPaths) { if (await vault.adapter.exists(p)) await vault.adapter.remove(p); }
+			if (paper) await vault.delete(paper);
+			if (prevFile) await workspace.getLeaf(false).openFile(prevFile);
+		}
+		return problems.length === 0 || problems.join('; ');
+	});
 	await check('docket: right-click a row or a result for its actions', async () => {
 		const problems: string[] = [];
 		const menuTitles = () => [...document.querySelectorAll<HTMLElement>('.menu .menu-item')].map((i) => i.textContent ?? '');

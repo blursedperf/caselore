@@ -1,0 +1,10 @@
+{
+	"id": "bluebook-citations",
+	"name": "Bluebook Citations",
+	"version": "1.0.0",
+	"minAppVersion": "0.28.0",
+	"description": "US Bluebook (21st ed.) citation checking, next-element suggestions, Table of Authorities, US Letter paginated preview, and Word / HTML / PDF export for both Whitepages (law review) and Bluepages (practitioner briefs and memoranda).",
+	"author": "Obiterism",
+	"isDesktopOnly": false,
+	"defaultEnabled": false
+}

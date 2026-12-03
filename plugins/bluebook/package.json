@@ -1,0 +1,16 @@
+{
+	"name": "@obiterism/plugin-bluebook",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "US Bluebook (21st ed.) Whitepages and Bluepages citation checking, Table of Authorities, US Letter page preview, and Word / HTML / PDF export for Obiterism.",
+	"scripts": {
+		"build": "node esbuild.config.mjs production",
+		"dev": "node esbuild.config.mjs",
+		"test": "vitest run && node scripts/offline-audit.mjs"
+	},
+	"dependencies": {
+		"docx": "^9.16.0",
+		"fflate": "^0.8.3"
+	}
+}
