@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.29.1
+
+- **Obsidian-style Live Preview tables & boundary caret fixes.**
+  - **Crisp multi-line table headings & inline styles:** Removed the spurious trailing newline after `<br>` in rendered inline Markdown so multi-line headings and cells with `<br>` no longer double-space, tightened `th` line height to match headings, and styled bold, italics, inline code, links, highlights and strikethrough consistently inside Live Preview table cells.
+  - **Clean caret interaction above & below tables:** Moving above a table at the very top of a note (via `↑` from the header, `←` from the top-left cell, `Enter`/`↓` from the inline title, or clicking the gap above the table) now keeps a crisp single-line caret above the table instead of trapping focus inside cell 1—pressing **Return** pushes the table down a line, and typing creates a new line above it without corrupting `|` syntax. `Backspace` directly below a table and `Delete` directly above it no longer merge prose into table pipes, `↑`/`↓` into a table preserve column position, and clicking empty padding around a table places the caret cleanly above or below it.
+  - **Row & column drag handles and link/paste parity:** Hovering or editing a table reveals quiet Obsidian-style row (`⋮`) and column (`⋯`) grip handles outside the table border—click or right-click to select the whole row or column, or drag to reorder with a live drop indicator. Plain-clicking links in unfocused cells opens them directly (⌘/Ctrl+click for a new tab), pasting a Markdown table fills cells cleanly, and single-line pastes strip stray trailing newlines.
+- **Tab-switching & interface polish.** Fixed the dark flash on the breadcrumb header bar when switching tabs, kept the active tab selected when closing a background tab, prevented full-width row/tab buttons from scaling down on press, kept focus rings off checkboxes/sliders, fixed the first-run Docket hint position, layered suggestion/hover popovers cleanly under peek Docket, kept keyboard-focused tab close buttons visible, stopped mouse hover from unexpectedly scrolling Docket results, eliminated drag-over flicker on folder rows, and returned focus cleanly after search result context menus.
+
 ## v0.29.0
 
 - **Built-in Bluebook Citations plugin (21st ed.).** Enable **Bluebook Citations** in **Settings → Plugins** for full US legal citation authoring offline:

@@ -3599,6 +3599,42 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		key('Backspace');
 		await sleep(80);
 		if (view.editor.getValue() !== 'Top line\n\nAfter the table\n' || widget()) problems.push(`deleting the whole table left ${JSON.stringify(view.editor.getValue())}`);
+		// Top-of-note table: multi-line <br> headings stay single-spaced (no spurious \n after <br>), ArrowUp above header
+		// keeps caret at pos 0, Return pushes the table down a line, Delete pulls it back, Backspace below won't corrupt it.
+		view.editor.setValue('| Case<br>Name | Year |\n| --- | --- |\n| Mabo | 1992 |\nAfter');
+		await sleep(120);
+		const thHtml = cellAt(-1, 0)?.innerHTML ?? '';
+		if (thHtml !== 'Case<br>Name') problems.push(`multi-line heading html: ${JSON.stringify(thHtml)}`);
+		focusIn(cellAt(-1, 0)); await sleep(40);
+		key('ArrowUp'); await sleep(80);
+		if (view.editor.getCursor().line !== 0 || view.editor.getCursor().ch !== 0 || document.activeElement === cellAt(-1, 0)) {
+			problems.push(`ArrowUp from top table header left cursor at ${JSON.stringify(view.editor.getCursor())}`);
+		}
+		view.editor.cm.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+		await sleep(80);
+		if (!view.editor.getValue().startsWith('\n| Case<br>Name | Year |')) problems.push(`Enter above top table: ${JSON.stringify(view.editor.getValue().slice(0, 40))}`);
+		if (view.editor.getCursor().line !== 0 || view.editor.getCursor().ch !== 0) problems.push(`after Enter above top table cursor: ${JSON.stringify(view.editor.getCursor())}`);
+		// Delete on the empty line pulls the table back up without trapping focus in a cell.
+		view.editor.cm.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+		await sleep(80);
+		if (!view.editor.getValue().startsWith('| Case<br>Name | Year |')) problems.push(`Delete above top table: ${JSON.stringify(view.editor.getValue().slice(0, 40))}`);
+		// Backspace at the start of a non-empty line right below the table never merges it onto the last pipe row.
+		view.editor.setCursor({ line: 3, ch: 0 });
+		view.editor.cm.focus();
+		view.editor.cm.contentDOM.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+		await sleep(60);
+		if (view.editor.getLine(2) !== '| Mabo | 1992 |' || view.editor.getLine(3) !== 'After') {
+			problems.push(`Backspace below table corrupted: ${JSON.stringify(view.editor.getValue())}`);
+		}
+		// Hovering a cell shows column/row handles; clicking the column handle selects the whole column.
+		cellAt(0, 1)?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+		await sleep(30);
+		const colHandle = widget()?.querySelector<HTMLElement>('.cm-table-col-handle');
+		if (!colHandle?.classList.contains('is-visible')) problems.push('column handle did not show on hover');
+		colHandle?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10 }));
+		document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: 10, clientY: 10 }));
+		await sleep(40);
+		if (picked() !== '-1,1 0,1') problems.push(`column handle click selected: ${picked()}`);
 		// Editing a cell of a long table that runs past the top of the window keeps the note where it is.
 		const filler = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n');
 		const longTable = Array.from({ length: 30 }, (_, i) => `| Case ${i} | ${1900 + i} |`).join('\n');

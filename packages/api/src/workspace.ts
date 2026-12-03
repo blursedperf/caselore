@@ -344,11 +344,14 @@ export class WorkspaceTabs extends WorkspaceItem {
 	removeChild(leaf: WorkspaceLeaf): void {
 		const i = this.children.indexOf(leaf);
 		if (i === -1) return;
+		const active = this.activeLeaf;
 		this.children.splice(i, 1);
 		leaf.tabHeaderEl.detach();
 		leaf.containerEl.detach();
 		leaf.parent = null;
-		if (this.children.length) this.selectTab(this.children[Math.min(i, this.children.length - 1)]!);
+		if (this.children.length) {
+			this.selectTab(active && active !== leaf ? active : this.children[Math.min(i, this.children.length - 1)]!);
+		}
 		this.updateOverflow();
 	}
 
@@ -385,7 +388,6 @@ export class WorkspaceTabs extends WorkspaceItem {
 		for (const leaf of this.children) {
 			menu.addItem((i) => {
 				i.setTitle(leaf.getDisplayText()).setIcon(leaf.getIcon()).onClick(() => {
-					this.selectTab(leaf);
 					this.workspace.setActiveLeaf(leaf, { focus: true });
 				});
 				if (leaf === this.activeLeaf) i.setChecked(true);
@@ -451,14 +453,12 @@ export class WorkspaceLeaf extends Events {
 				e.preventDefault();
 				if (e.button === 1) { this.detach(); return; }
 				if (e.button !== 0) return;
-				this.parent?.selectTab(this);
 				this.workspace.setActiveLeaf(this, { focus: true });
 			});
 			this.spineEl.addEventListener('keydown', (e) => {
 				if (e.target !== this.spineEl) return;
 				if (e.key === 'Enter' || e.key === ' ') {
 					e.preventDefault();
-					this.parent?.selectTab(this);
 					this.workspace.setActiveLeaf(this, { focus: true });
 				}
 			});
@@ -493,20 +493,21 @@ export class WorkspaceLeaf extends Events {
 			if (this.pinned) { this.setPinned(false); this.updateHeader(); this.workspace.requestSaveLayout(); }
 			else this.detach();
 		};
+		close.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); });
 		close.addEventListener('click', closeOrUnpin);
 		close.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeOrUnpin(e); } });
 		this.tabHeaderEl.addEventListener('mousedown', (e) => {
 			if (e.button === 1) { e.preventDefault(); this.detach(); return; }
 			if (e.button !== 0) return;
-			this.parent?.selectTab(this);
-			if (!this.isSidebar()) this.workspace.setActiveLeaf(this, { focus: true });
+			if (this.isSidebar()) this.parent?.selectTab(this);
+			else this.workspace.setActiveLeaf(this, { focus: true });
 		});
 		this.tabHeaderEl.addEventListener('keydown', (e) => {
 			if (e.target !== this.tabHeaderEl) return;
 			if (e.key === 'Enter' || e.key === ' ') {
 				e.preventDefault();
-				this.parent?.selectTab(this);
-				if (!this.isSidebar()) this.workspace.setActiveLeaf(this, { focus: true });
+				if (this.isSidebar()) this.parent?.selectTab(this);
+				else this.workspace.setActiveLeaf(this, { focus: true });
 			} else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && this.parent) {
 				e.preventDefault();
 				const list = this.parent.children;
@@ -1149,7 +1150,7 @@ export class Workspace extends Events {
 		theirs.forEach((l, i) => from.insertChild(i, l));
 		mine.forEach((l, i) => to.insertChild(i, l));
 		if (theirActive) from.selectTab(theirActive);
-		if (active) { to.selectTab(active); this.setActiveLeaf(active, { focus: true }); }
+		if (active) this.setActiveLeaf(active, { focus: true });
 		this.onResized();
 		this.trigger('layout-change');
 		this.requestSaveLayout();
@@ -1473,16 +1474,14 @@ export class Workspace extends Events {
 	}
 
 	async revealLeaf(leaf: WorkspaceLeaf): Promise<void> {
-		leaf.parent?.selectTab(leaf);
 		this.setActiveLeaf(leaf, { focus: true });
 	}
 
 	setActiveLeaf(leaf: WorkspaceLeaf, params: { focus?: boolean } | boolean = {}): void {
 		const focus = typeof params === 'boolean' ? params : params.focus ?? false;
-		leaf.parent?.selectTab(leaf);
-		// Every time, not only when the active tab changes: a tab moved to another pane (tiled from the keyboard, the
-		// tab menu or a drag) is still the active one, and its new pane must take the highlight from the old.
+		// Mark active before unhiding the tab so .view-header paints in its active colour on frame 0 (no dark flash).
 		this.markActive(leaf);
+		leaf.parent?.selectTab(leaf);
 		if (this.activeLeaf !== leaf) {
 			this.activeLeaf = leaf;
 			leaf.activeTime = Date.now();

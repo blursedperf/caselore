@@ -48,6 +48,7 @@ class EditorTab extends SettingTab {
 	override name = 'Editor';
 	display(): void {
 		const el = this.containerEl;
+		el.empty();
 		const c = this.app.config;
 		new Setting(el).setName('Editor').setHeading();
 		new Setting(el).setName('Readable line length').setDesc('Limit the width of the text so lines are easy to read.')
@@ -91,6 +92,7 @@ class FilesTab extends SettingTab {
 	override name = 'Files and links';
 	display(): void {
 		const el = this.containerEl;
+		el.empty();
 		const c = this.app.config;
 		new Setting(el).setName('Files and links').setHeading();
 		new Setting(el).setName('Open notes from the Docket in a new tab').setDesc('A note chosen in the Docket opens in a new tab (or the tab already showing it), so the note you were in stays where it is. Off: it replaces the note in the tab in use. Back (Alt+←, ⌘[ on a Mac) returns to what a tab showed before either way.')

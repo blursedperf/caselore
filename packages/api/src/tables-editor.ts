@@ -157,8 +157,27 @@ export function tableOp(view: EditorView, op: TableOp): boolean {
 /** Tab and Shift+Tab in a table: the next and previous cell. Elsewhere they do what they did. */
 export function tableKeymap(): Extension {
 	return Prec.high(keymap.of([
-		{ key: 'Tab', run: (v) => (tableHere(v.state) ? tableOp(v, 'next-cell') : false) },
-		{ key: 'Shift-Tab', run: (v) => (tableHere(v.state) ? tableOp(v, 'previous-cell') : false) },
+		{
+			key: 'Tab',
+			run: (v) => {
+				const h = tableHere(v.state);
+				if (!h) return false;
+				const sel = v.state.selection.main;
+				// In live preview, sitting at the outer boundary before/after a table is handled by enterKeys.
+				if (sel.empty && (sel.head === v.state.doc.line(h.from + 1).from || sel.head === v.state.doc.line(h.to + 1).to) && widgetAt(v, v.state.doc.line(h.from + 1).from)) return false;
+				return tableOp(v, 'next-cell');
+			},
+		},
+		{
+			key: 'Shift-Tab',
+			run: (v) => {
+				const h = tableHere(v.state);
+				if (!h) return false;
+				const sel = v.state.selection.main;
+				if (sel.empty && (sel.head === v.state.doc.line(h.from + 1).from || sel.head === v.state.doc.line(h.to + 1).to) && widgetAt(v, v.state.doc.line(h.from + 1).from)) return false;
+				return tableOp(v, 'previous-cell');
+			},
+		},
 	]));
 }
 
@@ -278,6 +297,23 @@ export function wrapActiveTableCell(before: string, after = before): boolean {
 	return true;
 }
 
+/** Keep a trailing <br data-sentinel> on cells ending with "\n" so Chromium paints the empty new line for the caret. */
+function syncTrailingBreak(el: HTMLElement): void {
+	const text = el.textContent ?? '';
+	const existing = el.querySelector<HTMLBRElement>('br[data-sentinel]');
+	if (text.endsWith('\n')) {
+		if (!existing) {
+			const br = document.createElement('br');
+			br.dataset.sentinel = 'true';
+			el.appendChild(br);
+		} else if (el.lastChild !== existing) {
+			el.appendChild(existing);
+		}
+	} else if (existing) {
+		existing.remove();
+	}
+}
+
 /** Insert a literal newline (`\n` → `<br>` in Markdown) at the caret in a focused cell. */
 function insertCellBreak(el: HTMLElement): void {
 	const text = el.textContent ?? '';
@@ -286,6 +322,7 @@ function insertCellBreak(el: HTMLElement): void {
 	const from = Math.min(a, b);
 	const to = Math.max(a, b);
 	el.textContent = `${text.slice(0, from)}\n${text.slice(to)}`;
+	syncTrailingBreak(el);
 	setCellSelection(el, from + 1);
 	el.dispatchEvent(new InputEvent('input', { bubbles: true }));
 }
@@ -296,6 +333,10 @@ function atVerticalEdge(el: HTMLElement, edge: 'top' | 'bottom'): boolean {
 	if (!text) return true;
 	const sel = window.getSelection();
 	if (!sel || !sel.rangeCount || !sel.isCollapsed) return true;
+	const caret = caretOffset(el);
+	// Explicit line breaks (<br> → \n) are authoritative even when the caret sits on a trailing empty line.
+	if (edge === 'top' && text.slice(0, caret).includes('\n')) return false;
+	if (edge === 'bottom' && text.slice(caret).includes('\n')) return false;
 	const caretRange = sel.getRangeAt(0);
 	const caretRect = caretRange.getBoundingClientRect();
 	if (!caretRect.height) return true;
@@ -310,6 +351,20 @@ function atVerticalEdge(el: HTMLElement, edge: 'top' | 'bottom'): boolean {
 	}
 	const maxBottom = Math.max(...rects.map((r) => r.bottom));
 	return caretRect.bottom >= maxBottom - tolerance;
+}
+
+/** Character offset in `targetText` on its first (`down`) or last (`!down`) line, preserving horizontal column offset. */
+function verticalCellOffset(sourceText: string, caret: number, targetText: string, down: boolean): number {
+	const lineStart = sourceText.lastIndexOf('\n', Math.max(0, caret - 1)) + 1;
+	const colOffset = Math.max(0, caret - lineStart);
+	if (down) {
+		const nl = targetText.indexOf('\n');
+		const firstLen = nl === -1 ? targetText.length : nl;
+		return Math.min(colOffset, firstLen);
+	}
+	const lastNl = targetText.lastIndexOf('\n');
+	if (lastNl === -1) return Math.min(colOffset, targetText.length);
+	return lastNl + 1 + Math.min(colOffset, targetText.length - lastNl - 1);
 }
 
 /** Approximate plain-text character offset for a pointer click inside a rendered cell before raw Markdown replaces it. */
@@ -482,6 +537,19 @@ class TableWidget extends WidgetType {
 	override eq(other: WidgetType): boolean { return other instanceof TableWidget && other.source === this.source; }
 	override get estimatedHeight(): number { return this.height; }
 
+	/**
+	 * Draw a normal single-line caret above (pos === 0) or below (pos > 0) the table instead of CodeMirror's default
+	 * full-block-height cursor, so sitting above a top-of-note table or below a bottom-of-note table feels natural.
+	 */
+	override coordsAt(dom: HTMLElement, pos: number, _side: number): { left: number; right: number; top: number; bottom: number } | null {
+		const table = dom.querySelector('table');
+		const tr = (table ?? dom).getBoundingClientRect();
+		if (!tr.width && !tr.height) return null;
+		const h = Math.max(16, Math.round((parseFloat(getComputedStyle(dom).fontSize) || 15) * 1.35));
+		if (pos === 0) return { left: tr.left, right: tr.left, top: tr.top - h - 2, bottom: tr.top - 2 };
+		return { left: tr.left, right: tr.left, top: tr.bottom + 4, bottom: tr.bottom + 4 + h };
+	}
+
 	toDOM(view: EditorView): HTMLElement {
 		const wrap = document.createElement('div');
 		wrap.className = 'cm-table-widget';
@@ -529,6 +597,7 @@ class TableWidget extends WidgetType {
 			if (el) {
 				el.dataset.editing = 'true';
 				el.textContent = toTyped(el.dataset.raw ?? '');
+				syncTrailingBreak(el);
 				// Focusing runs focusin at once in WebKit, inside this update: follow() waits for it to end.
 				redrawing.add(wrap);
 				try { focusCell(wrap, row, col, at.offset); } finally { redrawing.delete(wrap); }
@@ -556,7 +625,7 @@ class TableWidget extends WidgetType {
 			else follow(el);
 		};
 		wrap.addEventListener('mousedown', (e) => {
-			if (e.button !== 0 || e.shiftKey || e.metaKey || e.ctrlKey) { pendingClick = null; return; }
+			if (e.button !== 0 || e.detail !== 1 || e.shiftKey || e.metaKey || e.ctrlKey) { pendingClick = null; return; }
 			const el = cellOf(e);
 			if (!el || el.dataset.editing === 'true') { pendingClick = null; return; }
 			const offset = clickOffsetInCell(el, e.clientX, e.clientY);
@@ -573,10 +642,11 @@ class TableWidget extends WidgetType {
 			if (el.dataset.editing !== 'true') {
 				el.dataset.editing = 'true';
 				el.textContent = toTyped(el.dataset.raw ?? '');
+				syncTrailingBreak(el);
 				if (pendingClick && pendingClick.el === el) {
 					const offset = pendingClick.offset;
 					pendingClick = null;
-					requestAnimationFrame(() => { if (document.activeElement === el) setCellSelection(el, offset); });
+					requestAnimationFrame(() => { if (document.activeElement === el && window.getSelection()?.isCollapsed) setCellSelection(el, offset); });
 				}
 			}
 			pendingClick = null;
@@ -594,6 +664,7 @@ class TableWidget extends WidgetType {
 			const el = cellOf(e);
 			const t = tableOf(view, wrap);
 			if (!el || !t) return;
+			syncTrailingBreak(el);
 			const { row, col } = cellPos(el);
 			// Trim to match Markdown cell parsing so trailing/leading spaces stay in the DOM cell without triggering a redraw.
 			const raw = toSource(el.textContent ?? '').trim();
@@ -706,13 +777,19 @@ class TableWidget extends WidgetType {
 					return;
 				case 'ArrowUp':
 					if (!atVerticalEdge(el, 'top')) return;
-					if (row > -1) go(row - 1, col, caret);
-					else { e.preventDefault(); leave(view, t, 'before'); }
+					if (row > -1) {
+						const target = cellEl(wrap, row - 1, col);
+						const nextText = toTyped(target?.dataset.raw ?? '');
+						go(row - 1, col, verticalCellOffset(text, caret, nextText, false));
+					} else { e.preventDefault(); leave(view, t, 'before'); }
 					return;
 				case 'ArrowDown':
 					if (!atVerticalEdge(el, 'bottom')) return;
-					if (row < last) go(row + 1, col, caret);
-					else { e.preventDefault(); leave(view, t, 'after'); }
+					if (row < last) {
+						const target = cellEl(wrap, row + 1, col);
+						const nextText = toTyped(target?.dataset.raw ?? '');
+						go(row + 1, col, verticalCellOffset(text, caret, nextText, true));
+					} else { e.preventDefault(); leave(view, t, 'after'); }
 					return;
 				case 'ArrowLeft':
 					if (caret > 0 || window.getSelection()?.isCollapsed === false) return;
@@ -733,6 +810,7 @@ class TableWidget extends WidgetType {
 			}
 		});
 		this.wireRange(view, wrap, cellOf);
+		this.wireHandles(view, wrap, cellOf);
 		// The mouse's way to grow it: + at the right edge (a column) and at the foot (a row), focusing the new cell.
 		const grow = (cls: string, title: string, run: (t: { from: number; to: number; table: Table }) => void) => {
 			const b = wrap.appendChild(document.createElement('button'));
@@ -759,6 +837,174 @@ class TableWidget extends WidgetType {
 		});
 	}
 
+	/** Obsidian-style row and column drag handles: hover to reveal, click/right-click to select, drag to reorder. */
+	private wireHandles(view: EditorView, wrap: HTMLElement, cellOf: (e: Event) => HTMLElement | null): void {
+		const colHandle = wrap.appendChild(document.createElement('button'));
+		colHandle.className = 'cm-table-handle cm-table-col-handle';
+		colHandle.type = 'button';
+		colHandle.textContent = '⋯';
+		colHandle.title = 'Drag to reorder column, click to select';
+		colHandle.setAttribute('aria-label', 'Column handle: drag to reorder, click to select');
+		colHandle.tabIndex = -1;
+
+		const rowHandle = wrap.appendChild(document.createElement('button'));
+		rowHandle.className = 'cm-table-handle cm-table-row-handle';
+		rowHandle.type = 'button';
+		rowHandle.textContent = '⋮';
+		rowHandle.title = 'Drag to reorder row, click to select';
+		rowHandle.setAttribute('aria-label', 'Row handle: drag to reorder, click to select');
+		rowHandle.tabIndex = -1;
+
+		const dropLine = wrap.appendChild(document.createElement('div'));
+		dropLine.className = 'cm-table-drop-line';
+		dropLine.setAttribute('aria-hidden', 'true');
+
+		let dragging = false;
+		const hideHandles = () => {
+			if (dragging) return;
+			colHandle.classList.remove('is-visible');
+			rowHandle.classList.remove('is-visible');
+		};
+		const positionFor = (el: HTMLElement) => {
+			if (dragging) return;
+			const table = wrap.querySelector('table');
+			if (!table) return;
+			const wr = wrap.getBoundingClientRect();
+			const er = el.getBoundingClientRect();
+			if (!er.width && !er.height) return;
+			const { row, col } = cellPos(el);
+			colHandle.dataset.handleCol = String(col);
+			colHandle.style.left = `${Math.round((er.left + er.right) / 2 - wr.left)}px`;
+			colHandle.classList.add('is-visible');
+			if (row >= 0) {
+				rowHandle.dataset.handleRow = String(row);
+				rowHandle.style.top = `${Math.round((er.top + er.bottom) / 2 - wr.top)}px`;
+				rowHandle.classList.add('is-visible');
+			} else {
+				rowHandle.classList.remove('is-visible');
+			}
+		};
+
+		wrap.addEventListener('mouseover', (e) => { const el = cellOf(e); if (el) positionFor(el); });
+		wrap.addEventListener('focusin', (e) => { const el = cellOf(e); if (el) positionFor(el); });
+		wrap.addEventListener('mouseleave', () => {
+			if (!wrap.classList.contains('is-editing')) hideHandles();
+		});
+		wrap.addEventListener('focusout', (e) => {
+			if (!wrap.contains(e.relatedTarget as Node | null)) hideHandles();
+		});
+		wrap.querySelector('.cm-table-scroll')?.addEventListener('scroll', hideHandles, { passive: true });
+
+		const selectWholeCol = (col: number) => {
+			const t = tableOf(view, wrap);
+			if (!t) return;
+			selectRange(wrap, t.table, { a: { row: -1, col }, b: { row: t.table.rows.length - 1, col } });
+		};
+		const selectWholeRow = (row: number) => {
+			const t = tableOf(view, wrap);
+			if (!t || row < 0 || row >= t.table.rows.length) return;
+			selectRange(wrap, t.table, { a: { row, col: 0 }, b: { row, col: t.table.header.length - 1 } });
+		};
+
+		colHandle.addEventListener('mousedown', (e) => {
+			e.stopPropagation();
+			const srcCol = Number(colHandle.dataset.handleCol);
+			if (Number.isNaN(srcCol)) return;
+			if (e.button === 2) { selectWholeCol(srcCol); return; }
+			if (e.button !== 0) return;
+			e.preventDefault();
+			const startX = e.clientX;
+			let moved = false;
+			let destCol = srcCol;
+			const table = wrap.querySelector('table');
+			const headers = [...wrap.querySelectorAll<HTMLElement>('thead th')];
+			const wr = wrap.getBoundingClientRect();
+			const tr = table?.getBoundingClientRect();
+			const onMove = (ev: MouseEvent) => {
+				if (!moved && Math.abs(ev.clientX - startX) < 4) return;
+				moved = true;
+				dragging = true;
+				colHandle.classList.add('is-dragging');
+				destCol = srcCol;
+				let lineX = 0;
+				for (let i = 0; i < headers.length; i++) {
+					const r = headers[i]!.getBoundingClientRect();
+					if (ev.clientX <= (r.left + r.right) / 2) { destCol = i; lineX = r.left - wr.left; break; }
+					destCol = i;
+					lineX = r.right - wr.left;
+				}
+				if (tr) {
+					dropLine.style.left = `${Math.round(lineX - 1)}px`;
+					dropLine.style.top = `${Math.round(tr.top - wr.top)}px`;
+					dropLine.style.width = '2px';
+					dropLine.style.height = `${Math.round(tr.height)}px`;
+					dropLine.classList.add('is-visible');
+				}
+			};
+			const onUp = () => {
+				document.removeEventListener('mousemove', onMove, true);
+				document.removeEventListener('mouseup', onUp, true);
+				dragging = false;
+				colHandle.classList.remove('is-dragging');
+				dropLine.classList.remove('is-visible');
+				if (!moved) { selectWholeCol(srcCol); return; }
+				const t = tableOf(view, wrap);
+				if (t && destCol !== srcCol) replaceTable(view, t, moveColumn(t.table, srcCol, destCol));
+			};
+			document.addEventListener('mousemove', onMove, true);
+			document.addEventListener('mouseup', onUp, true);
+		});
+
+		rowHandle.addEventListener('mousedown', (e) => {
+			e.stopPropagation();
+			const srcRow = Number(rowHandle.dataset.handleRow);
+			if (Number.isNaN(srcRow) || srcRow < 0) return;
+			if (e.button === 2) { selectWholeRow(srcRow); return; }
+			if (e.button !== 0) return;
+			e.preventDefault();
+			const startY = e.clientY;
+			let moved = false;
+			let destRow = srcRow;
+			const table = wrap.querySelector('table');
+			const bodyRows = [...wrap.querySelectorAll<HTMLElement>('tbody tr')];
+			const wr = wrap.getBoundingClientRect();
+			const tr = table?.getBoundingClientRect();
+			const onMove = (ev: MouseEvent) => {
+				if (!moved && Math.abs(ev.clientY - startY) < 4) return;
+				moved = true;
+				dragging = true;
+				rowHandle.classList.add('is-dragging');
+				destRow = srcRow;
+				let lineY = 0;
+				for (let i = 0; i < bodyRows.length; i++) {
+					const r = bodyRows[i]!.getBoundingClientRect();
+					if (ev.clientY <= (r.top + r.bottom) / 2) { destRow = i; lineY = r.top - wr.top; break; }
+					destRow = i;
+					lineY = r.bottom - wr.top;
+				}
+				if (tr) {
+					dropLine.style.left = `${Math.round(tr.left - wr.left)}px`;
+					dropLine.style.top = `${Math.round(lineY - 1)}px`;
+					dropLine.style.width = `${Math.round(tr.width)}px`;
+					dropLine.style.height = '2px';
+					dropLine.classList.add('is-visible');
+				}
+			};
+			const onUp = () => {
+				document.removeEventListener('mousemove', onMove, true);
+				document.removeEventListener('mouseup', onUp, true);
+				dragging = false;
+				rowHandle.classList.remove('is-dragging');
+				dropLine.classList.remove('is-visible');
+				if (!moved) { selectWholeRow(srcRow); return; }
+				const t = tableOf(view, wrap);
+				if (t && destRow !== srcRow) replaceTable(view, t, moveRow(t.table, srcRow, destRow));
+			};
+			document.addEventListener('mousemove', onMove, true);
+			document.addEventListener('mouseup', onUp, true);
+		});
+	}
+
 	/** Blocks of cells: chosen with the mouse, then worked on from the keyboard and the clipboard. */
 	private wireRange(view: EditorView, wrap: HTMLElement, cellOf: (e: Event) => HTMLElement | null): void {
 		const keys = keysOf(wrap)!;
@@ -770,19 +1016,28 @@ class TableWidget extends WidgetType {
 		let dragFrom: { row: number; col: number } | null = null;
 		const endDrag = () => { dragFrom = null; document.removeEventListener('mouseup', endDrag, true); };
 		wrap.addEventListener('mousedown', (e) => {
-			if ((e.metaKey || e.ctrlKey) && e.button === 0 && this.onOpenLink) {
+			const el = cellOf(e);
+			if (e.button === 0 && this.onOpenLink && ((e.metaKey || e.ctrlKey) || el?.dataset.editing !== 'true')) {
 				const link = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a.internal-link, a.external-link');
 				const href = link?.dataset.href ?? link?.getAttribute('href') ?? '';
 				if (link && href) {
 					e.preventDefault();
 					e.stopPropagation();
-					this.onOpenLink({ type: link.classList.contains('external-link') ? 'url' : 'wiki', target: href }, e.altKey);
+					this.onOpenLink({ type: link.classList.contains('external-link') ? 'url' : 'wiki', target: href }, e.metaKey || e.ctrlKey || e.altKey);
 					return;
 				}
 			}
-			const el = cellOf(e);
 			const t = tableOf(view, wrap);
-			if (!el || !t) return;
+			if (!t) return;
+			// Clicking empty padding around the table widget places the caret cleanly above or below the table.
+			if (!el) {
+				if (e.button !== 0 || (e.target as HTMLElement).closest('.cm-table-add, .cm-table-handle')) return;
+				const tr = wrap.querySelector('table')?.getBoundingClientRect();
+				if (!tr) return;
+				e.preventDefault();
+				leave(view, t, e.clientY < tr.top ? 'before' : 'after');
+				return;
+			}
 			if (e.button === 2) {
 				// A right-click in the block keeps it (for the menu); elsewhere the cell clicked is what the menu acts on.
 				const r = ranges.get(wrap);
@@ -875,22 +1130,42 @@ class TableWidget extends WidgetType {
 			if (wholeTable(got.t.table, got.r)) { ranges.delete(wrap); deleteTable(view, got.t); }
 			else replaceTable(view, got.t, clearRange(got.t.table, got.r));
 		});
-		// Pasting cells: into the block, or from a cell when what is pasted has more than one (it has tabs).
+		// Pasting cells: TSV/spreadsheet grid, Markdown table, or clean single-cell text (without stray trailing <br>).
 		wrap.addEventListener('paste', (e) => {
 			const text = e.clipboardData?.getData('text/plain') ?? '';
 			const t = tableOf(view, wrap);
 			const el = cellOf(e);
-			const r = e.target === keys ? ranges.get(wrap) : el && text.includes('\t') ? { a: cellPos(el), b: cellPos(el) } : null;
-			if (!r || !t || !text) return;
-			e.preventDefault();
-			const cells = parseCells(text);
-			const next = fillRange(t.table, r, cells);
-			const { top, left } = rangeBounds(r);
-			const one = cells.length === 1 && cells[0]!.length === 1;
-			const block = one ? r : { a: { row: top, col: left }, b: { row: top + cells.length - 1, col: left + Math.max(...cells.map((l) => l.length)) - 1 } };
-			ranges.set(wrap, block); // what was pasted stays selected
-			if (document.activeElement !== keys) keys.focus({ preventScroll: true });
-			replaceTable(view, t, next);
+			if (!t || !text) return;
+			const mdLines = text.replace(/\r\n?/g, '\n').trim().split('\n');
+			const mdSpans = !text.includes('\t') && mdLines.length >= 2 ? allTables(mdLines) : [];
+			const isMdTable = mdSpans.length === 1 && mdSpans[0]!.from === 0 && mdSpans[0]!.to === mdLines.length - 1;
+			const r = e.target === keys ? ranges.get(wrap) : el && (text.includes('\t') || isMdTable) ? { a: cellPos(el), b: cellPos(el) } : null;
+			if (r) {
+				e.preventDefault();
+				const cells = isMdTable ? (() => { const pt = parseTable(mdLines); return [pt.header, ...pt.rows]; })() : parseCells(text);
+				const next = fillRange(t.table, r, cells);
+				const { top, left } = rangeBounds(r);
+				const one = cells.length === 1 && cells[0]!.length === 1;
+				const block = one ? r : { a: { row: top, col: left }, b: { row: top + cells.length - 1, col: left + Math.max(...cells.map((l) => l.length)) - 1 } };
+				ranges.set(wrap, block); // what was pasted stays selected
+				if (document.activeElement !== keys) keys.focus({ preventScroll: true });
+				replaceTable(view, t, next);
+				return;
+			}
+			// Single-cell paste: strip a single trailing newline (common when copying a line) so it doesn't leave a stray <br>.
+			if (el && /\r?\n$/.test(text)) {
+				e.preventDefault();
+				const clean = text.replace(/\r\n?/g, '\n').replace(/\n$/, '');
+				const cur = el.textContent ?? '';
+				const a = caretOffset(el);
+				const b = focusOffset(el);
+				const from = Math.min(a, b);
+				const to = Math.max(a, b);
+				el.textContent = cur.slice(0, from) + clean + cur.slice(to);
+				syncTrailingBreak(el);
+				setCellSelection(el, from + clean.length);
+				el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+			}
 		});
 	}
 
@@ -937,10 +1212,18 @@ export function tableCellsAt(view: EditorView, target: Element): TableCells | nu
 	const wrap = target.closest<HTMLElement>('.cm-table-widget');
 	if (!wrap || !view.contentDOM.contains(wrap)) return null;
 	const t0 = tableOf(view, wrap);
+	if (!t0) return null;
 	const el = target.closest<HTMLElement>('[data-row]');
+	const colHandle = target.closest<HTMLElement>('.cm-table-col-handle');
+	const rowHandle = target.closest<HTMLElement>('.cm-table-row-handle');
 	const held = ranges.get(wrap);
-	const r: CellRange | null = held ?? (el ? { a: cellPos(el), b: cellPos(el) } : null);
-	if (!r || !t0) return null;
+	const fromHandle: CellRange | null = colHandle?.dataset.handleCol !== undefined
+		? { a: { row: -1, col: Number(colHandle.dataset.handleCol) }, b: { row: t0.table.rows.length - 1, col: Number(colHandle.dataset.handleCol) } }
+		: rowHandle?.dataset.handleRow !== undefined
+			? { a: { row: Number(rowHandle.dataset.handleRow), col: 0 }, b: { row: Number(rowHandle.dataset.handleRow), col: t0.table.header.length - 1 } }
+			: null;
+	const r: CellRange | null = held ?? fromHandle ?? (el ? { a: cellPos(el), b: cellPos(el) } : null);
+	if (!r) return null;
 	const b = rangeBounds(r);
 	const cols = t0.table.header.length;
 	const aligns = new Set(t0.table.aligns.slice(b.left, b.right + 1));
@@ -1023,17 +1306,33 @@ function widgetAt(view: EditorView, pos: number): HTMLElement | null {
 	return null;
 }
 
+/** When `pos` sits right on the outer edge before (`from`) or after (`to`) a table, return that boundary. */
+function tableBoundaryAt(state: EditorState, pos: number): { from: number; to: number; fromPos: number; toPos: number; side: 'before' | 'after' } | null {
+	for (const t of cachedTables(state.doc)) {
+		const fromPos = state.doc.line(t.from + 1).from;
+		const toPos = state.doc.line(t.to + 1).to;
+		if (pos === fromPos) return { ...t, fromPos, toPos, side: 'before' };
+		if (pos === toPos) return { ...t, fromPos, toPos, side: 'after' };
+	}
+	return null;
+}
+
 /**
  * The keyboard follows the note's selection into a table: when something puts the cursor in one (a table command,
- * a search result, undo), the matching cell takes the keyboard.
+ * a search result, undo), the matching cell takes the keyboard. Outer boundary positions (`from` before a top-of-note
+ * table, or `to` after a bottom-of-note table) stay in CodeMirror so Return and typing work cleanly outside the table.
  */
 const followSelection = ViewPlugin.fromClass(class {
 	update(u: ViewUpdate) {
 		if (!u.selectionSet || u.transactions.some((tr) => tr.annotation(fromCell))) return;
-		if (!u.view.hasFocus && !u.transactions.some((tr) => tr.isUserEvent('input.table'))) return;
+		const isTableEdit = u.transactions.some((tr) => tr.isUserEvent('input.table'));
+		if (!u.view.hasFocus && !isTableEdit) return;
 		const sel = u.state.selection.main;
 		const here = tableHere(u.state);
 		if (!here) return;
+		const start = u.state.doc.line(here.from + 1).from;
+		const end = u.state.doc.line(here.to + 1).to;
+		if (sel.empty && !isTableEdit && (sel.head === start || sel.head === end)) return;
 		let selectStart: number | undefined;
 		let selectEnd: number | undefined;
 		if (!sel.empty) {
@@ -1046,7 +1345,6 @@ const followSelection = ViewPlugin.fromClass(class {
 			selectStart = Math.max(0, sel.from - lineA.from - cellFrom);
 			selectEnd = Math.max(selectStart, sel.to - lineA.from - cellFrom);
 		}
-		const start = u.state.doc.line(here.from + 1).from;
 		const view = u.view;
 		requestAnimationFrame(() => {
 			const w = widgetAt(view, start);
@@ -1061,18 +1359,146 @@ const followSelection = ViewPlugin.fromClass(class {
 	}
 });
 
-/** The arrow keys go into a table from the line above or below it (the cursor would jump over it otherwise). */
+/** Pick the column in `row` whose horizontal bounds best match `clientX` (0 when at line start or unmeasured). */
+function columnForX(wrap: HTMLElement, row: number, clientX: number | null): number {
+	if (clientX === null) return 0;
+	const cells = [...wrap.querySelectorAll<HTMLElement>(`[data-row="${row}"]`)];
+	if (cells.length <= 1) return 0;
+	for (let i = 0; i < cells.length; i++) {
+		const r = cells[i]!.getBoundingClientRect();
+		if (clientX <= r.right) return i;
+	}
+	return cells.length - 1;
+}
+
+/**
+ * Caret & editing boundaries around Live Preview tables:
+ * - Return above a top-of-note table (or below a bottom-of-note table) inserts a blank line and moves the table down/up.
+ * - Backspace directly below a table or Delete directly above it never merges prose into Markdown `|` syntax.
+ * - Arrow keys & Tab enter cleanly from adjacent lines or top/bottom boundaries, preserving horizontal column alignment.
+ */
 const enterKeys = Prec.high(keymap.of([
+	{ key: 'Enter', run: handleBoundaryEnter },
+	{ key: 'Backspace', run: handleBoundaryBackspace },
+	{ key: 'Delete', run: handleBoundaryDelete },
+	{ key: 'Tab', run: handleBoundaryTab },
 	{ key: 'ArrowDown', run: (v) => enter(v, true) },
 	{ key: 'ArrowUp', run: (v) => enter(v, false) },
 	{ key: 'ArrowRight', run: (v) => enterEdge(v, true) },
 	{ key: 'ArrowLeft', run: (v) => enterEdge(v, false) },
 ]));
 
+/** Typing directly at the boundary before a top-of-note table or after a bottom-of-note table creates a prose line instead of corrupting `|`. */
+const tableBoundaryInput = EditorView.inputHandler.of((view, from, to, text) => {
+	if (from !== to || !text) return false;
+	const b = tableBoundaryAt(view.state, from);
+	if (!b) return false;
+	if (b.side === 'before') {
+		view.dispatch({ changes: { from, insert: `${text}\n` }, selection: { anchor: from + text.length }, scrollIntoView: true, userEvent: 'input.type' });
+		return true;
+	}
+	view.dispatch({ changes: { from, insert: `\n${text}` }, selection: { anchor: from + 1 + text.length }, scrollIntoView: true, userEvent: 'input.type' });
+	return true;
+});
+
+function handleBoundaryEnter(view: EditorView): boolean {
+	const sel = view.state.selection.main;
+	if (!sel.empty) return false;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (!b) return false;
+	if (b.side === 'before') {
+		// Push the table down a line and keep the caret on the brand-new empty line above it.
+		view.dispatch({ changes: { from: b.fromPos, insert: '\n' }, selection: { anchor: b.fromPos }, scrollIntoView: true, userEvent: 'input.enter' });
+		return true;
+	}
+	// Insert a fresh empty line below a bottom-of-note table and move the caret onto it.
+	view.dispatch({ changes: { from: b.toPos, insert: '\n' }, selection: { anchor: b.toPos + 1 }, scrollIntoView: true, userEvent: 'input.enter' });
+	return true;
+}
+
+function handleBoundaryTab(view: EditorView): boolean {
+	const sel = view.state.selection.main;
+	if (!sel.empty) return false;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (!b) return false;
+	const w = widgetAt(view, b.fromPos);
+	if (!w) return false;
+	if (b.side === 'before') return focusCell(w, -1, 0, 0);
+	return false;
+}
+
+function handleBoundaryBackspace(view: EditorView): boolean {
+	const sel = view.state.selection.main;
+	if (!sel.empty) return false;
+	const doc = view.state.doc;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (b) {
+		if (b.side === 'before' && b.from === 0) return true;
+		if (b.side === 'after') {
+			const w = widgetAt(view, b.fromPos);
+			if (!w) return false;
+			const rows = b.to - b.from - 1;
+			const cols = parseTable(docLines(doc, b.from, b.to)).header.length;
+			return focusCell(w, rows - 1, cols - 1);
+		}
+		return false;
+	}
+	const line = doc.lineAt(sel.head);
+	if (sel.head !== line.from) return false;
+	for (const t of cachedTables(doc)) {
+		if (line.number !== t.to + 2) continue;
+		if (line.text === '') {
+			// Empty line directly below table: remove it cleanly without touching the table's last row.
+			if (line.number < doc.lines) {
+				view.dispatch({ changes: { from: line.from, to: line.to + 1 }, selection: { anchor: line.from }, scrollIntoView: true, userEvent: 'delete.backward' });
+			} else {
+				view.dispatch({ changes: { from: line.from - 1, to: line.from }, selection: { anchor: line.from - 1 }, scrollIntoView: true, userEvent: 'delete.backward', annotations: fromCell.of(true) });
+			}
+			return true;
+		}
+		// Non-empty line right under the table: stop at the boundary instead of merging text onto `| ... |`.
+		return true;
+	}
+	return false;
+}
+
+function handleBoundaryDelete(view: EditorView): boolean {
+	const sel = view.state.selection.main;
+	if (!sel.empty) return false;
+	const doc = view.state.doc;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (b?.side === 'before') return true; // never strip the table's leading pipe
+	const line = doc.lineAt(sel.head);
+	if (sel.head !== line.to) return false;
+	for (const t of cachedTables(doc)) {
+		if (line.number !== t.from) continue;
+		if (line.text === '') {
+			// Empty line directly above table: pull the table up 1 line without trapping the caret inside it.
+			view.dispatch({ changes: { from: line.from, to: line.to + 1 }, selection: { anchor: line.from }, scrollIntoView: true, userEvent: 'delete.forward', annotations: fromCell.of(true) });
+			return true;
+		}
+		// Non-empty line right above the table: stop at the boundary instead of merging `| Header |` onto this line.
+		return true;
+	}
+	return false;
+}
+
 function enterEdge(view: EditorView, right: boolean): boolean {
 	const sel = view.state.selection.main;
 	if (!sel.empty) return false;
 	const doc = view.state.doc;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (b) {
+		const w = widgetAt(view, b.fromPos);
+		if (!w) return false;
+		if (right && b.side === 'before') return focusCell(w, -1, 0, 0);
+		if (!right && b.side === 'after') {
+			const rows = b.to - b.from - 1;
+			const cols = parseTable(docLines(doc, b.from, b.to)).header.length;
+			return focusCell(w, rows - 1, cols - 1);
+		}
+		return false;
+	}
 	const line = doc.lineAt(sel.head);
 	if (right ? sel.head !== line.to : sel.head !== line.from) return false;
 	const tables = cachedTables(doc);
@@ -1095,18 +1521,34 @@ function enterEdge(view: EditorView, right: boolean): boolean {
 function enter(view: EditorView, down: boolean): boolean {
 	const sel = view.state.selection.main;
 	if (!sel.empty) return false;
-	const tables = cachedTables(view.state.doc);
+	const doc = view.state.doc;
+	const b = tableBoundaryAt(view.state, sel.head);
+	if (b) {
+		const w = widgetAt(view, b.fromPos);
+		if (!w) return false;
+		if (down && b.side === 'before') return focusCell(w, -1, 0, 0);
+		if (!down && b.side === 'after') {
+			const rows = b.to - b.from - 1;
+			return focusCell(w, rows - 1, 0);
+		}
+		return false;
+	}
+	const tables = cachedTables(doc);
 	if (!tables.length) return false;
+	const line = doc.lineAt(sel.head);
 	const target = view.moveVertically(sel, down).head;
+	const caretX = sel.head > line.from ? (view.coordsAtPos(sel.head)?.left ?? null) : null;
 	for (const t of tables) {
-		const from = view.state.doc.line(t.from + 1).from;
-		const to = view.state.doc.line(t.to + 1).to;
+		const from = doc.line(t.from + 1).from;
+		const to = doc.line(t.to + 1).to;
 		const crosses = down ? sel.head < from && target >= from : sel.head > to && target <= to;
 		if (!crosses) continue;
 		const w = widgetAt(view, from);
 		if (!w) return false;
 		const rows = t.to - t.from - 1; // body rows
-		return focusCell(w, down ? -1 : rows - 1, 0);
+		const targetRow = down ? -1 : rows - 1;
+		const col = columnForX(w, targetRow, caretX);
+		return focusCell(w, targetRow, col, down ? 0 : undefined);
 	}
 	return false;
 }
@@ -1121,5 +1563,6 @@ export function tablePreview(onOpenLink?: TableLinkOpener): Extension {
 		}),
 		followSelection,
 		enterKeys,
+		tableBoundaryInput,
 	];
 }

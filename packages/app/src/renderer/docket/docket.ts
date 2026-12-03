@@ -542,7 +542,7 @@ export class Docket {
 			if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
 			el.addClass('is-drop-target');
 		});
-		el.addEventListener('dragleave', () => el.removeClass('is-drop-target'));
+		el.addEventListener('dragleave', (e) => { if (!el.contains(e.relatedTarget as Node | null)) el.removeClass('is-drop-target'); });
 		el.addEventListener('drop', (e) => {
 			el.removeClass('is-drop-target');
 			const from = this.dragged;
@@ -575,7 +575,7 @@ export class Docket {
 				e.preventDefault();
 				tab.addClass('is-drop-target');
 			});
-			tab.addEventListener('dragleave', () => tab.removeClass('is-drop-target'));
+			tab.addEventListener('dragleave', (e) => { if (!tab.contains(e.relatedTarget as Node | null)) tab.removeClass('is-drop-target'); });
 			tab.addEventListener('drop', (e) => {
 				tab.removeClass('is-drop-target');
 				const id = e.dataTransfer?.getData('text/x-obiterism-panel');
@@ -783,7 +783,7 @@ export class Docket {
 			d.appendText(detail.slice(at));
 		}
 		if (hint) opt.createEl('kbd', { cls: 'docket-option-hint', text: hint });
-		opt.addEventListener('mousemove', () => { if (this.selected !== i) this.select(i); });
+		opt.addEventListener('mousemove', () => { if (this.selected !== i) this.select(i, false); });
 		opt.addEventListener('click', (e) => { this.select(i); this.choose(this.whereFor(e)); });
 		// Right-click: a result's actions as a menu (not in a list of actions, which is already one).
 		opt.addEventListener('contextmenu', (e) => {
@@ -877,7 +877,7 @@ export class Docket {
 		if (!items.length) return;
 		const menu = new Menu();
 		for (const a of items) menu.addItem((i) => i.setTitle(a.title).setIcon(a.icon ?? null).onClick(() => { void a.run(); }));
-		menu.onHide(() => { if (this.opened && !this.el.contains(document.activeElement)) this.focusZone(this.actions ? 'input' : 'panel'); });
+		menu.onHide(() => { if (this.opened && !this.el.contains(document.activeElement)) this.focusZone(this.panelEl.hasAttribute('hidden') ? 'input' : 'panel'); });
 		menu.showAtMouseEvent(e);
 	}
 

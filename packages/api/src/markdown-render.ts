@@ -76,6 +76,8 @@ function getParser(): MarkdownItInstance {
 			state.pos += m[0].length;
 			return true;
 		});
+		// Omit markdown-it's default trailing "\n" after <br>, which causes double line breaks inside white-space: pre-wrap cells.
+		parser.renderer.rules.hardbreak = () => '<br>';
 		// Highlight ==text==.
 		parser.inline.ruler.before('emphasis', 'mark', (state: StateInline, silent: boolean) => {
 			const src = state.src;

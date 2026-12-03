@@ -29,7 +29,7 @@ export function dropIntoFolder(el: HTMLElement, app: App, folder: string): void 
 		e.dataTransfer.dropEffect = 'move';
 		el.addClass('is-drop-target');
 	});
-	el.addEventListener('dragleave', () => el.removeClass('is-drop-target'));
+	el.addEventListener('dragleave', (e) => { if (!el.contains(e.relatedTarget as Node | null)) el.removeClass('is-drop-target'); });
 	el.addEventListener('drop', (e) => {
 		el.removeClass('is-drop-target');
 		const path = e.dataTransfer?.getData(PATH_TYPE);

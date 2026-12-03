@@ -86,6 +86,8 @@ export function titleElement(name: string, h: TitleHandlers): HTMLElement {
 		}
 	});
 	el.addEventListener('blur', () => { void commit(); });
+	// Clicking the empty space below the title (between title and a top-of-note table/line) puts the caret at the top of the note.
+	wrap.addEventListener('mousedown', (e) => { if (e.target === wrap) { e.preventDefault(); h.toText(); } });
 	return wrap;
 }
 
