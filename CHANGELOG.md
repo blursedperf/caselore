@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.28.0
+
+- **Table density setting.** Choose **Compact**, **Comfortable**, or **Spacious** under **Settings → Appearance → Type and spacing → Table density** to adjust cell padding, row height, line height and type scale in both Live Preview and Reading View tables.
+
 ## v0.27.3
 
 - **Cleaner, simpler Markdown tables.**

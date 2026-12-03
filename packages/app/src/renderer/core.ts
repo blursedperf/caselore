@@ -228,6 +228,10 @@ class AppearanceTab extends SettingTab {
 			: 'How much space the interface leaves around rows, tabs and controls.')
 			.addDropdown((d) => d.addOptions({ compact: 'Compact', comfortable: 'Comfortable', spacious: 'Spacious' }).setValue(app.density())
 				.onChange((v) => set(app.densityKey(), v as AppConfig['density'])));
+		new Setting(el).setName('Table density')
+			.setDesc('How tightly rows and cells are spaced in tables, in both live preview and reading view.')
+			.addDropdown((d) => d.addOptions({ compact: 'Compact', comfortable: 'Comfortable', spacious: 'Spacious' }).setValue(c.tableDensity ?? 'comfortable')
+				.onChange((v) => set('tableDensity', v as AppConfig['tableDensity'])));
 
 		// The window's title bar: a computer's (iPhone and iPad have none).
 		if (!Platform.isMobileApp) this.windowSettings(el);

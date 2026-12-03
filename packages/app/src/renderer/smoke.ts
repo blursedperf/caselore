@@ -1750,6 +1750,18 @@ export async function runSmoke(app: App): Promise<void> {
 		await app.setConfig(key, was ?? (key === 'density' ? 'comfortable' : undefined));
 		return compact === '22px' || compact;
 	});
+	await check('table density adjusts table cell spacing', async () => {
+		const was = app.config.tableDensity ?? 'comfortable';
+		await app.setConfig('tableDensity', 'compact');
+		const compactPad = cssVar('--table-pad-y');
+		const hasCompact = document.body.classList.contains('table-density-compact');
+		await app.setConfig('tableDensity', 'spacious');
+		const spaciousPad = cssVar('--table-pad-y');
+		const hasSpacious = document.body.classList.contains('table-density-spacious');
+		await app.setConfig('tableDensity', was);
+		return (hasCompact && compactPad === '4px' && hasSpacious && spaciousPad === '12px')
+			|| `compact=${compactPad}(${hasCompact}) spacious=${spaciousPad}(${hasSpacious})`;
+	});
 
 	await docketChecks(app, check);
 	await tilingChecks(app, check);

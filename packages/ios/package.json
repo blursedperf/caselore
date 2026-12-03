@@ -1,6 +1,6 @@
 {
   "name": "@obiterism/ios",
-  "version": "0.27.3",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "description": "Obiterism for iPhone and iPad: the web side of the native shell (docs/mobile/PLAN.md).",

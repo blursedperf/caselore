@@ -77,6 +77,14 @@ body {
 	--header-height: var(--header-band);
 	--icon-size: var(--icon-lg);
 	--cursor: pointer;
+
+	/* Table cell sizing (Settings → Appearance → Table density). */
+	--table-pad-y: var(--space-2);
+	--table-pad-x: var(--space-3);
+	--table-cell-h: 2.2em;
+	--table-cell-min-w: 5em;
+	--table-line-height: var(--line-height-normal);
+	--table-font-size: 1em;
 }
 body.density-compact {
 	--header-band: 32px; --subheader-band: 28px; --row-h: 22px; --control-h: 24px; --status-h: 22px; --setting-pad: 8px;
@@ -85,6 +93,16 @@ body.density-compact {
 body.density-spacious {
 	--header-band: 40px; --subheader-band: 36px; --row-h: 30px; --control-h: 32px; --status-h: 30px; --setting-pad: 16px;
 	--line-height-normal: 1.75;
+}
+body.table-density-compact {
+	--table-pad-y: var(--space-1); --table-pad-x: var(--space-2);
+	--table-cell-h: 1.7em; --table-cell-min-w: 3.5em;
+	--table-line-height: var(--line-height-tight); --table-font-size: 0.92em;
+}
+body.table-density-spacious {
+	--table-pad-y: var(--space-3); --table-pad-x: var(--space-4);
+	--table-cell-h: 2.7em; --table-cell-min-w: 6em;
+	--table-line-height: var(--line-height-normal); --table-font-size: 1em;
 }
 
 /* ------------------------------------------------------------------- palette (defaults)
@@ -596,9 +614,10 @@ input.color-picker::-webkit-color-swatch { border: none; border-radius: 2px; }
 .markdown-rendered blockquote { margin: 1em 0; padding: 0.4em 1em; border-left: 3px solid var(--ob-blue); border-radius: 0 var(--radius-m) var(--radius-m) 0; background: rgba(var(--ob-blue-rgb), 0.05); color: var(--text-muted); }
 .markdown-rendered table {
 	border-collapse: separate; border-spacing: 0; margin: 1em 0; font-variant-numeric: tabular-nums;
+	font-size: var(--table-font-size, 1em); line-height: var(--table-line-height, var(--line-height-normal));
 	background: var(--background-primary); border: var(--border-width) solid var(--ob-border-subtle); border-radius: var(--radius-l);
 }
-.markdown-rendered th, .markdown-rendered td { padding: var(--space-2) var(--space-3); }
+.markdown-rendered th, .markdown-rendered td { padding: var(--table-pad-y, var(--space-2)) var(--table-pad-x, var(--space-3)); }
 .markdown-rendered th { background: var(--ob-base1); font-weight: var(--font-semibold); text-align: left; border-bottom: var(--border-width) solid var(--ob-border-subtle); }
 :is(.markdown-rendered, .cm-table-widget) table :is(th, td):not(:last-child) { border-right: var(--border-width) solid var(--ob-hairline); }
 :is(.markdown-rendered, .cm-table-widget) tbody tr:not(:last-child) > td { border-bottom: var(--border-width) solid var(--ob-hairline); }
@@ -1310,11 +1329,12 @@ textarea.inline-title:focus { border-bottom-color: var(--ob-blue); box-shadow: n
 .cm-table-scroll { overflow-x: auto; max-width: 100%; }
 .cm-table-widget table {
 	border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums;
+	font-size: var(--table-font-size, 1em); line-height: var(--table-line-height, var(--line-height-normal));
 	background: var(--background-primary); border: var(--border-width) solid var(--ob-border-subtle); border-radius: var(--radius-l);
 }
 /* Cells keep a usable size when empty and are edited in place: the focused cell gets a clean inset accent ring. */
 .cm-table-widget :is(th, td) {
-	min-width: 5em; height: 2.2em; padding: var(--space-2) var(--space-3);
+	min-width: var(--table-cell-min-w, 5em); height: var(--table-cell-h, 2.2em); padding: var(--table-pad-y, var(--space-2)) var(--table-pad-x, var(--space-3));
 	cursor: text; vertical-align: top; outline: none;
 	white-space: pre-wrap; overflow-wrap: break-word; caret-color: var(--table-accent);
 }

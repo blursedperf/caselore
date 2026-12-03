@@ -455,6 +455,8 @@ export interface AppConfig {
 	density: 'compact' | 'comfortable' | 'spacious';
 	/** A touch screen's density (iPhone, iPad), kept apart from a computer's: spacious until one is chosen. */
 	touchDensity?: 'compact' | 'comfortable' | 'spacious';
+	/** How tightly rows and cells are spaced in Markdown tables (live preview and reading view). */
+	tableDensity: 'compact' | 'comfortable' | 'spacious';
 	/** Installed CSS theme (folder name in .quire/themes), or empty. */
 	cssTheme: string;
 	enabledSnippets: string[];
@@ -516,6 +518,7 @@ export const DEFAULT_CONFIG: AppConfig = {
 	iconSet: 'phosphor',
 	iconWeight: 'regular',
 	density: 'comfortable',
+	tableDensity: 'comfortable',
 	cssTheme: '',
 	enabledSnippets: [],
 	docket: true,

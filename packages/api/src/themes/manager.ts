@@ -181,6 +181,8 @@ export class CustomCss extends Events {
 		body.toggleClass('plain-headings', c.colouredHeadings === false);
 		const density = this.app.density();
 		for (const d of ['compact', 'comfortable', 'spacious']) body.toggleClass(`density-${d}`, density === d);
+		const tableDensity = c.tableDensity ?? 'comfortable';
+		for (const d of ['compact', 'comfortable', 'spacious']) body.toggleClass(`table-density-${d}`, tableDensity === d);
 
 		const before = getActiveIconPack();
 		setIconPack(String(c.iconSet || 'phosphor'), String(c.iconWeight || 'regular'));
