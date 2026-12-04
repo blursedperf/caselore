@@ -36,4 +36,4 @@ These keys work while you type, on the recording you last played:
 | **⌥,** / **⌥.** | Slower / faster (0.5× to 3×) |
 | **⌥T** | Insert a timestamp link |
 
-(**⌥** is Option on a Mac and Alt on Linux.)
+(**⌥** is Option on a Mac and Alt on Windows and Linux.)

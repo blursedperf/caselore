@@ -1,7 +1,7 @@
 # AGENTS.md — Obiterism
 
 ## 1. Project Overview
-Obiterism is a local-first, strictly offline Markdown notes app for law students built around plain `.md` folders (*homebases*), a CodeMirror 6 live-preview editor, the keyboard-first **Docket** tray, tiling panes, and an Obsidian-shaped plugin API. It runs as a desktop Electron app (`packages/app`) alongside an in-progress native Swift `WKWebView` iOS shell (`packages/ios`) and four bundled plugins.
+Obiterism is a local-first, strictly offline Markdown notes app for law students built around plain `.md` folders (*homebases*), a CodeMirror 6 live-preview editor, the keyboard-first **Docket** tray, tiling panes, and an Obsidian-shaped plugin API. It runs as a desktop Electron app for macOS, Windows and Linux (`packages/app`) alongside an in-progress native Swift `WKWebView` iOS shell (`packages/ios`) and four bundled plugins.
 
 ## 2. Tech Stack & Key Commands
 - **Monorepo & Language**: npm workspaces (`type: "module"`), TypeScript `^7.0.2` (`ESNext`/`ES2022`, `moduleResolution: "bundler"`, `strict`, `noUncheckedIndexedAccess`, `noImplicitReturns`, `noFallthroughCasesInSwitch`, `isolatedModules`).

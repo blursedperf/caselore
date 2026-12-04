@@ -10,10 +10,12 @@ const v = __VERSION__;
 const n = __ASSET_NAME__;
 const base = `https://github.com/blursedperf/obiterism/releases/download/v${v}`;
 
-interface Download { os: 'mac' | 'linux'; label: string; detail: string; file: string }
+interface Download { os: 'mac' | 'win' | 'linux'; label: string; detail: string; file: string }
 const downloads: Download[] = [
 	{ os: 'mac', label: 'macOS (Apple Silicon)', detail: 'M1 or later · .dmg', file: `${n}-${v}-mac-arm64.dmg` },
 	{ os: 'mac', label: 'macOS (Intel)', detail: 'Older Macs · .dmg', file: `${n}-${v}-mac-x64.dmg` },
+	{ os: 'win', label: 'Windows', detail: 'Windows 10 and 11 · most PCs · .exe', file: `${n}-${v}-win-x64.exe` },
+	{ os: 'win', label: 'Windows on ARM', detail: 'arm64 · .exe', file: `${n}-${v}-win-arm64.exe` },
 	{ os: 'linux', label: 'Linux AppImage', detail: 'Any distribution · x86-64', file: `${n}-${v}-linux-x86_64.AppImage` },
 	{ os: 'linux', label: 'Debian / Ubuntu', detail: '.deb · x86-64', file: `${n}-${v}-linux-amd64.deb` },
 	{ os: 'linux', label: 'Arch / Omarchy', detail: '.pacman · x86-64', file: `${n}-${v}-linux-x64.pacman` },
@@ -22,10 +24,11 @@ const downloads: Download[] = [
 	{ os: 'linux', label: 'Arch (ARM)', detail: '.pacman · arm64', file: `${n}-${v}-linux-aarch64.pacman` },
 ];
 
-const os = ref<'mac' | 'linux' | 'other'>('other');
+const os = ref<'mac' | 'win' | 'linux' | 'other'>('other');
 onMounted(() => {
 	const ua = navigator.userAgent;
-	os.value = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : 'other';
+	os.value = /Mac OS X|Macintosh/.test(ua) && !/iPhone|iPad/.test(ua) ? 'mac' : /Windows/.test(ua) ? 'win'
+		: /Linux/.test(ua) && !/Android/.test(ua) ? 'linux' : 'other';
 });
 const primary = computed(() => downloads.filter((d) => d.os === os.value).slice(0, os.value === 'mac' ? 2 : 1));
 const rest = computed(() => downloads.filter((d) => !primary.value.includes(d)));
@@ -33,7 +36,7 @@ const rest = computed(() => downloads.filter((d) => !primary.value.includes(d)))
 
 <template>
 	<div class="dl">
-		<p v-if="os === 'other'" class="dl-note">Obiterism is for macOS and Linux. Windows and iPhone are not available yet.</p>
+		<p v-if="os === 'other'" class="dl-note">Obiterism is for macOS, Windows and Linux. The iPhone app is in testing.</p>
 		<div class="dl-primary">
 			<a v-for="d in primary" :key="d.file" class="dl-button" :href="`${base}/${d.file}`">
 				<span class="dl-label">Download for {{ d.label }}</span>

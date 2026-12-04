@@ -21,7 +21,7 @@ hero:
 features:
   - icon: ⌨️
     title: Keyboard first
-    details: "Press ⌘D (Super+D on Linux) and the Docket drops down: find a note, run a command, insert a citation, open a panel. Your hands stay on the keys."
+    details: "Press ⌘D (Ctrl+P on Windows, Super+D on Linux) and the Docket drops down: find a note, run a command, insert a citation, open a panel. Your hands stay on the keys."
   - icon: ⚖️
     title: Made for law school
     details: AGLC4 footnotes that are suggested as you type and checked as you write, a list of every authority you cite, case brief and IRAC templates, and export to Word or PDF.
@@ -112,7 +112,7 @@ layouts for briefs, revision and exams. Plugins can add their own commands, pane
 
 <div class="showcase-cta">
 
-## Free for macOS and Linux
+## Free for macOS, Windows and Linux
 
 <DownloadButtons />
 

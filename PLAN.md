@@ -174,7 +174,7 @@ Items:
   `whole-tree-search`, …) — each needs only the API surface it uses; extend API v0 as required.
 - Declarative settings (`getSettingDefinitions`) so settings render natively and are searchable.
 - Theme API and community-style CSS snippets in `.quire/snippets/`.
-- Packaging: AppImage/pacman package (Linux), dmg, NSIS; reproducible builds with build attestations.
+- Packaging: AppImage/pacman package (Linux), dmg, NSIS (Windows, from 2026-12); reproducible builds with build attestations.
 
 ### Mobile — iPhone and iPad (its own plan)
 

@@ -1,7 +1,7 @@
 # Keyboard shortcuts
 
-**⌘** is Command on a Mac and **Ctrl** on Linux, except in the Docket's key, **⌘D**, which is **Super+D** on Linux.
-**⌥** is Option on a Mac and **Alt** on Linux. Every shortcut can be changed in **Settings → Hotkeys**, and the
+**⌘** is Command on a Mac and **Ctrl** on Windows and Linux, except in the Docket's key, **⌘D**, which is **Ctrl+P**
+on Windows and **Super+D** on Linux. **⌥** is Option on a Mac and **Alt** on Windows and Linux. Every shortcut can be changed in **Settings → Hotkeys**, and the
 Docket always lists the current ones: type `?` in it.
 
 ## The Docket
@@ -29,7 +29,7 @@ Prefixes: `>` commands · `+` new note · `#` folders and tags · `/` headings i
 |---|---|
 | **⌘N** | New note |
 | **⌘;** | Add a property |
-| **⌘⌥F** (Super+Alt+F on Linux) | Insert an AGLC4 footnote |
+| **⌘⌥F** (Win+Alt+F on Windows, Super+Alt+F on Linux) | Insert an AGLC4 footnote |
 | **/** | The insert menu (at the start of a line or after a space) |
 | **⌘⇧O** | Switch homebase |
 | **⌘L** | Lock now |
@@ -41,7 +41,7 @@ Prefixes: `>` commands · `+` new note · `#` folders and tags · `/` headings i
 | **⌘\\** / **⌘⇧\\** | Split right / down |
 | **⌘⌥ arrows** | Go to the pane that way |
 | **⌘⌥⇧ arrows** | Move the tab that way |
-| **⌘⌃ arrows** (Mac) · **Ctrl+Alt+[ ] = -** (Linux) | Resize the pane |
+| **⌘⌃ arrows** (Mac) · **Ctrl+Alt+[ ] = -** (Windows, Linux) | Resize the pane |
 | **⌘⇧=** | Even the panes out |
 | **⌘⇧Enter** | Zoom the pane |
 | **⌘W** / **⌘⇧T** | Close the tab / reopen it |

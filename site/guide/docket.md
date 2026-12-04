@@ -10,8 +10,8 @@ your note with the cursor where you left it.
 
 | Keys | |
 |---|---|
-| **⌘D** (Super+D on Linux) | Open the Docket, or close it |
-| **⌘⇧D** (Super+Shift+D) | Switch between **peek** (over the note, gone when you are done) and **pinned** (docked above the note) |
+| **⌘D** (Ctrl+P on Windows, Super+D on Linux) | Open the Docket, or close it |
+| **⌘⇧D** (Ctrl+Shift+P on Windows, Super+Shift+D on Linux) | Switch between **peek** (over the note, gone when you are done) and **pinned** (docked above the note) |
 | **⌘⌥↓ / ⌘⌥↑** | Make it taller or shorter (or drag its lower edge) |
 | **Esc** | Back one step: actions, then results, then clear the search, then close |
 

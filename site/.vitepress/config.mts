@@ -14,7 +14,7 @@ const assetName = older('0.25.4', version) ? 'Obiterism' : 'Docketeer';
 
 export default defineConfig({
 	title: 'Obiterism',
-	description: 'Offline Markdown notes for law students: AGLC4 citations, case briefs, flashcards and a keyboard-first Docket. Free for macOS and Linux.',
+	description: 'Offline Markdown notes for law students: AGLC4 citations, case briefs, flashcards and a keyboard-first Docket. Free for macOS, Windows and Linux.',
 	lang: 'en-AU',
 	base: '/obiterism/',
 	cleanUrls: true,

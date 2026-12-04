@@ -10,7 +10,7 @@ cited to AGLC4 with every kind of source, plus a part with deliberate mistakes t
 
 ## Writing a footnote
 
-Put the cursor at the end of a sentence and press **⌘⌥F** (Super+Alt+F on Linux), or choose *Footnote* in the
+Put the cursor at the end of a sentence and press **⌘⌥F** (Win+Alt+F on Windows, Super+Alt+F on Linux), or choose *Footnote* in the
 [/ menu](./writing#the-menu). The footnote opens below. Start typing a citation, such as `*Mabo v Queensland [No 2]*`
 and a space, and the plugin **suggests the next element**: the year, the report series, the page. Finish with a full
 stop and press **Enter** to go back to your sentence.

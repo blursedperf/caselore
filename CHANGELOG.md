@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Obiterism for Windows.** An installer for Windows 10 and 11, on most PCs (x64) and on ARM, from the
+  [download page](https://blursedperf.github.io/obiterism/download) and the release. It installs for your Windows
+  account, with no administrator needed, and adds Obiterism to the Start menu. The Docket is **Ctrl+P** on Windows
+  (Win+D belongs to Windows), an AGLC4 footnote is **Win+Alt+F**, and other shortcuts use **Ctrl** where a Mac uses
+  ⌘. The installer isn't code-signed yet, so the first time Windows may say it protected your PC: choose **More
+  info**, then **Run anyway**.
 - **iPhone and iPad, in testing.** The iPhone app is on TestFlight for invited testers, and is coming to the App
   Store; it needs iOS 17 or later. It opens the same homebases as your Mac, through *iCloud Drive › Obiterism*, and
   Obiterism itself still never goes online. The README has a new *iPhone and iPad* section: how to get it, choosing a

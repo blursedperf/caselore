@@ -4,8 +4,8 @@ This page takes you from a fresh install to writing, finding and linking notes w
 about ten minutes.
 
 ::: tip Keys on this site
-**⌘** is the Command key on a Mac. On Linux, read **⌘** as **Ctrl**, except in **⌘D**, which is **Super+D** (the
-Windows key). Every shortcut can be changed in Settings → Hotkeys, and the Docket always shows the current ones:
+**⌘** is the Command key on a Mac. On Windows and Linux, read **⌘** as **Ctrl**, except in **⌘D**, the Docket's
+key, which is **Ctrl+P** on Windows and **Super+D** (the Windows key) on Linux. Every shortcut can be changed in Settings → Hotkeys, and the Docket always shows the current ones:
 type `?` in it.
 :::
 
@@ -85,7 +85,7 @@ Type **`/`** at the start of a line for blocks: headings, lists, tables, tasks, 
 **case brief** or **IRAC answer** scaffold.
 
 - **Link** to another note with `[[` and its name (or Shift+Enter in the Docket).
-- **Cite** with a footnote: **⌘⌥F** (Super+Alt+F on Linux) inserts one, and as you type a case name the AGLC4 plugin suggests the rest.
+- **Cite** with a footnote: **⌘⌥F** (Win+Alt+F on Windows, Super+Alt+F on Linux) inserts one, and as you type a case name the AGLC4 plugin suggests the rest.
 - **Tag** with `#tag`, and add properties (subject, due date, deck …) at the top of the note.
 
 ![An essay in live preview, with its properties at the top and the printed pages beside it](/screenshots/01-main-crisp-light.png){.shot}

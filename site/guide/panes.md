@@ -10,7 +10,7 @@ Put a case beside your brief, the reading beside your notes, or three things at 
 | **⌘⇧\\** | Split down |
 | **⌘⌥ arrows** | Move to the pane that way |
 | **⌘⌥⇧ arrows** | Take this tab to the pane that way (a new pane if there is none) |
-| **⌘⌃ arrows** on a Mac, **Ctrl+Alt+[ ] = -** on Linux | Narrower, wider, taller, shorter |
+| **⌘⌃ arrows** on a Mac, **Ctrl+Alt+[ ] = -** on Windows and Linux | Narrower, wider, taller, shorter |
 | **⌘⇧=** | Even the panes out |
 | **⌘⇧Enter** | Zoom this pane to fill the window, and back |
 | **⌘W** / **⌘⇧T** | Close a tab / bring the last one back |

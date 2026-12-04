@@ -80,7 +80,8 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 4. Fast-forward `master` to the branch. If `master` moved (the owner sometimes edits files on GitHub), rebase the
    branch onto it and `git push --force-with-lease` first.
 5. Tag `vX.Y.Z` (annotated, "Obiterism X.Y.Z: <summary>") and push `master` and the tag. The tag runs
-   `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64) and macOS, and the GitHub release.
+   `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64), macOS and Windows (x64, arm64), and the
+   GitHub release.
 
 Latest release: **0.29.2** (redesigned charter wax-seal app icon). Ask the owner before pushing tags or releasing.
 

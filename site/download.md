@@ -1,6 +1,6 @@
 # Download and install
 
-Obiterism is free, for macOS and Linux. It needs no account and never connects to the internet, so it works the
+Obiterism is free, for macOS, Windows and Linux. It needs no account and never connects to the internet, so it works the
 same on a plane, in an exam room or at home.
 
 ::: info Obiterism is in beta
@@ -29,6 +29,21 @@ to the cloud. See the [iCloud Drive guide](./guide/homebases#your-notes-on-your-
    instead, or click **Done** on the warning, then **Open Anyway** in System Settings → Privacy & Security.
    :::
 
+## Windows
+
+1. Download the installer for your PC: **Windows** for most PCs (x64), **Windows on ARM** for an ARM PC such as one
+   with a Snapdragon chip. (Not sure? Settings → System → About: *System type* says *x64-based* or *ARM-based*.)
+2. Open the `.exe`. Obiterism installs for your Windows account, with no administrator needed, and opens. It is in
+   the Start menu and on the desktop from then on.
+
+   ::: details Windows says it "protected your PC"?
+   Obiterism isn't code-signed for Windows yet, so SmartScreen warns about it the first time. Choose **More info**,
+   then **Run anyway**. You can check the download first: see [Checking a download](#checking-a-download).
+   :::
+
+Obiterism works on Windows 10 and 11. To remove it: Settings → Apps → Installed apps → Obiterism → Uninstall. Your
+notes stay in your homebases, and your settings stay in `%APPDATA%\Obiterism`.
+
 ## Linux
 
 Pick the package for your system. Each comes for ordinary PCs (x86-64) and for ARM (arm64). Releases up to 0.25.4
@@ -42,7 +57,6 @@ came out under the app's earlier name, so their files start `Docketeer-` instead
 
 ## Not yet available
 
-- **Windows**: not built yet.
 - **iPhone and iPad**: coming to the App Store. It opens the same homebases as your Mac, kept in sync by
   [iCloud Drive](./guide/homebases#your-notes-on-your-mac-and-iphone-icloud-drive).
 
@@ -54,6 +68,12 @@ built by GitHub Actions straight from the source, with build attestations. To ch
 ```bash
 shasum -a 256 Obiterism-*.dmg      # macOS; on Linux: sha256sum Obiterism-*.AppImage
 # then compare with the line for that file in SHA256SUMS.txt
+```
+
+On Windows, in PowerShell:
+
+```powershell
+Get-FileHash .\Obiterism-*-win-x64.exe   # compare the Hash with the line for that file in SHA256SUMS.txt
 ```
 
 ## Updating

@@ -22,14 +22,14 @@ support it on [Patreon](https://patreon.com/Blursedperf).
 
 A Markdown notes app for law students that runs **entirely offline**: notes are plain
 `.md` files in a folder of your own (a **homebase**), and the app cannot reach the network. Every request is blocked
-by the app itself, whatever a plugin tries. Free for macOS and Linux.
+by the app itself, whatever a plugin tries. Free for macOS, Windows and Linux.
 
 ![Obiterism: an essay with AGLC4 footnotes, and its printed pages beside it](test/visual/linux/01-main-crisp-light.png)
 
 I'm always on my laptop, where sidebars take up too much room, and I wanted a keyboard-first notes app
 that lets me barely take my hands off the keyboard while creating and placing notes, editing and searching.
 Everything is reached through **the Docket**, a tray that drops from the top of the window (**⌘D** on macOS,
-**Super+D** on Linux): search across notes, commands, and panels for authorities, the outline, subjects and topics,
+**Ctrl+P** on Windows, **Super+D** on Linux): search across notes, commands, and panels for authorities, the outline, subjects and topics,
 citations, the homebase and the layout. Panels can be hidden, reordered and built from commands, file trees, note
 lists and sections. Notes tile into panes from the keyboard.
 
@@ -64,10 +64,10 @@ and every shortcut).
 ## Install
 
 [Download](https://blursedperf.github.io/obiterism/download) from the website, or from the [releases](../../releases):
-a `.dmg` for macOS (Apple Silicon or Intel), an AppImage for any Linux, a `.pacman` package for Arch/Omarchy or a
+a `.dmg` for macOS (Apple Silicon or Intel), an installer (`.exe`) for Windows 10 and 11 (x64 or ARM), an AppImage for any Linux, a `.pacman` package for Arch/Omarchy or a
 `.deb` for Debian/Ubuntu. The macOS app is signed and notarised by Apple
-(from 0.26.4), so it opens without a warning. Windows is not built yet; iPhone and iPad are in
-testing (see below).
+(from 0.26.4), so it opens without a warning. The Windows installer isn't code-signed yet: if SmartScreen
+warns, choose **More info**, then **Run anyway**. iPhone and iPad are in testing (see below).
 
 ## iPhone and iPad
 
@@ -117,7 +117,7 @@ npm run dist         # installers for this OS in packages/app/release
 ```
 
 Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed: tests and the smoke
-test first, then packages on Linux x64, Linux arm64 and macOS, then a GitHub release with checksums and
+test first, then packages on Linux x64, Linux arm64, macOS and Windows, then a GitHub release with checksums and
 build attestations.
 
 `npm run smoke` prints a JSON report of its end-to-end checks (editing, links, the Docket and its panels, tiling,
