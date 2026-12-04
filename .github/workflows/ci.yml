@@ -68,6 +68,25 @@ jobs:
           echo "OBITERISM_SIMULATOR=$name" >> "$GITHUB_ENV"
       - name: XCTests and the smoke checks in WebKit
         run: npm run test:xcode -w @obiterism/ios
+      - name: Why the tests failed
+        # xcodebuild runs with -quiet, which leaves out the failure messages: read them from the test results.
+        if: failure()
+        run: |
+          r=$(ls -td packages/ios/Obiterism/build/Logs/Test/*.xcresult | head -1)
+          xcrun xcresulttool get test-results tests --path "$r" | node -e '
+            const walk = (n, name) => {
+              if (n.nodeType === "Failure Message") console.log(`${name}:\n  ${n.name}\n`);
+              for (const c of n.children ?? []) walk(c, n.name);
+            };
+            for (const t of JSON.parse(require("node:fs").readFileSync(0, "utf8")).testNodes) walk(t, "");
+          '
+      - name: Keep the test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-test-results
+          path: packages/ios/Obiterism/build/Logs/Test/*.xcresult
+          if-no-files-found: ignore
 
   screenshots:
     # Every screen in several palettes, densities and icon sets, compared with test/visual/linux/.
