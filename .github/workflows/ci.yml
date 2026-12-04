@@ -60,6 +60,11 @@ jobs:
           name: obiterism-windows
           path: packages/app/release/*.exe
           if-no-files-found: error
+      - name: Start-up of the packaged app (app.asar, as installed)
+        continue-on-error: true
+        env:
+          OBITERISM_APP: ${{ github.workspace }}\packages\app\release\win-unpacked\Obiterism.exe
+        run: node scripts/bench.mjs 1000
 
   screenshots:
     # Every screen in several palettes, densities and icon sets, compared with test/visual/linux/.
