@@ -2,6 +2,7 @@ import type { App } from './app';
 import type { Editor, EditorPosition } from './editor';
 import type { TFile } from './files';
 import type { Instruction } from './ui';
+import { pointerMoved } from './util';
 
 export interface EditorSuggestTriggerInfo {
 	start: EditorPosition;
@@ -69,7 +70,7 @@ export abstract class EditorSuggest<T> {
 		this._items.forEach((item, i) => {
 			const el = this._listEl.createDiv({ cls: 'suggestion-item' });
 			this.renderSuggestion(item, el);
-			el.addEventListener('mousemove', () => this._select(i, false));
+			el.addEventListener('mousemove', (e) => { if (pointerMoved(e)) this._select(i, false); });
 			el.addEventListener('click', (e) => this._choose(i, e));
 		});
 		this._selected = 0;

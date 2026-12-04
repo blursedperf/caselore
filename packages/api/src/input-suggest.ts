@@ -3,7 +3,7 @@
  * name or value). It opens when the field is focused or typed in; ↑↓ choose, Enter or Tab takes the chosen one,
  * Escape closes it. Typing something not in the list and pressing Enter keeps what was typed.
  */
-import { fuzzyScore } from './util';
+import { fuzzyScore, pointerMoved } from './util';
 
 export interface InputSuggestOptions {
 	/** Everything that could be suggested, best first (filtered by what is typed). */
@@ -56,7 +56,7 @@ export class InputSuggest {
 		this.items.forEach((v, i) => {
 			const row = this.list.createDiv({ cls: 'suggestion-item' });
 			row.createDiv({ cls: 'suggestion-content', text: v });
-			row.addEventListener('mousemove', () => this.select(i));
+			row.addEventListener('mousemove', (e) => { if (pointerMoved(e)) this.select(i); });
 			row.addEventListener('click', () => this.choose(i));
 		});
 		// Nothing chosen until an arrow key is pressed: Enter keeps what was typed.

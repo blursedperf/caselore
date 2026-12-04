@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyHostPlatform, layoutMode, Platform } from '../src/util';
+import { applyHostPlatform, layoutMode, Platform, pointerMoved } from '../src/util';
 
 const fresh = () => ({ ...Platform, isMacOS: false, isWin: false, isLinux: true });
 
@@ -38,5 +38,16 @@ describe('desktop-only plugins', () => {
 		expect(cannotRunHere({ isDesktopOnly: true }, { isMobileApp: false })).toBeNull();
 		expect(cannotRunHere({ isDesktopOnly: false }, { isMobileApp: true })).toBeNull();
 		expect(cannotRunHere({}, { isMobileApp: true })).toBeNull();
+	});
+});
+
+describe('pointerMoved', () => {
+	const at = (x: number, y: number) => ({ screenX: x, screenY: y }) as MouseEvent;
+	it('is false for a mousemove at the spot the mouse already was (a list scrolling under it)', () => {
+		expect(pointerMoved(at(10, 20))).toBe(true);
+		expect(pointerMoved(at(10, 20))).toBe(false);
+		expect(pointerMoved(at(10, 20))).toBe(false);
+		expect(pointerMoved(at(11, 20))).toBe(true);
+		expect(pointerMoved(at(11, 21))).toBe(true);
 	});
 });

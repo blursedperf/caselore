@@ -1,7 +1,7 @@
 import type { App } from './app';
 import { Component } from './component';
 import { setIcon } from './icons';
-import { fuzzyScore } from './util';
+import { fuzzyScore, pointerMoved } from './util';
 
 // -------------------------------------------------------------------------------------------------
 // Notice
@@ -240,7 +240,7 @@ export abstract class SuggestModal<T> extends Modal {
 		this._items.forEach((item, i) => {
 			const el = this.resultContainerEl.createDiv({ cls: 'suggestion-item', attr: { id: `${this._listId}-opt-${i}`, role: 'option', 'aria-selected': 'false' } });
 			this.renderSuggestion(item, el);
-			el.addEventListener('mousemove', () => this._select(i, false));
+			el.addEventListener('mousemove', (e) => { if (pointerMoved(e)) this._select(i, false); });
 			el.addEventListener('click', (e) => this._choose(i, e));
 		});
 		this._select(0, false);

@@ -7,7 +7,7 @@ import type { EditorSelection } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import {
 	type App, type DocketPanel, type DocketPanelUI, type OpenWhere, type SearchResult,
-	MarkdownView, Menu, Notice, Platform, TFile, canonicalPanelId, clampHeight, contextPanel, formatHotkey, groupResults, isPluginPrefix, mergeResults, parsePrefix, setIcon, topModal,
+	MarkdownView, Menu, Notice, Platform, TFile, canonicalPanelId, clampHeight, contextPanel, formatHotkey, groupResults, isPluginPrefix, mergeResults, parsePrefix, pointerMoved, setIcon, topModal,
 } from '@obiterism/api';
 
 import { noteActions } from './actions';
@@ -783,7 +783,7 @@ export class Docket {
 			d.appendText(detail.slice(at));
 		}
 		if (hint) opt.createEl('kbd', { cls: 'docket-option-hint', text: hint });
-		opt.addEventListener('mousemove', () => { if (this.selected !== i) this.select(i, false); });
+		opt.addEventListener('mousemove', (e) => { if (pointerMoved(e) && this.selected !== i) this.select(i, false); });
 		opt.addEventListener('click', (e) => { this.select(i); this.choose(this.whereFor(e)); });
 		// Right-click: a result's actions as a menu (not in a list of actions, which is already one).
 		opt.addEventListener('contextmenu', (e) => {

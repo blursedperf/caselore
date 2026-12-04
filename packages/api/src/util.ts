@@ -81,6 +81,20 @@ export function applyHostPlatform(host: { platform: string; formFactor?: 'deskto
 	if (ios) Object.assign(platform, { isMacOS: true, isWin: false, isLinux: false, isSafari: true });
 }
 
+/** Where the mouse last was on the screen, for pointerMoved. */
+let lastPointer: { x: number; y: number } | null = null;
+
+/**
+ * Whether a mousemove means the mouse really moved. Chromium also sends one, at the same spot, when a list scrolls
+ * or redraws under a mouse that is standing still (often on Windows), and a list that selects the row under the
+ * mouse would then take the selection back from the arrow keys.
+ */
+export function pointerMoved(e: MouseEvent): boolean {
+	const moved = !lastPointer || lastPointer.x !== e.screenX || lastPointer.y !== e.screenY;
+	lastPointer = { x: e.screenX, y: e.screenY };
+	return moved;
+}
+
 /** Below this width (CSS pixels) the window gets the compact layout: an iPhone, or an iPad in Slide Over. */
 export const COMPACT_WIDTH = 700;
 
