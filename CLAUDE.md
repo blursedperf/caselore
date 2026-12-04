@@ -12,26 +12,34 @@ Read `PLAN.md` for the design and its *Offline guarantees*; read **`docs/mobile/
 
 | Path | What |
 |---|---|
-| `packages/api` | `@quire/api`: the plugin API and the renderer's runtime (vault, metadata cache, workspace, editor, live preview, Docket registry). `src/host.ts` is the contract with the platform (`window.quire`). |
-| `packages/app` | Electron app: `src/main` (main process, preload bridge, `quire://app/` protocol, network lockdown), `src/renderer` (core UI, Docket, panels, `smoke.ts` end-to-end checks and screenshots), `build.mjs` |
-| `packages/ios` | iOS shell, in progress (see *Mobile port* below) |
+| `packages/api` | `@obiterism/api`: the plugin API and the renderer's runtime (vault, metadata cache, workspace, editor, live preview, Docket registry). `src/host.ts` is the contract with the platform (`window.obiterism`). |
+| `packages/app` | Electron app: `src/main` (main process, preload bridge, `homebase-files.ts`, `obiterism://app/` protocol, network lockdown), `src/renderer` (core UI, Docket, panels, `smoke.ts` end-to-end checks and screenshots), `build.mjs`; `packaging/` holds the icon and entitlements |
+| `packages/ios` | `@obiterism/ios`: the Swift `WKWebView` shell (`Obiterism/`, `ObiterismTests/`) and its web host bridge (`src/`), in progress (see *Mobile port* below) |
 | `plugins/aglc4` | Built-in plugin: AGLC4 citations (footnotes, checks, Word/HTML/PDF export) |
+| `plugins/bluebook` | Built-in plugin: US Bluebook citations (Whitepages and Bluepages, preview, Word export) |
 | `plugins/task-docket` | Built-in plugin: the Tasks panel in the Docket |
 | `plugins/pomodoro-flashcards` | Built-in plugin: flashcards in notes and case briefs, SM-2 review, a Pomodoro timer, the Study panel in the Docket |
 | `plugins/whole-tree-search` | Built-in plugin: `~` in the Docket searches outlines (`src/parser.ts` is the Obsidian plugin's, as it was) |
 | `scripts/offline-audit.mjs` | Fails the build on any network API in shipped code |
 | `test/visual/linux/` | Screenshot references compared by CI |
 
-Internal names keep "quire" on purpose (`@quire/api`, `quire://`, `window.quire`, the `.quire/` folder in each
-homebase, `quire.json`, the locked-note format): see `docs/mobile/decisions.md` §1. Don't rename them.
+Internal names are Obiterism's (since 0.27.0): `@obiterism/*` workspaces, `obiterism://app/`, `window.obiterism`,
+the `.obiterism/` folder in each homebase, `subjects.json` (formerly units), `obiterism.json`, `--ob-*` CSS tokens,
+`core:subjects`, `OBITERISM_SMOKE_OUT`. Use these in new code.
+
+Keep the old names working; never remove these compatibility shims: the `@quire/api` import map, `window.quire`,
+`--doom-*` CSS fallbacks, `core:units`, automatic migration from `.quire/`, `units.json` and `quire.json`,
+`QUIRE_SMOKE_OUT`, decryption of v1 locked notes (`quire-note-v1`; new notes are sealed as v2), and the
+`aglc-citations` plugin id. `AGENTS.md` lists the same rules. (`docs/mobile/decisions.md` §1 records the earlier
+decision to keep the Quire names, which the rename replaced.)
 
 ## Commands
 
 ```bash
 npm ci
-npm test          # typecheck, CSS token lint, unit tests (api, app, both plugins), build, offline audit
+npm test          # typecheck, CSS token lint, unit tests (api, app, every plugin), build, iOS web tests, offline audit
 npm run smoke     # builds, then runs the Electron app headless through every end-to-end check (~1 min)
-npm run shots     # screenshots; set QUIRE_SMOKE_OUT=<dir> to choose where they go
+npm run shots     # screenshots; set OBITERISM_SMOKE_OUT=<dir> to choose where they go
 node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/linux/
 ```
 
@@ -62,7 +70,7 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 1. Work on a feature branch. Push it and run CI on it: `gh workflow run ci.yml --ref <branch>` (CI only runs by
    itself on `master` and pull requests).
 2. If the **screenshots** job fails because screens changed on purpose, download the run's `screenshots`
-   artifact, copy its PNGs (not `quire-smoke.png`) into `test/visual/linux/`, check each changed screen still
+   artifact, copy its PNGs (not `obiterism-smoke.png`) into `test/visual/linux/`, check each changed screen still
    shows what it is for, and commit "Screenshot references: … (from CI run N)". Run CI again until it is green.
    Screens must not depend on the date (use dates relative to today in what they show).
 3. Release commit "Release X.Y.Z: <summary>": `node scripts/set-version.mjs X.Y.Z` sets the version everywhere it
@@ -74,12 +82,12 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
 5. Tag `vX.Y.Z` (annotated, "Obiterism X.Y.Z: <summary>") and push `master` and the tag. The tag runs
    `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64) and macOS, and the GitHub release.
 
-Latest release: **0.27.0** (Obiterism internal rename, privacy fixes, PDF Find/dark pages/pinpoint quoting, accessibility & Docket parity, mobile/touch & plugin polish). Ask the owner before pushing tags or releasing.
+Latest release: **0.29.2** (redesigned charter wax-seal app icon). Ask the owner before pushing tags or releasing.
 
 ## Mobile port (iPhone and iPad)
 
 Follow **`docs/mobile/PLAN.md`** in order: it has the rules for agents (§0), the architecture (a thin Swift
-`WKWebView` shell, a `quire://` scheme handler, a bridge with the same channel names as `preload.ts`) and the
+`WKWebView` shell, an `obiterism://` scheme handler, a bridge with the same channel names as `preload.ts`) and the
 phases with checkboxes. Record decisions in `docs/mobile/decisions.md`. Stop and ask where the plan says to.
 
 State on 2026-11-27:
@@ -88,11 +96,11 @@ State on 2026-11-27:
   Phase 2 is now the iPhone, with full editing; Phase 3 is the iPad, later and trimmed.
 - **Phases 0 and 1 are done** on branch `ios-scaffold` (pushed): the Swift shell (`packages/ios/Obiterism/`), real
   homebases from the folder picker, iCloud (change watching, the conflict guard, downloads, conflict versions),
-  streaming media, and the page's smoke checks in WebKit (`npm run test:xcode -w @quire/ios`, about 70 s).
+  streaming media, and the page's smoke checks in WebKit (`npm run test:xcode -w @obiterism/ios`, about 70 s).
   Phase 1's exit check (syncing with the Mac both ways, a forced conflict) is waiting for the owner, on the iPhone.
 - **Phase 2's tasks are done** (the compact layout, the Docket from the bottom, the keyboard toolbar, long-press
   menus, Share… and Export to PDF, pinch zoom, touch density, background locking, an iPhone-sized smoke run and
-  iPhone screenshots: `npm run shots:ios -w @quire/ios`, baselines in `test/visual/ios/`). Its exit check is the
+  iPhone screenshots: `npm run shots:ios -w @obiterism/ios`, baselines in `test/visual/ios/`). Its exit check is the
   owner using it daily on the iPhone for a week. **Face ID unlock is designed in `docs/docket/locking.md` and
   waits for the owner's sign-off: do not build it before then.**
 - `master` is at the 0.22.0 release, with `ios-scaffold` merged into it. Fast-forward `master` when the owner asks.
