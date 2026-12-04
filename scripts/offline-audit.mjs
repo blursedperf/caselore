@@ -14,7 +14,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -130,16 +130,19 @@ function walk(dir, exts, found = [], skip = []) {
 
 const problems = [];
 const used = new Set();
+/** A path from the repository's root, with / between folders on every system (as ALLOWED writes them). */
+const rel = (path) => relative(ROOT, path).split(sep).join('/');
+
 /** Report each line that breaks a rule into `sink`, unless ALLOWED lists it (`allow` false: report everything). */
 function check(path, text, rules, sink = problems, allow = true) {
-	const rel = relative(ROOT, path);
+	const file = rel(path);
 	const lines = text.split('\n');
 	for (const [regex, label] of rules) {
 		for (let i = 0; i < lines.length; i++) {
 			if (!regex.test(lines[i])) continue;
-			const allowed = allow ? ALLOWED.findIndex(([f, l]) => f === rel && l === label) : -1;
+			const allowed = allow ? ALLOWED.findIndex(([f, l]) => f === file && l === label) : -1;
 			if (allowed !== -1) { used.add(allowed); continue; }
-			sink.push(`${rel}:${i + 1}: ${label}`);
+			sink.push(`${file}:${i + 1}: ${label}`);
 		}
 	}
 }
@@ -160,17 +163,17 @@ function auditIos(pkg, sink = problems, allow = true) {
 	const swiftFiles = [...walk(appDir, ['.swift'], [], ['Resources', 'build']), ...walk(join(pkg, 'ObiterismTests'), ['.swift'])];
 	for (const f of swiftFiles) check(f, stripComments(readFileSync(f, 'utf8')), SWIFT_RULES, sink, allow);
 	for (const f of walk(appDir, ['.plist'], [], ['Resources', 'build'])) {
-		if (/NSAppTransportSecurity|NSAllows\w*Loads|NSExceptionDomains/.test(readFileSync(f, 'utf8'))) sink.push(`${relative(ROOT, f)}: App Transport Security exceptions are not allowed`);
+		if (/NSAppTransportSecurity|NSAllows\w*Loads|NSExceptionDomains/.test(readFileSync(f, 'utf8'))) sink.push(`${rel(f)}: App Transport Security exceptions are not allowed`);
 	}
 	for (const f of walk(appDir, ['.pbxproj'], [], ['Resources', 'build'])) {
 		const text = readFileSync(f, 'utf8');
 		for (const m of text.matchAll(/repositoryURL = "?([^";]+)/g)) {
-			if (!SWIFT_PACKAGES.includes(m[1])) sink.push(`${relative(ROOT, f)}: Swift package ${m[1]} is not on the allow-list`);
+			if (!SWIFT_PACKAGES.includes(m[1])) sink.push(`${rel(f)}: Swift package ${m[1]} is not on the allow-list`);
 		}
-		if (/XC(Local|Remote)SwiftPackageReference/.test(text) && !SWIFT_PACKAGES.length) sink.push(`${relative(ROOT, f)}: Swift packages are not allowed`);
+		if (/XC(Local|Remote)SwiftPackageReference/.test(text) && !SWIFT_PACKAGES.length) sink.push(`${rel(f)}: Swift packages are not allowed`);
 	}
 	for (const pod of ['Podfile', 'Cartfile', 'Package.swift']) {
-		for (const dir of [pkg, appDir]) if (existsSync(join(dir, pod))) sink.push(`${relative(ROOT, join(dir, pod))}: dependency managers are not allowed`);
+		for (const dir of [pkg, appDir]) if (existsSync(join(dir, pod))) sink.push(`${rel(join(dir, pod))}: dependency managers are not allowed`);
 	}
 	return swiftFiles;
 }
