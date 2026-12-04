@@ -206,6 +206,11 @@ body.plain-headings.theme-dark, body.plain-headings.theme-light {
 	--h4-color: var(--ob-fg); --h5-color: var(--ob-fg); --h6-color: var(--ob-fg);
 }
 
+/* Windows: notes in Segoe UI, which Windows draws crisply. Inter (the default elsewhere) comes as a variable font
+   without hinting, which ClearType draws thin and uneven at the size of body text. Settings → Appearance → Text font
+   still chooses Inter, or any other font. */
+body.is-win32 { --font-text-theme: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+
 /* --------------------------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }

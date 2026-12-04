@@ -121,7 +121,7 @@ async function welcome() {
 /** With the title bar hidden: mark the page (the top bar moves the window), and colour the window buttons to match. */
 function frameless(host: ReturnType<typeof getHost>, app?: App): void {
 	if (!host.app.frameless) return;
-	document.body.addClass('is-frameless', `is-${host.platform}`);
+	document.body.addClass('is-frameless');
 	const color = () => {
 		const s = getComputedStyle(document.body);
 		const bg = s.getPropertyValue('--ob-base0').trim() || '#121418';
@@ -136,6 +136,8 @@ async function start() {
 	const host = getHost();
 	// iPhone and iPad: the device flags come from the host, before anything reads them.
 	applyHostPlatform(host);
+	// The system, for what differs by system in the styles (is-darwin, is-win32, is-linux, is-ios).
+	document.body.addClass(`is-${host.platform}`);
 	watchLayout(document.body);
 	frameless(host);
 	if (!host.vault) {

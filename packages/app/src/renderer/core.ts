@@ -220,7 +220,7 @@ class AppearanceTab extends SettingTab {
 		};
 		const systemFont: [string, string] = ['system-ui', 'The system\'s font'];
 		font('Interface font', 'Menus, tabs, settings.', 'interfaceFont', 'Inter (default)', false, [['Source Serif 4', 'Source Serif 4 (serif)'], systemFont]);
-		font('Text font', 'The text of notes.', 'textFont', 'Same as the interface', false, [['Inter', 'Inter'], ['Source Serif 4', 'Source Serif 4 (serif)'], systemFont]);
+		font('Text font', 'The text of notes.', 'textFont', Platform.isWin ? 'Segoe UI (default on Windows)' : 'Same as the interface', false, [['Inter', 'Inter'], ['Source Serif 4', 'Source Serif 4 (serif)'], systemFont]);
 		font('Monospace font', 'Code, the file tree, tabs and the status bar.', 'monospaceFont', 'JetBrains Mono (default)', true, [['ui-monospace', 'The system\'s monospace font']]);
 		new Setting(el).setName('Text size').setDesc('Size of the text in notes, in pixels.')
 			.addSlider((s) => s.setLimits(10, 30, 1).setValue(c.fontSize).onChange((v) => set('fontSize', v)));
