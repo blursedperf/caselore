@@ -185,7 +185,7 @@ The iPhone and iPad app has its own plan, [docs/mobile/PLAN.md](docs/mobile/PLAN
   the owner has passed both device exit checks.
 - Phase 3 (the iPad's own features: pointer, hardware keyboard, Split View) hasn't started.
 - Phase 4 (release) is under way: the iPhone app is on TestFlight for invited testers and is coming to the App
-  Store. Builds in CI are still to do.
+  Store. CI builds and tests it on every push; building it for TestFlight in the release workflow is still to do.
 
 ## Testing
 

@@ -33,6 +33,42 @@ jobs:
         continue-on-error: true
         run: xvfb-run -a node scripts/bench.mjs
 
+  ios:
+    # The iPhone and iPad app: builds it for the simulator and runs the XCTests (HomebaseFS, iCloud, app files) and the
+    # page's smoke checks in WebKit, in an iPad-sized and an iPhone-sized window. Unsigned; no TestFlight upload.
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Build the plugins and the page
+        run: npm run build
+      - name: Choose an iPhone simulator
+        # "iPhone 17" (the project's default) when the runner's Xcode has it, else the newest plain iPhone.
+        run: |
+          xcodebuild -version
+          name=$(xcrun simctl list devices available -j | node -e '
+            const { devices } = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const ver = (k) => (k.match(/iOS-(\d+)-(\d+)/) ?? [0, 0, 0]).slice(1).map(Number);
+            const ios = Object.keys(devices).filter((k) => k.includes("iOS")).sort((a, b) => {
+              const [x, y] = [ver(a), ver(b)];
+              return y[0] - x[0] || y[1] - x[1];
+            });
+            const phones = ios.flatMap((k) => devices[k]).filter((d) => d.name.startsWith("iPhone"));
+            const phone = phones.find((d) => d.name === "iPhone 17")
+              ?? phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones[0];
+            if (!phone) { console.error("No iPhone simulator is installed."); process.exit(1); }
+            console.log(phone.name);
+          ')
+          echo "Simulator: $name"
+          echo "OBITERISM_SIMULATOR=$name" >> "$GITHUB_ENV"
+      - name: XCTests and the smoke checks in WebKit
+        run: npm run test:xcode -w @obiterism/ios
+
   screenshots:
     # Every screen in several palettes, densities and icon sets, compared with test/visual/linux/.
     runs-on: ubuntu-latest

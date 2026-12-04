@@ -116,8 +116,8 @@ State on 2026-12-04:
     (`CURRENT_PROJECT_VERSION`) for every version;
   - builds go to TestFlight (`docs/DEVELOPING.md`, *iPhone*). The owner is setting up Xcode Cloud; its manifest is
     `Obiterism.xcodeproj/xcshareddata/xcodecloud/manifest.json`, managed by Xcode. Leave it alone unless asked;
-  - not done: neither `ci.yml` nor `release.yml` builds or tests the iOS app (`release.yml`'s macOS job is the
-    desktop app).
+  - done: `ci.yml`'s `ios` job builds the app for the simulator and runs the XCTests and the smoke checks in WebKit;
+  - not done: `release.yml` doesn't build the iOS app (its macOS job is the desktop app).
 - Debug builds take `-openExample` (opens the example homebase); temporary `console.warn` lines reach the system
   log through the console relay, which is how layout was measured on the simulators.
 - The native tasks need **macOS with Xcode**. On Linux, do the TypeScript tasks only and list what is left.
