@@ -83,7 +83,7 @@ node scripts/shots-diff.mjs <dir> --platform linux   # compare with test/visual/
    `.github/workflows/release.yml`: tests, installers for Linux (x64, arm64), macOS and Windows (x64, arm64), and the
    GitHub release.
 
-Latest release: **0.30.0** (Obiterism for Windows; iPhone and iPad in testing). Ask the owner before pushing tags or releasing.
+Latest release: **0.30.1** (Windows fixes: the Docket and the arrow keys, note text, the icon). Ask the owner before pushing tags or releasing.
 
 ## Mobile port (iPhone and iPad)
 

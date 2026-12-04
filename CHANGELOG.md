@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.30.1
 
 - **Windows: the arrow keys keep their place in the Docket.** With the mouse resting over the Docket, moving down
   a list with the arrow keys could jump the selection back to the row under the mouse, as the list scrolled under
