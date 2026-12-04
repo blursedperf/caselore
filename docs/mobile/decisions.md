@@ -2,30 +2,37 @@
 
 Decisions made while working through [PLAN.md](PLAN.md), with the reason for each.
 
-## 1. The rename keeps the internal names (Phase 0)
+## 1. The rename: what users see first (Phase 0), then the internal names (0.27.0)
 
 Everything a user sees says Obiterism: the window title, the welcome screen, settings, notices, the docs, the
 installers (`Obiterism-<version>-…`, the `obiterism` package and executable, app id
 `io.github.blursedperf.obiterism`) and the example homebase ("Obiterism example").
 
-These keep the old name, because changing them would break what already exists:
+**Phase 0 kept the internal names.** At first these kept the old name, because changing them without a migration
+would have broken what already existed: the `.quire/` folder in every homebase, `@quire/api`, the `quire://`
+scheme and `window.quire`, the locked-note format, `quire.json` and the `QUIRE_SMOKE_OUT` variable.
 
-- **`.quire/` in every homebase.** Renaming it would cut existing homebases off from their settings, units,
-  hotkeys and layout.
-- **`@quire/api`.** Plugins import it by that name.
-- **The `quire://` scheme and `window.quire`.** Internal; nothing outside the app uses them.
-- **The locked-note format** (`quire-locked: 1`, `quire-encrypted v1`, the `quire-note-v1` associated data).
-  Changing these would make notes locked before the rename unreadable. Only the readable sentence at the top
-  of a locked note now says Obiterism.
-- **`quire.json`**, the app-wide settings file, and the `QUIRE_SMOKE_OUT` variable.
+**0.27.0 renamed them, with a migration.** That decision is replaced: the internal names are now Obiterism's, and
+the old ones keep working.
 
-Renaming these later needs a migration: read `.quire/` when `.obiterism/` is missing and move it, and give
-plugins an alias for `@quire/api`.
+| Now | Before | How the old name keeps working |
+|---|---|---|
+| `.obiterism/` in every homebase | `.quire/` | Moved to `.obiterism/` when a homebase opens and has no `.obiterism/` (`packages/api/src/vault.ts`) |
+| `.obiterism/subjects.json` | `units.json` | Moved to `subjects.json` the same way; the `core:units` panel id still means `core:subjects` |
+| `@obiterism/api` | `@quire/api` | The import map keeps `@quire/api` as an alias, so plugins built against it still load |
+| `obiterism://app/`, `window.obiterism` | `quire://app/`, `window.quire` | `window.quire` is kept as an alias of `window.obiterism` |
+| `obiterism.json` | `quire.json` | Copied across on launch when `obiterism.json` is missing (`packages/app/src/main/user-data.ts`) |
+| Locked notes in v2 (`obiterism-locked: 1`, `obiterism-encrypted v2`, `obiterism-note-v2`) | v1 (`quire-locked: 1`, `quire-encrypted v1`, `quire-note-v1`) | v1 notes are still read and unlocked, for good; notes are sealed as v2 when locked again |
+| `--ob-*` CSS tokens | `--doom-*` | The old tokens stay as fallbacks, so themes and snippets that use them still work |
+| `OBITERISM_SMOKE_OUT` | `QUIRE_SMOKE_OUT` | Both are read; the new one wins |
+
+Never remove these aliases and migrations: homebases, plugins, themes and locked notes made before 0.27.0 depend
+on them. The AGLC4 plugin also keeps its manifest id, `aglc-citations`.
 
 **Moving across from the old names.** Electron names the user-data folder after the app, so it is now
 `Obiterism` (`~/.config/Obiterism`, `~/Library/Application Support/Obiterism`). On launch, when it has no
-`quire.json` and an old `Caselore`, `Docketeer` or `Quire` folder has one, that file is copied across, the newest name's first
-(`src/main/user-data.ts`). The old folders are left alone. Test runs skip this, so they never write the user's
+`obiterism.json`, the settings are copied in from its own `quire.json` or, failing that, from an old `Caselore`,
+`Docketeer` or `Quire` folder, the newest name's first (`src/main/user-data.ts`). The old folders are left alone. Test runs skip this, so they never write the user's
 settings. A "Caselore example", "Docketeer example" or "Quire example" folder already in Documents keeps being opened as the
 example.
 

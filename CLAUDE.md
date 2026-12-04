@@ -30,8 +30,8 @@ the `.obiterism/` folder in each homebase, `subjects.json` (formerly units), `ob
 Keep the old names working; never remove these compatibility shims: the `@quire/api` import map, `window.quire`,
 `--doom-*` CSS fallbacks, `core:units`, automatic migration from `.quire/`, `units.json` and `quire.json`,
 `QUIRE_SMOKE_OUT`, decryption of v1 locked notes (`quire-note-v1`; new notes are sealed as v2), and the
-`aglc-citations` plugin id. `AGENTS.md` lists the same rules. (`docs/mobile/decisions.md` §1 records the earlier
-decision to keep the Quire names, which the rename replaced.)
+`aglc-citations` plugin id. `AGENTS.md` lists the same rules; `docs/mobile/decisions.md` §1 has the history and how each
+old name keeps working.
 
 ## Commands
 
