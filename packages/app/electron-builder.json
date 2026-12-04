@@ -71,6 +71,7 @@
   },
   "nsis": {
     "oneClick": true,
+    "buildUniversalInstaller": false,
     "perMachine": false,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
