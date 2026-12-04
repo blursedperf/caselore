@@ -418,24 +418,29 @@ until the owner asks for it.
 
 ### Phase 4: Release (1 to 2 weeks)
 
-- [ ] Prepare the app icon (done: `scripts/app-icon.swift`), the launch screen, the display name and the
+- [x] Prepare the app icon (done: `scripts/app-icon.swift`), the launch screen, the display name and the
       bundle id. Ask the user for the bundle id.
-- [ ] `Info.plist`:
+- [x] `Info.plist` (several windows stay off, `UIApplicationSupportsMultipleScenes` false, until §6 is answered):
       - `UIFileSharingEnabled` and `LSSupportsOpeningDocumentsInPlace`, so the app's Documents folder shows
         in the Files app;
       - no network usage keys;
       - supported orientations for iPhone and iPad;
       - multiple scenes only if the user wants several windows (open question).
-- [ ] Privacy manifest `PrivacyInfo.xcprivacy`: declare the required-reason APIs actually used, such as file
-      timestamps and `UserDefaults`. Set tracking to none and data collected to none.
+- [x] Privacy manifest `PrivacyInfo.xcprivacy` (`App/PrivacyInfo.xcprivacy`): declare the required-reason APIs
+      actually used, such as file timestamps and `UserDefaults`. Set tracking to none and data collected to none.
 - [ ] `ci.yml`: add a `macos` job that builds the app, runs XCTests and runs the simulator smoke test.
-- [ ] `release.yml`: add a `macos` job after `test`:
+- [ ] `release.yml`: add a `macos` job after `test` (not done; the owner is setting up Xcode Cloud instead, which
+      may replace this item):
       - it builds and signs a universal archive and uploads it to TestFlight;
       - it uses an App Store Connect API key from repository secrets;
       - document each secret in `docs/mobile/release.md`;
       - App Store submission stays manual.
-- [ ] Docs: an iOS section in `README.md` (install from TestFlight or the App Store, choosing a homebase in
-      iCloud Drive or Syncthing), a `CHANGELOG.md` entry, and an update to `PLAN.md` → *Phases*.
+- [ ] Docs (not done: `README.md` only says the iPhone app is in testing): an iOS section in `README.md`
+      (install from TestFlight or the App Store, choosing a homebase in iCloud Drive or Syncthing), a
+      `CHANGELOG.md` entry, and an update to `PLAN.md` → *Phases*.
+- [x] Not in the original plan, also done: App Store screenshots and header images (`npm run shots:store -w
+      @obiterism/ios`), export encryption answered in App Store Connect, and a new build number for every version
+      (`scripts/set-version.mjs`).
 
 **Exit check:** a TestFlight build installs on the user's iPhone and iPad. Then stop. The steps the user does
 are listed below.

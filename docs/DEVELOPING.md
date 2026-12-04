@@ -75,5 +75,5 @@ publishes the installers and updates the website.
 
 ## iPhone
 
-Builds go to TestFlight, which only the testers you add can install (see `docs/releasing-mac.md` and the App Store
-steps). The App Store version changes only when a build is submitted and passes review.
+Builds go to TestFlight, which only the testers you add can install (the steps only the owner can do are in
+`docs/mobile/PLAN.md` §4). The App Store version changes only when a build is submitted and passes review.

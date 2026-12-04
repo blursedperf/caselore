@@ -90,20 +90,34 @@ Follow **`docs/mobile/PLAN.md`** in order: it has the rules for agents (§0), th
 `WKWebView` shell, an `obiterism://` scheme handler, a bridge with the same channel names as `preload.ts`) and the
 phases with checkboxes. Record decisions in `docs/mobile/decisions.md`. Stop and ask where the plan says to.
 
-State on 2026-11-27:
+State on 2026-12-04:
 
 - **The owner's devices, in order: macOS, then iPhone; the iPad is a distant third** (`docs/mobile/decisions.md` §8).
-  Phase 2 is now the iPhone, with full editing; Phase 3 is the iPad, later and trimmed.
-- **Phases 0 and 1 are done** on branch `ios-scaffold` (pushed): the Swift shell (`packages/ios/Obiterism/`), real
-  homebases from the folder picker, iCloud (change watching, the conflict guard, downloads, conflict versions),
-  streaming media, and the page's smoke checks in WebKit (`npm run test:xcode -w @obiterism/ios`, about 70 s).
-  Phase 1's exit check (syncing with the Mac both ways, a forced conflict) is waiting for the owner, on the iPhone.
-- **Phase 2's tasks are done** (the compact layout, the Docket from the bottom, the keyboard toolbar, long-press
-  menus, Share… and Export to PDF, pinch zoom, touch density, background locking, an iPhone-sized smoke run and
-  iPhone screenshots: `npm run shots:ios -w @obiterism/ios`, baselines in `test/visual/ios/`). Its exit check is the
-  owner using it daily on the iPhone for a week. **Face ID unlock is designed in `docs/docket/locking.md` and
-  waits for the owner's sign-off: do not build it before then.**
-- `master` is at the 0.22.0 release, with `ios-scaffold` merged into it. Fast-forward `master` when the owner asks.
+  Phase 2 is the iPhone, with full editing; Phase 3 is the iPad, later and trimmed.
+- **Phases 0 to 2 are built and on `master`** (`ios-scaffold` was merged at 0.22.0; don't work on it). That covers:
+  - the Swift shell (`packages/ios/Obiterism/`);
+  - homebases from the folder picker, and Obiterism's own folder in iCloud Drive (0.26.6, 0.26.10);
+  - iCloud change watching, the conflict guard and conflict versions, and streaming media;
+  - the compact layout, the Docket from the bottom, the keyboard toolbar, long-press menus, Share… and Export to
+    PDF, pinch zoom, touch density and background locking.
+  Checks: the page's smoke run in WebKit (`npm run test:xcode -w @obiterism/ios`, about 70 s) and iPhone
+  screenshots (`npm run shots:ios -w @obiterism/ios`, baselines in `test/visual/ios/`). The owner's device exit
+  checks (Phase 1: syncing with the Mac both ways and a forced conflict; Phase 2: a week of daily use on the
+  iPhone) aren't recorded as passed: ask before assuming they are.
+- **Face ID unlock is designed in `docs/docket/locking.md` and waits for the owner's sign-off: do not build it
+  before then.**
+- **Phase 3 (iPad) hasn't started.**
+- **Phase 4 (release) is partly done** (ticked in `docs/mobile/PLAN.md`):
+  - done: the privacy manifest (`App/PrivacyInfo.xcprivacy`) and the `Info.plist` keys (Files app sharing,
+    orientations);
+  - done: export encryption, answered in App Store Connect rather than in `Info.plist`;
+  - done: App Store screenshots and header images (`npm run shots:store -w @obiterism/ios`);
+  - done: `scripts/set-version.mjs` sets the iOS `MARKETING_VERSION` and a new, higher build number
+    (`CURRENT_PROJECT_VERSION`) for every version;
+  - builds go to TestFlight (`docs/DEVELOPING.md`, *iPhone*). The owner is setting up Xcode Cloud: an untracked
+    `Obiterism.xcodeproj/xcshareddata/xcodecloud/` folder exists. Leave it alone unless asked;
+  - not done: neither `ci.yml` nor `release.yml` builds or tests the iOS app (`release.yml`'s macOS job is the
+    desktop app).
 - Debug builds take `-openExample` (opens the example homebase); temporary `console.warn` lines reach the system
   log through the console relay, which is how layout was measured on the simulators.
 - The native tasks need **macOS with Xcode**. On Linux, do the TypeScript tasks only and list what is left.
@@ -113,7 +127,6 @@ Setting up on a Mac:
 ```bash
 xcode-select --install            # if `xcodebuild -version` fails; also open Xcode once to install components
 gh repo clone blursedperf/obiterism && cd obiterism
-git checkout ios-scaffold
 npm ci && npm test
 claude                            # Claude Code, started in the repo folder
 ```
@@ -121,5 +134,6 @@ claude                            # Claude Code, started in the repo folder
 To run on a device: connect the iPhone or iPad, trust the Mac, turn on Developer Mode (Settings → Privacy &
 Security), pick a signing team in the Xcode project, then build to the device.
 
-Open questions for the owner are listed in `docs/mobile/PLAN.md` §6 (minimum iOS version, Face ID unlock,
-several iPad windows, the Syncthing client, bundle id).
+Open questions for the owner are listed in `docs/mobile/PLAN.md` §6. Still open: Face ID unlock, several
+windows on the iPad, and the App Store name. Settled: iOS 17 minimum, iCloud Drive (not Syncthing), bundle id
+`io.github.blursedperf.obiterism`.
