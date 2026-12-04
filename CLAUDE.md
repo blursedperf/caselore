@@ -114,8 +114,8 @@ State on 2026-12-04:
   - done: App Store screenshots and header images (`npm run shots:store -w @obiterism/ios`);
   - done: `scripts/set-version.mjs` sets the iOS `MARKETING_VERSION` and a new, higher build number
     (`CURRENT_PROJECT_VERSION`) for every version;
-  - builds go to TestFlight (`docs/DEVELOPING.md`, *iPhone*). The owner is setting up Xcode Cloud: an untracked
-    `Obiterism.xcodeproj/xcshareddata/xcodecloud/` folder exists. Leave it alone unless asked;
+  - builds go to TestFlight (`docs/DEVELOPING.md`, *iPhone*). The owner is setting up Xcode Cloud; its manifest is
+    `Obiterism.xcodeproj/xcshareddata/xcodecloud/manifest.json`, managed by Xcode. Leave it alone unless asked;
   - not done: neither `ci.yml` nor `release.yml` builds or tests the iOS app (`release.yml`'s macOS job is the
     desktop app).
 - Debug builds take `-openExample` (opens the example homebase); temporary `console.warn` lines reach the system
