@@ -66,7 +66,7 @@
         ]
       }
     ],
-    "icon": "packaging/icon.png",
+    "icon": "packaging/icon-win.png",
     "executableName": "Obiterism"
   },
   "nsis": {
