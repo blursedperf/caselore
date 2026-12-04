@@ -56,6 +56,27 @@
     "entitlements": "packaging/entitlements.mac.plist",
     "entitlementsInherit": "packaging/entitlements.mac.plist"
   },
+  "win": {
+    "target": [
+      {
+        "target": "nsis",
+        "arch": [
+          "x64",
+          "arm64"
+        ]
+      }
+    ],
+    "icon": "packaging/icon.png",
+    "executableName": "Obiterism"
+  },
+  "nsis": {
+    "oneClick": true,
+    "perMachine": false,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Obiterism",
+    "deleteAppDataOnUninstall": false
+  },
   "mas": {
     "entitlements": "packaging/entitlements.mas.plist",
     "entitlementsInherit": "packaging/entitlements.mas.inherit.plist",

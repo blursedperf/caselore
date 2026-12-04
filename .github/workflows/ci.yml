@@ -33,6 +33,30 @@ jobs:
         continue-on-error: true
         run: xvfb-run -a node scripts/bench.mjs
 
+  windows:
+    # The desktop app on Windows: the same tests and end-to-end smoke run as on Linux (paths with backslashes and drive
+    # letters, Ctrl as the modifier, the Docket on Ctrl+P), then the installers, kept as an artifact for trying.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, lints, unit tests, build and offline audit
+        run: npm test
+      - name: End-to-end smoke test (offscreen)
+        run: npm run smoke
+      - name: Installers (unsigned)
+        working-directory: packages/app
+        run: npx electron-builder --config electron-builder.json --publish never --win nsis --x64 --arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: obiterism-windows
+          path: packages/app/release/*.exe
+          if-no-files-found: error
+
   screenshots:
     # Every screen in several palettes, densities and icon sets, compared with test/visual/linux/.
     runs-on: ubuntu-latest
