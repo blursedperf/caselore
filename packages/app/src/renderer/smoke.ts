@@ -2545,13 +2545,14 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		const rowOf = (title: string) => [...document.querySelectorAll<HTMLElement>('.task-docket-panel .docket-item')].find((e) => e.querySelector('.docket-option-title')?.textContent === title);
 		const action = (title: string) => [...document.querySelectorAll<HTMLElement>('.docket-option')].find((e) => e.querySelector('.docket-option-title')?.textContent === title);
 		rowOf('Later smoke task')?.dispatchEvent(new CustomEvent('docket-actions'));
-		await sleep(80);
+		// The row's actions take a moment to show on a slow machine: wait for them, not a fixed time.
+		await until(() => !!action('Due today'), 2000);
 		action('Due today')?.click();
 		await until(async () => (await vault.read(file)).includes('Later smoke task 📅 ' + new Date().toISOString().slice(0, 4)), 2000);
 		app.commands.executeCommandById('task-docket:open');
 		await sleep(150);
 		rowOf('Overdue smoke task')?.dispatchEvent(new CustomEvent('docket-actions'));
-		await sleep(80);
+		await until(() => !!action('Check off'), 2000);
 		action('Check off')?.click();
 		if (!(await until(async () => (await vault.read(file)).startsWith('- [x] Overdue smoke task'), 2000))) problems.push(`check off: ${JSON.stringify(await vault.read(file))}`);
 		const text = await vault.read(file);
