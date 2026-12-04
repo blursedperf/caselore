@@ -334,6 +334,8 @@ that editing feels right, or decides what changes. Stop here and report.
 (their second device, decisions.md §8) in both directions, through iCloud Drive (the owner does not use Syncthing, §6), and forces a conflict once. Nothing is lost.
 Stop and report.
 
+**Passed** (the owner confirmed it on 2026-12-04).
+
 ### Phase 2: iPhone, with full editing (3 to 4 weeks)
 
 The owner's devices, in order: macOS, then iPhone, with the iPad a distant third (decisions.md §8). So the iPhone
@@ -392,6 +394,8 @@ hidden. Items the iPad also needs (export with Share, the PDF viewer, settings) 
       settings in two cramped columns, and the tab's menu out of reach with the tab bar hidden: all fixed.)
 
 **Exit check:** all suites are green. **The user uses it daily on their iPhone for a week.** Stop and report.
+
+**Passed** (the owner confirmed it on 2026-12-04).
 
 ### Phase 3: iPad, later and trimmed
 

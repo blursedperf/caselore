@@ -102,8 +102,8 @@ State on 2026-12-04:
     PDF, pinch zoom, touch density and background locking.
   Checks: the page's smoke run in WebKit (`npm run test:xcode -w @obiterism/ios`, about 70 s) and iPhone
   screenshots (`npm run shots:ios -w @obiterism/ios`, baselines in `test/visual/ios/`). The owner's device exit
-  checks (Phase 1: syncing with the Mac both ways and a forced conflict; Phase 2: a week of daily use on the
-  iPhone) aren't recorded as passed: ask before assuming they are.
+  checks have both passed (confirmed 2026-12-04): Phase 1, syncing with the Mac both ways and a forced conflict;
+  Phase 2, a week of daily use on the iPhone.
 - **Face ID unlock is designed in `docs/docket/locking.md` and waits for the owner's sign-off: do not build it
   before then.**
 - **Phase 3 (iPad) hasn't started.**
