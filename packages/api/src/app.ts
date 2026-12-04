@@ -757,15 +757,22 @@ export class App extends Events {
 
 	/** Load the vault, index it, load plugins, then restore the layout. */
 	async start(): Promise<void> {
+		// Each step's end, as a performance mark (obiterism:<step>), so test runs can report where start-up goes.
+		const done = (step: string) => performance.mark(`obiterism:${step}`);
 		await this.loadConfig();
 		await this.commands.loadHotkeys();
+		done('settings');
 		window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.applyConfig());
 		await this.vault.load();
+		done('homebase listed');
 		await this.customCss.load();
 		await this.lock.load();
+		done('themes and locking');
 		await this.metadataCache.indexAll();
+		done('notes indexed');
 		await this.search.usage.load();
 		await this.plugins.initialize();
+		done('plugins');
 		let layout: unknown = null;
 		try {
 			// This kind of device's layout, or the desktop's the first time (layoutFiles).
@@ -777,6 +784,7 @@ export class App extends Events {
 		}
 		await this.workspace.loadLayout(layout);
 		this.workspace.setLayoutReady();
+		done('layout');
 		// The search index builds in the background (the notes' text is already in memory).
 		void this.search.build();
 		// The dictionary loads in the background; editors are marked when it is ready.

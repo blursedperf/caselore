@@ -24,4 +24,7 @@ if (!m) { console.error(r.stdout, r.stderr); process.exit(1); }
 const report = JSON.parse(m[1]);
 console.log(`Benchmark: ${count} notes`);
 for (const c of report.checks ?? []) console.log(`${c.ok ? '✓' : '✗'} ${c.name}`);
+// Where start-up went: the main process (ms after it started) and the page (ms after it began to load).
+console.log('Start-up, main process:', JSON.stringify(report.startupMain ?? {}));
+console.log('Start-up, page:', JSON.stringify(report.startup ?? {}));
 process.exit(report.ok ? 0 : 1);

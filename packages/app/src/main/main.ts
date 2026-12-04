@@ -64,6 +64,9 @@ let config: MainConfig = { recent: [], last: null };
 let configAtStart: string | null = null;
 /** What this launch is (a new version, an older one…); null in test runs, which never touch the settings. */
 let launch: LaunchCheck | null = null;
+/** When each start-up step in this process ended, in ms after the process started (reported by test runs). */
+const startupMain: Record<string, number> = {};
+const startupStep = (step: string) => { startupMain[step] ??= Math.round(performance.now()); };
 
 async function loadConfig() {
 	try { config = { recent: [], last: null, ...JSON.parse(await fsp.readFile(configFile(), 'utf8')) }; } catch { /* first run */ }
@@ -575,7 +578,8 @@ function createWindow() {
 		},
 	});
 	win.setMenuBarVisibility(false);
-	win.once('ready-to-show', () => { if (!SMOKE) win?.show(); });
+	win.once('ready-to-show', () => { startupStep('window shown'); if (!SMOKE) win?.show(); });
+	win.webContents.once('did-finish-load', () => startupStep('page loaded'));
 	// Sleep and screen lock: the renderer locks the homebase (if that setting is on).
 	const systemLock = () => win?.webContents.send('app:system-lock');
 	powerMonitor.on('suspend', systemLock);
@@ -646,7 +650,7 @@ async function finishSmoke(report: Record<string, unknown>) {
 		// A test run must not change the user's own settings (recent homebases, hotkeys).
 		const settingsUntouched = (await fsp.readFile(configFile(), 'utf8').catch(() => null)) === configAtStart;
 		if (!settingsUntouched) exitCode = 1;
-		const out = { ...report, mainFetchBlocked, mediaRanges, settingsUntouched, logsClean, logLeaks: leaks.length, blockedRequests: blocked, consoleErrors: errors.map((m) => m.message), screenshot: shot, screenshotError };
+		const out = { ...report, startupMain, mainFetchBlocked, mediaRanges, settingsUntouched, logsClean, logLeaks: leaks.length, blockedRequests: blocked, consoleErrors: errors.map((m) => m.message), screenshot: shot, screenshotError };
 		if (!mainFetchBlocked) exitCode = 1;
 		console.log(`OBITERISM_SMOKE ${JSON.stringify(out, null, 2)}`);
 	} catch (e) {
@@ -695,6 +699,7 @@ async function smokeVault(): Promise<string> {
 // -------------------------------------------------------------------------------------------------
 
 app.whenReady().then(async () => {
+	startupStep('electron ready');
 	lockDown();
 	registerProtocol();
 	registerIpc();
@@ -719,7 +724,9 @@ app.whenReady().then(async () => {
 	const arg = process.argv.find((a) => /^--(?:homebase|vault)=/.test(a))?.replace(/^--(?:homebase|vault)=/, '');
 	if (SMOKE) await setVault(arg ?? (await smokeVault()));
 	else await setVault(arg ?? config.last);
+	startupStep('homebase opened');
 	createWindow();
+	startupStep('window made');
 	if (SMOKE) setTimeout(() => { console.error('Smoke test timed out'); app.exit(2); }, BENCH ? 180_000 : 120_000);
 }).catch((e) => {
 	console.error(e);

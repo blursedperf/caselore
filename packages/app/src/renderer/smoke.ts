@@ -2151,7 +2151,13 @@ export async function runSmoke(app: App): Promise<void> {
 
 	await sleep(800);
 	const ok = checks.every((c) => c.ok);
-	app.host.app.smokeReport?.({ ok, checks, notices });
+	app.host.app.smokeReport?.({ ok, checks, notices, startup: startupTimes() });
+}
+
+/** When each start-up step ended, in ms after the page began to load (the marks App.start makes). */
+function startupTimes(): Record<string, number> {
+	const marks = performance.getEntriesByType('mark').filter((m) => m.name.startsWith('obiterism:'));
+	return Object.fromEntries(marks.map((m) => [m.name.slice('obiterism:'.length), Math.round(m.startTime)]));
 }
 
 /**
@@ -4410,7 +4416,7 @@ export async function runBench(app: App): Promise<void> {
 	checks.push({ name: `A pane split opens in under 100 ms (median ${round(split.median)}, worst ${round(split.worst)})`, ok: split.worst < 100 });
 	checks.push({ name: `Index of ${app.search.index.size} notes ready ${Math.round(indexMs)} ms after the window`, ok: app.search.index.size === vault.getMarkdownFiles().length });
 	await app.setConfig('docket', false);
-	app.host.app.smokeReport?.({ ok: checks.every((c) => c.ok), checks, notices: [] });
+	app.host.app.smokeReport?.({ ok: checks.every((c) => c.ok), checks, notices: [], startup: startupTimes() });
 }
 
 /** Tiling, from the keyboard only (Phase 5). */

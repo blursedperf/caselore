@@ -48,6 +48,10 @@ jobs:
         run: npm test
       - name: End-to-end smoke test (offscreen)
         run: npm run smoke
+      - name: Start-up and performance with 1,000 generated notes
+        # Reported, not enforced (shared CI machines vary): where start-up goes on Windows.
+        continue-on-error: true
+        run: node scripts/bench.mjs 1000
       - name: Installers (unsigned)
         working-directory: packages/app
         run: npx electron-builder --config electron-builder.json --publish never --win nsis --x64 --arm64
