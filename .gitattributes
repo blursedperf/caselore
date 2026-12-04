@@ -1,0 +1,3 @@
+# Every text file is checked out with LF line endings, Windows included: tests compare files byte for byte
+# (the AGLC4 sample essay, screenshots of notes), and the app writes notes with LF.
+* text=auto eol=lf
