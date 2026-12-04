@@ -14,13 +14,15 @@ export interface FontFamily { family: string; mono: boolean }
 
 /** The folders fonts are installed in, on this platform. */
 export function fontFolders(platform = process.platform, home = os.homedir(), env: NodeJS.ProcessEnv = process.env): string[] {
-	if (platform === 'darwin') return ['/System/Library/Fonts', '/Library/Fonts', path.join(home, 'Library/Fonts')];
+	// The paths of the platform asked about, whatever this computer is (so each can be tested anywhere).
+	const { join } = platform === 'win32' ? path.win32 : path.posix;
+	if (platform === 'darwin') return ['/System/Library/Fonts', '/Library/Fonts', join(home, 'Library/Fonts')];
 	if (platform === 'win32') {
 		const win = env.WINDIR ?? 'C:\\Windows';
-		const local = env.LOCALAPPDATA ?? path.join(home, 'AppData', 'Local');
-		return [path.join(win, 'Fonts'), path.join(local, 'Microsoft', 'Windows', 'Fonts')];
+		const local = env.LOCALAPPDATA ?? join(home, 'AppData', 'Local');
+		return [join(win, 'Fonts'), join(local, 'Microsoft', 'Windows', 'Fonts')];
 	}
-	return ['/usr/share/fonts', '/usr/local/share/fonts', path.join(home, '.local/share/fonts'), path.join(home, '.fonts')];
+	return ['/usr/share/fonts', '/usr/local/share/fonts', join(home, '.local/share/fonts'), join(home, '.fonts')];
 }
 
 /** Read `length` bytes at `offset` (fewer at the end of the file). */
