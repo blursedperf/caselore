@@ -439,7 +439,7 @@ until the owner asks for it.
       - it uses an App Store Connect API key from repository secrets;
       - document each secret in `docs/mobile/release.md`;
       - App Store submission stays manual.
-- [ ] Docs (not done: `README.md` only says the iPhone app is in testing): an iOS section in `README.md`
+- [x] Docs (done 2026-12-04): an iOS section in `README.md`
       (install from TestFlight or the App Store, choosing a homebase in iCloud Drive or Syncthing), a
       `CHANGELOG.md` entry, and an update to `PLAN.md` → *Phases*.
 - [x] Not in the original plan, also done: App Store screenshots and header images (`npm run shots:store -w

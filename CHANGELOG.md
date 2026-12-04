@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **iPhone and iPad, in testing.** The iPhone app is on TestFlight for invited testers, and is coming to the App
+  Store; it needs iOS 17 or later. It opens the same homebases as your Mac, through *iCloud Drive › Obiterism*, and
+  Obiterism itself still never goes online. The README has a new *iPhone and iPad* section: how to get it, choosing a
+  homebase, what is made for touch and what stays on the computer.
+- **The README uses the app's current names**: `@obiterism/api` and `<homebase>/.obiterism/` for themes, snippets
+  and plugins, and it lists the Bluebook Citations plugin. For plugins: `@quire/api` still loads.
+
 ## v0.29.2
 
 - **Redesigned wax-seal app icon.** Replaced the glossy red-on-tan seal with a crisp matte-satin vermilion charter seal featuring twin crimson ribbons and a high-contrast warm-gold serif **O** on clean cotton-ivory envelope paper so the icon stays sharp and unmistakable from 24 px to 1024 px across macOS, Linux, iOS, and the website.
