@@ -247,7 +247,9 @@ export class WorkspaceTabs extends WorkspaceItem {
 			s.scrollTo({ left: this.wheelTarget, behavior: 'smooth' });
 		}, { passive: false });
 		this.tabsEl.addEventListener('scroll', () => this.updateOverflow(), { passive: true });
-		this.tabsObserver = new ResizeObserver(() => this.updateOverflow());
+		// On the next frame: showing the tab list button narrows the strip, which would otherwise resize it again within
+		// the same frame (WebKit reports that as a ResizeObserver loop error).
+		this.tabsObserver = new ResizeObserver(() => window.requestAnimationFrame(() => this.updateOverflow()));
 		this.tabsObserver.observe(this.tabsEl);
 		this.contentEl = this.containerEl.createDiv({ cls: 'workspace-tab-container' });
 		// The empty part of the tab bar (a tab has a menu of its own).
