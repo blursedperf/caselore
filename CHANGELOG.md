@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Windows: the arrow keys keep their place in the Docket.** With the mouse resting over the Docket, moving down
+  a list with the arrow keys could jump the selection back to the row under the mouse, as the list scrolled under
+  it. Lists now follow the mouse only when it moves; the same goes for the editor's suggestions, the command
+  palette and suggestions in dialogs.
+- **Windows: crisper note text.** Notes are now in Segoe UI on Windows, which Windows draws crisply; Inter, the
+  default elsewhere, looked thin and uneven there. To keep Inter, choose it in Settings → Appearance → Text font (a
+  font you had already chosen is kept).
+- **Windows: a bigger icon.** The icon now fills its square on Windows, with a larger seal, so it reads in the
+  taskbar and the Start menu.
+
 ## v0.30.0
 
 - **Obiterism for Windows.** An installer for Windows 10 and 11, on most PCs (x64) and on ARM, from the
