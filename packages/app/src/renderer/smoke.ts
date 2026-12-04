@@ -47,6 +47,7 @@ const WIDE_ONLY: [string, string][] = [
 	['tiling', 'one pane at a time'],
 	['settings controls share one column', 'on a phone a control goes below its words, full width'],
 	['tab menus:', 'the tab bar is hidden, and its pane items with it'],
+	['too many tabs to fit', 'the tab bar is hidden'],
 ];
 
 const sleep = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
@@ -2707,10 +2708,12 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 			app.commands.executeCommandById('bluebook-citations:insert-table-of-authorities');
 			await sleep(100);
 			if (!view.editor.getValue().includes('## Table of Authorities')) problems.push('Table of Authorities was not inserted');
-			// Open US Letter Bluebook Page Preview.
-			app.commands.executeCommandById('bluebook-citations:page-preview');
-			await until(() => !!document.querySelector('.bb-pv-page'), 4000);
-			if (!document.querySelector('.bb-pv-page')) problems.push('Bluebook page preview did not render');
+			// Open US Letter Bluebook Page Preview (not on a phone: compact.ts hides it, as it does AGLC4's).
+			if (!document.body.classList.contains('is-compact')) {
+				app.commands.executeCommandById('bluebook-citations:page-preview');
+				await until(() => !!document.querySelector('.bb-pv-page'), 4000);
+				if (!document.querySelector('.bb-pv-page')) problems.push('Bluebook page preview did not render');
+			}
 			// Export Word (.docx) & HTML.
 			const plugin = app.plugins.getPlugin('bluebook-citations') as unknown as {
 				exportNoteDocx(f: TFile): Promise<string | null>;
@@ -4255,7 +4258,9 @@ async function docketChecks(app: App, check: CheckFn): Promise<void> {
 		await type('?');
 		const groups = [...document.querySelectorAll('.docket-group')].map((g) => g.getAttribute('aria-label'));
 		const docketKeys = titles().includes('Open to the right');
-		const split = [...document.querySelectorAll('.docket-option')].some((o) => o.textContent?.includes('Split right') && /\\/.test(o.querySelector('.docket-option-hint')?.textContent ?? ''));
+		// Splitting panes is put away on a phone (compact.ts), so its shortcut is not listed there.
+		const split = document.body.classList.contains('is-compact')
+			|| [...document.querySelectorAll('.docket-option')].some((o) => o.textContent?.includes('Split right') && /\\/.test(o.querySelector('.docket-option-hint')?.textContent ?? ''));
 		press('Escape'); press('Escape');
 		return (groups[0] === 'In the Docket' && groups[1] === 'In Subjects' && groups[2] === 'Prefixes' && groups.includes('Layout') && docketKeys && split) || `groups=${groups.join('|')} keys=${docketKeys} split=${split}`;
 	});
