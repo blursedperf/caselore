@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.30.0
 
 - **Obiterism for Windows.** An installer for Windows 10 and 11, on most PCs (x64) and on ARM, from the
   [download page](https://blursedperf.github.io/obiterism/download) and the release. It installs for your Windows
